@@ -189,8 +189,31 @@ takes the task back out with all its original links intact.
 - Drag from a port, or use the in/out search bar, to link to an existing task or
   name a new one.
 - A link can be marked temporary in one step while creating it.
-- Clicking a link selects it, with a Delete button.
 - A box never links to a task it holds.
+
+#### Selecting a link
+
+A link has a 16px invisible hit strip along it, held at a constant screen width
+whatever the zoom, so it stays clickable on a board that's zoomed well out.
+
+| State | Stroke | Width | Opacity |
+|---|---|---|---|
+| Resting | `--line-strong` grey | 1.5 | 0.75 |
+| Hovered | accent | 2.25 | 1 |
+| Selected | accent | **3** | 1 |
+
+Accent is the app's rust orange — `#b1552a` in light, `#e0854c` in dark. So a
+click both colours the link and thickens it, and hovering previews the same
+colour a step thinner. Dashes are kept: a right-to-left link stays dashed when
+selected, as do temporary and calculated links.
+
+Selecting a link opens a panel naming both ends, with a Delete button and a
+toggle for whether the link is temporary. Delete is disabled on a calculated
+link. Escape or clicking the canvas clears the selection; the Delete key removes
+the selected link.
+
+Known gap: the arrowhead is a shared SVG marker and stays grey on a selected
+link, so only the line itself picks up the colour.
 
 ### Notes panel
 
