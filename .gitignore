@@ -1,0 +1,12 @@
+# Windows / OneDrive noise
+desktop.ini
+Thumbs.db
+*.lnk
+*:Zone.Identifier
+
+# Office lock files
+~$*
+
+# Scratch
+*.tmp
+*.bak

@@ -1,0 +1,276 @@
+# Bid Checklist Graph — Requirements
+
+Flowline is a single self-contained HTML file that draws an electrical estimating
+bid checklist as a directed graph and lets the estimator work the job from it.
+This document describes what the app does as of 10 September 2026.
+
+---
+
+## 1. Scope and shape
+
+| | |
+|---|---|
+| Deliverable | One file: `bid_checklist_graph.html`, opened directly in a browser |
+| Data | A JSON file per bid, edited in place through the browser's file API |
+| Users | Liberty Integrated Solutions estimators, one at a time, offline |
+| Not in scope | Server, login, multi-user editing, mobile layout |
+
+The HTML holds a starter checklist so the app is usable before any file is
+linked. Nothing is written anywhere until the estimator links or saves a file.
+
+---
+
+## 2. The data file
+
+A bid file is JSON with two arrays, `nodes` and `edges`. Unknown top-level keys
+survive a save untouched.
+
+### Node fields
+
+| Key | Type | Meaning |
+|---|---|---|
+| `uuid` | string, required | Identity. Must be unique |
+| `description` | string | What the task is |
+| `done` | true | Completed. Never written for a gate |
+| `gate` | true | A milestone, not work. Drawn as a circle |
+| `parent` | uuid | The box this task sits inside. One level only |
+| `tempGroup` | string | Parks the task in a named display-only group |
+| `projectSpecific` | true | Belongs to this job only; Reset deletes it |
+| `notes` | string | Per-job scratch. Reset clears it |
+| `details` | string | Permanent note, carried job to job. Reset keeps it |
+| `pinned` | true | List this task's note in the Notes panel |
+| `difficulty` | `easy`/`medium`/`hard` | Optional effort marker |
+
+`review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
+is rewritten on the next save.
+
+### Edge fields
+
+| Key | Type | Meaning |
+|---|---|---|
+| `from`, `to` | uuid, required | Direction of dependency: `from` must finish first |
+| `temp` | true | A link that belongs to this job only |
+
+### Rules on load
+
+- A node with no `uuid` is an error; a duplicate `uuid` is an error.
+- An edge naming a node that isn't there is dropped, and the header says so.
+- A gate can neither hold nested tasks nor sit inside a box.
+- Nesting is one level deep. A task inside a box cannot itself hold tasks.
+- Self-links and duplicate links are dropped.
+
+---
+
+## 3. Derived state
+
+Nothing below is stored. It is worked out on every load and never saved.
+
+**A box is complete** when it says so itself, or when every task inside it is
+complete. A box completed by its contents shows a derived tick that cannot be
+clicked off directly.
+
+**A gate is cleared** when it has at least one prerequisite and every one of them
+is complete (a cleared gate counts as complete for the gate behind it). A gate
+with no prerequisites is never cleared.
+
+**A gate is spent** — and only then may the filter hide it — when it is cleared
+*and* everything it touches on both sides is complete. A cleared gate that still
+feeds outstanding work stays on the board, drawn faded, because the work waiting
+behind it still wants the marker.
+
+**A gate with no visible link on either side is dropped** from the view. It marks
+nothing, and it is never removed from the file.
+
+---
+
+## 4. The board
+
+### Layout
+
+- Left to right by dependency. A task sits one column right of its latest
+  prerequisite.
+- Every task lays out on one shared column grid. **Boxes are not laid out** —
+  their members are, and the box is drawn around wherever they land. This is what
+  lets a box begin in the first column and still reach a member far to the right.
+- Each box reserves a band across every column it spans, so nothing that isn't
+  its own can come to rest inside it.
+- Columns are as wide as their widest member, and each column's contents are
+  centred within it.
+- A task parked in a temporary group is held out of the first column.
+
+### Loops
+
+A loop has no left-to-right reading. The links that close one are found with a
+depth-first walk and set aside for layering; everything else lays out normally,
+so one bad link misplaces its own arrow rather than collapsing everything
+downstream of it into the first column.
+
+The header shows a red `contains a loop` badge. Hovering it paints the whole ring
+red — links and tasks — and fades the rest of the board. Clicking it zooms to the
+ring. The badge is inert, with an explanatory tooltip, when the loop lies
+entirely inside work the filter has hidden.
+
+### The first column
+
+The first column is drawn inside a tinted band captioned **Next up** — the work
+nothing is waiting on. The band takes its width from the column's task cards, not
+from the boxes that reach into it, and is painted over the boxes and under the
+cards so the column tints evenly.
+
+### Links
+
+- Ordinary links pass behind the boxes; links touching a nested task ride over
+  the box wall, so a link going into a box can't be mistaken for one passing by.
+- A link running right to left is drawn as a loop-around.
+- Temporary links are dotted.
+
+### Calculated links
+
+Off by default, behind the **Calculated edges** checkbox in the nav.
+
+A link with a hidden end is normally not drawn — hiding finished work leaves an
+honest gap in the chain. With the box ticked, two kinds of stand-in appear,
+dashed and at half opacity:
+
+- a box standing in for a finished task it holds, and
+- a bridge across a run of finished work, from the last visible task to the next.
+
+Neither is in the file. Both are un-deletable, and selecting one explains which
+kind it is and where to go to edit the real links.
+
+---
+
+## 5. Working the board
+
+### Completion
+
+- A tick box on each card. Ticking a task off hides it while the finished-work
+  filter is on.
+- Ticking a box off closes it — but only while finished work is hidden. Asking to
+  see finished work means seeing what is inside it.
+
+### The finished-work filter
+
+One button in the nav, on by default, showing how many tasks it is holding back.
+It hides completed work and spent gates. It is a view, never an edit: the whole
+document stays in memory and is what gets saved.
+
+### Node details
+
+Clicking a task opens a panel with:
+
+- the description, editable in place
+- **Status** — open / complete
+- **Temporary assignment** — Reset, then a button per group in use, then a field
+  for a new one (see below)
+- **Temporary** — belongs to this job only
+- **Nesting** — which box holds it, with Move out, or a search to put it in one
+- **Difficulty** — easy / medium / hard
+- **In** and **Out** — the real links, each removable
+- **Permanent note** — shown when the task has one, or added from the ⋯ menu
+- **Notes** — per-job, with a tick to list it in the Notes panel
+- Duplicate and Delete
+
+The **⋯ menu** holds what is set once and forgotten: *Add permanent note* and the
+*task / gate* switch.
+
+Deleting a task rejoins its parents to its children so the chain isn't broken.
+Deleting a box frees what it held rather than deleting it.
+
+### Temporary groups
+
+A task can be parked in a named group. Every task in the same group is gathered
+into a drawn-only box named for it, its prerequisites are dropped from the
+drawing, and its downstream links are kept. The box is never saved. **Reset**
+takes the task back out with all its original links intact.
+
+### Links
+
+- Drag from a port, or use the in/out search bar, to link to an existing task or
+  name a new one.
+- A link can be marked temporary in one step while creating it.
+- Clicking a link selects it, with a Delete button.
+- A box never links to a task it holds.
+
+### Notes panel
+
+A tab on the left edge opens a flyout listing every note ticked for it. Clicking
+a row opens that task, whether or not it is currently drawn. The flyout never
+covers the node details panel.
+
+### Search
+
+`/` or the search box. Matches description, notes and permanent note. Enter steps
+through hits; matches are highlighted and the rest of the board dims.
+
+---
+
+## 6. Starting a new bid
+
+One **Reset** button in the Data panel. It asks for a second click and says
+exactly what it is about to do. In one pass it:
+
+1. reopens every completed task,
+2. deletes every task marked temporary, along with its links, freeing anything
+   nested inside a deleted box,
+3. clears all notes, and
+4. releases every task from its temporary group.
+
+Permanent notes and the "list in notes panel" ticks are left alone. Ctrl+Z undoes
+the whole thing in one step. If there is nothing to reset, or if every task is
+marked temporary, it says so and changes nothing.
+
+---
+
+## 7. Files
+
+- **Link JSON file** — every edit from then on writes straight to that file.
+- The link is remembered across reloads; the header names the linked file, and an
+  unsaved badge appears when there is anything pending.
+- **Save as**, **Unlink**, **Copy** (to clipboard), **Load pasted JSON**, and
+  **Revert** to the copy built into the page.
+- A failed render never leaves an empty canvas: the last graph that worked is put
+  back and the error is shown.
+
+---
+
+## 8. View controls
+
+| Action | How |
+|---|---|
+| Pan | Drag the canvas, or middle-drag from anywhere including on top of a card |
+| Zoom | Wheel, or the + / − buttons |
+| Fit | The Fit button |
+| Undo | Ctrl+Z |
+| Close what's open | Escape, innermost first: menu, then link mode, then selection |
+
+**Position is held across rebuilds.** Any change that relays the board keeps the
+task you are working on in the same place on screen — the view pans to compensate,
+in step with the nodes' animation. If that task disappears, the nearest surviving
+task to the middle of the view is held instead. A deliberate view move — Fit,
+centring on a new task, a zoom, your own pan — calls the hold off rather than
+fighting it.
+
+Nodes glide to their new places on a structural edit; anything leaving fades out.
+
+---
+
+## 9. Presentation
+
+- Light and dark, following the browser.
+- Selecting a task colours its upstream and downstream chain. It never dims the
+  rest of the board — only a search does that.
+- Completed work is struck through and dashed; out-of-scope styling is gone.
+- Every card shows its short uuid, its in/out counts, and a marker for a
+  permanent note or a temporary task.
+
+---
+
+## 10. Deliberately not features
+
+- **Tags / systems** and **out-of-scope** were removed. Both keys are stripped
+  from a file on save.
+- **Upstream / Downstream** counts were removed from the node panel; the real In
+  and Out link lists stayed.
+- Transitive links across finished work are not shown unless asked for.
+- The app never deletes a file, and never writes anywhere but the linked JSON.
