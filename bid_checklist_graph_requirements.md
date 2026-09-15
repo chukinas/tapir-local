@@ -8,12 +8,12 @@ This document describes what the app does as of 10 September 2026.
 
 ## 1. Scope and shape
 
-| | |
-|---|---|
-| Deliverable | One file: `bid_checklist_graph.html`, opened directly in a browser |
-| Data | A JSON file per bid, edited in place through the browser's file API |
-| Users | Liberty Integrated Solutions estimators, one at a time, offline |
-| Not in scope | Server, login, multi-user editing, mobile layout |
+|              |                                                                     |
+| ------------ | ------------------------------------------------------------------- |
+| Deliverable  | One file: `bid_checklist_graph.html`, opened directly in a browser  |
+| Data         | A JSON file per bid, edited in place through the browser's file API |
+| Users        | Liberty Integrated Solutions estimators, one at a time, offline     |
+| Not in scope | Server, login, multi-user editing, mobile layout                    |
 
 The HTML holds a starter checklist so the app is usable before any file is
 linked. Nothing is written anywhere until the estimator links or saves a file.
@@ -27,29 +27,29 @@ survive a save untouched.
 
 ### Node fields
 
-| Key | Type | Meaning |
-|---|---|---|
-| `uuid` | string, required | Identity. Must be unique |
-| `description` | string | What the task is |
-| `done` | true | Completed. Never written for a gate |
-| `gate` | true | A milestone, not work. Drawn as a circle |
-| `parent` | uuid | The box this task sits inside. One level only |
-| `tempGroup` | string | Parks the task in a named display-only group |
-| `projectSpecific` | true | Belongs to this job only; Reset deletes it |
-| `notes` | string | Per-job scratch. Reset clears it |
-| `details` | string | Permanent note, carried job to job. Reset keeps it |
-| `pinned` | true | List this task's note in the Notes panel |
-| `difficulty` | `easy`/`medium`/`hard` | Optional effort marker |
+| Key               | Type                   | Meaning                                            |
+| ----------------- | ---------------------- | -------------------------------------------------- |
+| `uuid`            | string, required       | Identity. Must be unique                           |
+| `description`     | string                 | What the task is                                   |
+| `done`            | true                   | Completed. Never written for a gate                |
+| `gate`            | true                   | A milestone, not work. Drawn as a circle           |
+| `parent`          | uuid                   | The box this task sits inside. One level only      |
+| `tempGroup`       | string                 | Parks the task in a named display-only group       |
+| `projectSpecific` | true                   | Belongs to this job only; Reset deletes it         |
+| `notes`           | string                 | Per-job scratch. Reset clears it                   |
+| `details`         | string                 | Permanent note, carried job to job. Reset keeps it |
+| `pinned`          | true                   | List this task's note in the Notes panel           |
+| `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
 
 ### Edge fields
 
-| Key | Type | Meaning |
-|---|---|---|
+| Key          | Type           | Meaning                                           |
+| ------------ | -------------- | ------------------------------------------------- |
 | `from`, `to` | uuid, required | Direction of dependency: `from` must finish first |
-| `temp` | true | A link that belongs to this job only |
+| `temp`       | true           | A link that belongs to this job only              |
 
 ### Rules on load
 
@@ -196,24 +196,26 @@ takes the task back out with all its original links intact.
 A link has a 16px invisible hit strip along it, held at a constant screen width
 whatever the zoom, so it stays clickable on a board that's zoomed well out.
 
-| State | Stroke | Width | Opacity |
-|---|---|---|---|
-| Resting | `--line-strong` grey | 1.5 | 0.75 |
-| Hovered | accent | 2.25 | 1 |
-| Selected | accent | **3** | 1 |
+| State    | Stroke               | Width | Opacity | Arrowhead |
+| -------- | -------------------- | ----- | ------- | --------- |
+| Resting  | `--line-strong` grey | 1.5   | 0.75    | grey      |
+| Hovered  | accent               | 2.25  | 1       | accent    |
+| Selected | accent               | **3** | 1       | accent    |
 
 Accent is the app's rust orange — `#b1552a` in light, `#e0854c` in dark. So a
-click both colours the link and thickens it, and hovering previews the same
-colour a step thinner. Dashes are kept: a right-to-left link stays dashed when
-selected, as do temporary and calculated links.
+click both colours the link and thickens it, head included, and hovering previews
+the same colour a step thinner. Dashes are kept: a right-to-left link stays dashed
+when selected, as do temporary and calculated links.
+
+The head follows the line from CSS rather than from an attribute, so it tracks
+hover on its own and can't be left stale by the chain highlight. A link on a loop
+ring keeps its red head even while hovered.
 
 Selecting a link opens a panel naming both ends, with a Delete button and a
 toggle for whether the link is temporary. Delete is disabled on a calculated
 link. Escape or clicking the canvas clears the selection; the Delete key removes
 the selected link.
 
-Known gap: the arrowhead is a shared SVG marker and stays grey on a selected
-link, so only the line itself picks up the colour.
 
 ### Notes panel
 
@@ -259,13 +261,13 @@ marked temporary, it says so and changes nothing.
 
 ## 8. View controls
 
-| Action | How |
-|---|---|
-| Pan | Drag the canvas, or middle-drag from anywhere including on top of a card |
-| Zoom | Wheel, or the + / − buttons |
-| Fit | The Fit button |
-| Undo | Ctrl+Z |
-| Close what's open | Escape, innermost first: menu, then link mode, then selection |
+| Action            | How                                                                      |
+| ----------------- | ------------------------------------------------------------------------ |
+| Pan               | Drag the canvas, or middle-drag from anywhere including on top of a card |
+| Zoom              | Wheel, or the + / − buttons                                              |
+| Fit               | The Fit button                                                           |
+| Undo              | Ctrl+Z                                                                   |
+| Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
 **Position is held across rebuilds.** Any change that relays the board keeps the
 task you are working on in the same place on screen — the view pans to compensate,
@@ -297,3 +299,25 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   and Out link lists stayed.
 - Transitive links across finished work are not shown unless asked for.
 - The app never deletes a file, and never writes anywhere but the linked JSON.
+
+---
+
+## 11. Editing this document
+
+Pad the cells in every markdown table so each column is the same width in the
+raw file, separator row included — this document is read as plain text at least
+as often as it is rendered, and ragged pipes are hard to scan.
+
+```
+| State    | Stroke               | Width |
+| -------- | -------------------- | ----- |
+| Resting  | `--line-strong` grey | 1.5   |
+```
+
+not
+
+```
+| State | Stroke | Width |
+|---|---|---|
+| Resting | `--line-strong` grey | 1.5 |
+```

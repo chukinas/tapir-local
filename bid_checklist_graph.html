@@ -156,7 +156,7 @@
      cut is obvious rather than something to hunt for. */
   #canvas.showloop .edgeg:not(.loop) { opacity: .12; }
   #canvas.showloop .node:not(.loop) { opacity: .3; }
-  #canvas.showloop .edgeg.loop .edge { stroke: var(--loop); stroke-width: 2.5; }
+  #canvas.showloop .edgeg.loop .edge { stroke: var(--loop); stroke-width: 2.5; marker-end: url(#arrow-loop); }
   #canvas.showloop .node.loop .box { stroke: var(--loop); stroke-width: 2.25; }
   #canvas.showloop .node.loop text.label { fill: var(--loop); }
   #canvas.showloop #gBand { opacity: .25; }
@@ -335,8 +335,8 @@
   .edgeg.faded { opacity: var(--dim); }
   .edgeg.faded .hit { pointer-events: none; }
   .edgeg.lit .edge { stroke: var(--accent); stroke-width: 2.25; opacity: 1; }
-  .edgeg:hover .edge { stroke: var(--accent); stroke-width: 2.25; opacity: 1; }
-  .edgeg.sel .edge { stroke: var(--accent); stroke-width: 3; opacity: 1; }
+  .edgeg:hover .edge { stroke: var(--accent); stroke-width: 2.25; opacity: 1; marker-end: url(#arrow-sel); }
+  .edgeg.sel .edge { stroke: var(--accent); stroke-width: 3; opacity: 1; marker-end: url(#arrow-sel); }
   svg#canvas.linking .hit { pointer-events: none; }
 
   .node .box {
@@ -1103,6 +1103,9 @@
         </marker>
         <marker id="arrow-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--loop)"></path>
+        </marker>
+        <marker id="arrow-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--accent)"></path>
         </marker>
       </defs>
       <g id="view">
@@ -4975,16 +4978,10 @@
     if (!drawn) showLoop(false);
   }
 
-  // Paint the ring on hover. The arrowheads are a shared marker, so the ones on
-  // the ring are swapped for the red marker rather than recoloured in place.
+  // Paint the ring on hover. The arrowheads follow from CSS, so there is nothing
+  // to swap back afterwards.
   function showLoop(on) {
     svg.classList.toggle("showloop", !!on);
-    if (!G) return;
-    G.edges.forEach((e) => {
-      if (!e.loop || !e.node) return;
-      e.node.setAttribute("marker-end", on ? "url(#arrow-loop)" : "url(#arrow)");
-    });
-    if (!on) paint();
   }
 
   // Whatever the header should say about where edits are going.
