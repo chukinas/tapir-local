@@ -173,11 +173,10 @@
     padding: 1px 8px;
   }
 
-  /* the notes flyout's handle: a tab on the canvas edge that travels with it */
-  .notestab {
+  /* the flyouts' handles: tabs on the canvas edge that travel with them */
+  .notestab, .nowtab {
     position: absolute;
     left: 0;
-    top: 38%;
     z-index: 4;
     padding: 14px 5px;
     border-radius: 0 8px 8px 0;
@@ -189,9 +188,12 @@
     text-transform: uppercase;
     transition: left .22s ease;
   }
-  .notestab:hover { background: var(--surface-2); }
+  .notestab { top: 46%; }
+  .nowtab { top: 16%; }
+  .notestab:hover, .nowtab:hover { background: var(--surface-2); }
   main.notes-open .notestab { left: var(--notes-w); }
-  @media (prefers-reduced-motion: reduce) { .notestab { transition: none; } }
+  main.now-open .nowtab { left: var(--now-w); }
+  @media (prefers-reduced-motion: reduce) { .notestab, .nowtab { transition: none; } }
 
 
 
@@ -662,9 +664,10 @@
 
   #inspector.show { display: block; }
 
-  /* The notes flyout occupies the same corner, so slide the bottom-left cards
-     clear of it while it's open instead of letting it sit on top of them. */
-  main { --notes-w: min(400px, 100%); }
+  /* The notes and Now Column flyouts occupy the same corner (only one open at
+     once), so slide the bottom-left cards clear of whichever is open instead
+     of letting it sit on top of them. */
+  main { --notes-w: min(400px, 100%); --now-w: min(400px, 100%); }
 
   #inspector, #edgeCard { transition: left .22s ease, width .22s ease; }
 
@@ -674,10 +677,18 @@
     width: min(340px, calc(100% - var(--notes-w) - 32px));
   }
 
+  main.now-open #inspector,
+  main.now-open #edgeCard {
+    left: calc(var(--now-w) + 16px);
+    width: min(340px, calc(100% - var(--now-w) - 32px));
+  }
+
   /* Too narrow to sit side by side: let the details box win the overlap. */
   @media (max-width: 800px) {
     main.notes-open #inspector,
-    main.notes-open #edgeCard {
+    main.notes-open #edgeCard,
+    main.now-open #inspector,
+    main.now-open #edgeCard {
       left: 16px;
       width: min(340px, calc(100% - 32px));
       z-index: 4;
@@ -909,6 +920,64 @@
   #notesEmpty { padding: 16px 14px; font-size: 13px; color: var(--ink-2); }
 
   @media (prefers-reduced-motion: reduce) { #notesPanel { transition: none; } }
+
+  /* ---------- now column panel ---------- */
+
+  #nowPanel {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(400px, 100%);
+    border-radius: 0;
+    border-top: 0;
+    border-left: 0;
+    border-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    transform: translateX(-100%);
+    transition: transform .22s ease;
+    z-index: 3;
+  }
+
+  #nowPanel.open { transform: none; }
+
+  #nowPanel header {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  #nowList { overflow-y: auto; margin: 0; padding: 12px 16px 12px 32px; list-style: disc; }
+
+  #nowList li.nowTask { padding: 5px 0; }
+  #nowList li.nowGroup { list-style: none; margin: 10px 0; }
+  #nowList li.nowGroup:first-child { margin-top: 0; }
+
+  .nowRow, .nowGroupHead { display: flex; align-items: flex-start; gap: 8px; }
+  .nowGroupHead { font-weight: 600; color: var(--ink); }
+
+  .nowSubList { list-style: disc; margin: 4px 0 0; padding-left: 20px; }
+  .nowSubList li.nowTask { padding: 4px 0; }
+
+  .nowRow input[type="checkbox"],
+  .nowGroupHead input[type="checkbox"] { accent-color: var(--accent); margin: 3px 0 0; flex: none; }
+
+  .nowDesc { cursor: pointer; line-height: 1.4; }
+  .nowDesc:hover { text-decoration: underline; }
+  .nowTask.done .nowDesc { color: var(--ink-3); text-decoration: line-through; }
+
+  #nowEmpty { padding: 16px 14px; font-size: 13px; color: var(--ink-2); }
+
+  @media (prefers-reduced-motion: reduce) { #nowPanel { transition: none; } }
 
   #insNotes, #insDetails {
     display: block;
@@ -1199,6 +1268,18 @@
         <button id="dupNode">Duplicate</button>
         <button id="delNode" class="danger">Delete task</button>
       </div>
+    </div>
+
+    <button id="nowToggle" class="nowtab" aria-expanded="false"
+            title="Tasks with nothing waiting before them"><span>Now</span></button>
+
+    <div class="card" id="nowPanel" aria-label="Current Tasks">
+      <header>
+        <span>Current Tasks</span>
+        <button id="closeNow" aria-label="Close" style="margin-left:auto;padding:2px 8px">×</button>
+      </header>
+      <ul id="nowList"></ul>
+      <div id="nowEmpty" hidden></div>
     </div>
 
     <button id="notesToggle" class="notestab" aria-expanded="false"
@@ -4184,6 +4265,93 @@
     });
   }
 
+  // The Now Column is whatever has nothing waiting before it: a leaf task
+  // that landed in the layout's first layer. A box never lands there itself
+  // (it isn't laid out, its members are), so it's picked out by looking for
+  // its members instead — one every visible task with a parent already
+  // points at.
+  function openDetailsAndCentre(uuid) {
+    openDetails(uuid);
+    if (G.byId.has(uuid)) centreOn(G.byId.get(uuid));
+  }
+
+  function nowTaskRow(n) {
+    const li = document.createElement("li");
+    li.className = "nowTask" + (n.done ? " done" : "");
+    const row = document.createElement("span");
+    row.className = "nowRow";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !!n.done;
+    box.title = n.done ? "Completed — click to reopen" : "Mark complete";
+    box.addEventListener("click", (ev) => ev.stopPropagation());
+    box.addEventListener("change", () => setDone(n.uuid, box.checked));
+    const desc = document.createElement("span");
+    desc.className = "nowDesc";
+    desc.textContent = n.description || n.uuid;
+    desc.addEventListener("click", () => openDetailsAndCentre(n.uuid));
+    row.appendChild(box);
+    row.appendChild(desc);
+    li.appendChild(row);
+    return li;
+  }
+
+  function buildNowColumn() {
+    const list = $("nowList");
+    const empty = $("nowEmpty");
+    list.textContent = "";
+
+    const tasks = G.nodes.filter((n) =>
+      !n.gate && !(n.openKids && n.openKids.length) && n.layer === 0);
+
+    const groups = new Map();     // box uuid -> { box, kids: [tasks] }
+    const standalone = [];
+    tasks.forEach((n) => {
+      const box = n.parent ? G.byId.get(n.parent) : null;
+      if (!box) { standalone.push(n); return; }
+      if (!groups.has(box.uuid)) groups.set(box.uuid, { box: box, kids: [] });
+      groups.get(box.uuid).kids.push(n);
+    });
+
+    const label = (n) => n.description || n.uuid;
+    const top = standalone.map((n) => ({ task: n, key: label(n) }))
+      .concat([...groups.values()].map((g2) => ({ group: g2, key: label(g2.box) })));
+    top.sort((a, b) => a.key.localeCompare(b.key));
+
+    empty.hidden = top.length > 0;
+    if (!top.length) {
+      empty.textContent = "Nothing to start — everything is either underway or waiting on "
+        + "something else.";
+      return;
+    }
+
+    top.forEach((entry) => {
+      if (entry.task) { list.appendChild(nowTaskRow(entry.task)); return; }
+      const box = entry.group.box;
+      const li = document.createElement("li");
+      li.className = "nowGroup";
+      const head = document.createElement("div");
+      head.className = "nowGroupHead";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = !!box.done;
+      chk.disabled = true;
+      chk.title = "Everything inside this box is finished";
+      const desc = document.createElement("span");
+      desc.className = "nowDesc";
+      desc.textContent = label(box);
+      desc.addEventListener("click", () => openDetailsAndCentre(box.uuid));
+      head.appendChild(chk);
+      head.appendChild(desc);
+      li.appendChild(head);
+      const sub = document.createElement("ul");
+      sub.className = "nowSubList";
+      entry.group.kids.sort((a, b) => a.y - b.y).forEach((n) => sub.appendChild(nowTaskRow(n)));
+      li.appendChild(sub);
+      list.appendChild(li);
+    });
+  }
+
   // Details are what the task is, kept from one job to the next; notes are what
   // happened on this one and get cleared by Reset. Same box, different lifetime.
   let detailsFor = null;
@@ -4871,6 +5039,7 @@
 
   const notesPanel = $("notesPanel");
   function setNotesPanel(open) {
+    if (open) setNowPanel(false);         // the two flyouts share the same corner
     notesPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("notes-open", open);
     $("notesToggle").classList.toggle("on", open);
@@ -4879,6 +5048,17 @@
   }
   $("notesToggle").addEventListener("click", () => setNotesPanel(!notesPanel.classList.contains("open")));
   $("closeNotes").addEventListener("click", () => setNotesPanel(false));
+
+  const nowPanel = $("nowPanel");
+  function setNowPanel(open) {
+    if (open) setNotesPanel(false);       // the two flyouts share the same corner
+    nowPanel.classList.toggle("open", open);
+    document.querySelector("main").classList.toggle("now-open", open);
+    $("nowToggle").classList.toggle("on", open);
+    $("nowToggle").setAttribute("aria-expanded", String(open));
+  }
+  $("nowToggle").addEventListener("click", () => setNowPanel(!nowPanel.classList.contains("open")));
+  $("closeNow").addEventListener("click", () => setNowPanel(false));
 
   const detailsBox = $("insDetails");
   detailsBox.addEventListener("input", () => { sizeDetails(); $("detailsHint").textContent = "unsaved"; });
@@ -5041,6 +5221,7 @@
     stats(g);
     refreshFilter();
     buildNotesList();
+    buildNowColumn();
     runSearch(query, true);
     let shift = null;
     if (opts.keepView) {
