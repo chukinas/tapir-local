@@ -166,9 +166,14 @@ One button in the nav, on by default, showing how many tasks it is holding back.
 It hides completed work and spent gates. It is a view, never an edit: the whole
 document stays in memory and is what gets saved.
 
-### Node details
+### Node Details Flyout
 
-Clicking a task opens a panel with:
+Clicking a task opens a right-side flyout, closing any other right-side
+flyout that was open. Its fields scroll inside the flyout instead of growing
+past the top of the screen, so the close button stays reachable no matter how
+tall the panel gets.
+
+It holds:
 
 - the description, editable in place
 - **Status** — open / complete
