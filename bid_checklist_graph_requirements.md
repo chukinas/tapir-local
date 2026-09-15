@@ -24,9 +24,10 @@ linked. Nothing is written anywhere until the estimator links or saves a file.
 
 Terms used elsewhere in this document that aren't obvious from context.
 
-| Term           | Meaning                                                                   |
-| -------------- | ------------------------------------------------------------------------- |
-| **Now Column** | The left-most column of the board — the tasks that have no predecessors |
+| Term           | Meaning                                                                             |
+| -------------- | ----------------------------------------------------------------------------------- |
+| **Now Column** | The left-most column of the board — the tasks that have no predecessors           |
+| **Task group** | The box holding it — the parent task whose children are nested one level under it |
 
 ---
 
@@ -232,6 +233,31 @@ the selected link.
 A tab on the left edge opens a flyout listing every note ticked for it. Clicking
 a row opens that task, whether or not it is currently drawn. The flyout never
 covers the node details panel.
+
+### Current Tasks flyout
+
+A second tab on the left edge, alongside the Notes tab, opens a flyout titled
+**Current Tasks** listing the Now Column — minimized by default. It reads as a
+bullet list, not a copy of the board:
+
+- Each task is a bullet holding its description and a checkbox, wired to the
+  same **Status** the node panel shows — ticking one here ticks it there too.
+- A task inside a task group is indented under a header bullet for the group,
+  named for the box. The header carries the box's own derived checkbox —
+  ticked once every task inside is complete, not clickable directly, same as
+  the box's tick on the board.
+- Gates are never listed, ticked or not: a gate isn't something the estimator
+  completes directly, so it has no checkbox to show.
+- The finished-work filter applies here exactly as it does to the board: a
+  task drops off the list the moment it's ticked complete while the filter is
+  on, and reappears if the filter is turned off or the task is reopened.
+- Top-level bullets — standalone tasks and task-group headers alike — sort
+  alphabetically by description. Within a task group, children keep the same
+  order they're drawn in on the board.
+- Clicking a bullet's description opens that task's node details panel and
+  pans the board to it, whether or not it is currently drawn — same as a row
+  in the Notes panel, plus the pan. The flyout never covers the node details
+  panel.
 
 ### Search
 
