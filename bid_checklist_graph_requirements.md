@@ -20,7 +20,17 @@ linked. Nothing is written anywhere until the estimator links or saves a file.
 
 ---
 
-## 2. The data file
+## 2. Definitions
+
+Terms used elsewhere in this document that aren't obvious from context.
+
+| Term           | Meaning                                                                   |
+| -------------- | ------------------------------------------------------------------------- |
+| **Now Column** | The left-most column of the board — the tasks that have no predecessors |
+
+---
+
+## 3. The data file
 
 A bid file is JSON with two arrays, `nodes` and `edges`. Unknown top-level keys
 survive a save untouched.
@@ -61,7 +71,7 @@ is rewritten on the next save.
 
 ---
 
-## 3. Derived state
+## 4. Derived state
 
 Nothing below is stored. It is worked out on every load and never saved.
 
@@ -83,7 +93,7 @@ nothing, and it is never removed from the file.
 
 ---
 
-## 4. The board
+## 5. The board
 
 ### Layout
 
@@ -140,7 +150,7 @@ kind it is and where to go to edit the real links.
 
 ---
 
-## 5. Working the board
+## 6. Working the board
 
 ### Completion
 
@@ -230,7 +240,7 @@ through hits; matches are highlighted and the rest of the board dims.
 
 ---
 
-## 6. Starting a new bid
+## 7. Starting a new bid
 
 One **Reset** button in the Data panel. It asks for a second click and says
 exactly what it is about to do. In one pass it:
@@ -247,7 +257,7 @@ marked temporary, it says so and changes nothing.
 
 ---
 
-## 7. Files
+## 8. Files
 
 - **Link JSON file** — every edit from then on writes straight to that file.
 - The link is remembered across reloads; the header names the linked file, and an
@@ -259,7 +269,7 @@ marked temporary, it says so and changes nothing.
 
 ---
 
-## 8. View controls
+## 9. View controls
 
 | Action            | How                                                                      |
 | ----------------- | ------------------------------------------------------------------------ |
@@ -280,7 +290,7 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 
 ---
 
-## 9. Presentation
+## 10. Presentation
 
 - Light and dark, following the browser.
 - Selecting a task colours its upstream and downstream chain. It never dims the
@@ -291,7 +301,7 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 
 ---
 
-## 10. Deliberately not features
+## 11. Deliberately not features
 
 - **Tags / systems** and **out-of-scope** were removed. Both keys are stripped
   from a file on save.
@@ -302,7 +312,7 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 
 ---
 
-## 11. Editing this document
+## 12. Editing this document
 
 Pad the cells in every markdown table so each column is the same width in the
 raw file, separator row included — this document is read as plain text at least
