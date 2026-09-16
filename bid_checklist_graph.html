@@ -654,30 +654,51 @@
     box-shadow: var(--shadow);
   }
 
+  /* Node details is a right-side flyout, same edge as the Data panel — only
+     one of the two is ever open, so they never have to share the width. */
   #inspector {
-    left: 16px;
-    bottom: 16px;
-    width: min(340px, calc(100% - 32px));
-    padding: 14px 16px;
-    display: none;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(400px, 100%);
+    border-radius: 0;
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform .22s ease;
+    z-index: 3;
   }
 
-  #inspector.show { display: block; }
+  #inspector.show { transform: none; }
+
+  #inspector header {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  #insBody { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
+
+  @media (prefers-reduced-motion: reduce) { #inspector { transition: none; } }
 
   /* The notes and Now Column flyouts occupy the same corner (only one open at
-     once), so slide the bottom-left cards clear of whichever is open instead
-     of letting it sit on top of them. */
+     once), so slide the edge-card clear of whichever is open instead of
+     letting it sit on top of it. */
   main { --notes-w: min(400px, 100%); --now-w: min(400px, 100%); }
 
-  #inspector, #edgeCard { transition: left .22s ease, width .22s ease; }
+  #edgeCard { transition: left .22s ease, width .22s ease; }
 
-  main.notes-open #inspector,
   main.notes-open #edgeCard {
     left: calc(var(--notes-w) + 16px);
     width: min(340px, calc(100% - var(--notes-w) - 32px));
   }
 
-  main.now-open #inspector,
   main.now-open #edgeCard {
     left: calc(var(--now-w) + 16px);
     width: min(340px, calc(100% - var(--now-w) - 32px));
@@ -685,9 +706,7 @@
 
   /* Too narrow to sit side by side: let the details box win the overlap. */
   @media (max-width: 800px) {
-    main.notes-open #inspector,
     main.notes-open #edgeCard,
-    main.now-open #inspector,
     main.now-open #edgeCard {
       left: 16px;
       width: min(340px, calc(100% - 32px));
@@ -696,7 +715,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    #inspector, #edgeCard { transition: none; }
+    #edgeCard { transition: none; }
   }
 
   #edgeCard {
@@ -743,7 +762,7 @@
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--ink-3);
-    margin-bottom: 6px;
+    margin-right: auto;
   }
 
   #insTitle {
@@ -1025,14 +1044,14 @@
   .cut:focus-visible { outline: 1px solid var(--accent); }
   .cut:disabled { opacity: .3; cursor: not-allowed; }
   .cut:disabled:hover { color: var(--ink-3); background: none; }
-  #inspector .close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; line-height: 1.2; }
-  #insMore { position: absolute; top: 8px; right: 44px; padding: 2px 8px; line-height: 1.2; }
+  #inspector .close { padding: 2px 8px; line-height: 1.2; flex: none; }
+  #insMore { padding: 2px 8px; line-height: 1.2; flex: none; }
 
   /* The things you set once and forget live behind this, so the description
      and the day-to-day controls stay at the top where they can be seen. */
   #moreMenu {
     position: absolute;
-    top: 36px;
+    top: 44px;
     right: 8px;
     z-index: 6;
     min-width: 190px;
@@ -1219,9 +1238,12 @@
     </div>
 
     <div class="card" id="inspector">
-      <button class="close" id="closeInspector" aria-label="Close node details">×</button>
-      <button id="insMore" aria-haspopup="true" aria-expanded="false"
-              title="More" aria-label="More options">⋯</button>
+      <header>
+        <span class="eyebrow" id="insKind">Node</span>
+        <button id="insMore" aria-haspopup="true" aria-expanded="false"
+                title="More" aria-label="More options">⋯</button>
+        <button class="close" id="closeInspector" aria-label="Close node details">×</button>
+      </header>
       <div id="moreMenu" hidden>
         <div class="item" style="display:block">
           <button type="button" class="wide" id="moreDetails">Add permanent note</button>
@@ -1229,44 +1251,45 @@
         <div class="sep"></div>
         <div class="item"><span>Type</span><span id="insType"></span></div>
       </div>
-      <div class="eyebrow" id="insKind">Node</div>
-      <textarea id="insTitle" rows="2" spellcheck="false" aria-label="Node description"></textarea>
-      <div id="insHint"></div>
-      <div class="uuid" id="insUuid"></div>
-      <div id="insWhere" hidden></div>
-      <dl>
-        <dt>Status</dt><dd id="insDone"></dd>
-        <dt>Temporary<br>assignment</dt><dd id="insTemp"></dd>
-        <dt>Temporary</dt><dd id="insPSpec"></dd>
-        <dt>Nesting</dt><dd id="insNest"></dd>
-        <dt>Difficulty</dt><dd id="insDiff"></dd>
-        <dt>In</dt><dd id="insIn"></dd>
-        <dt>Out</dt><dd id="insOut"></dd>
-      </dl>
-      <div id="detailsWrap" hidden>
-        <div class="noteshead">
-          <span class="noteslabel">Permanent note</span>
+      <div id="insBody">
+        <textarea id="insTitle" rows="2" spellcheck="false" aria-label="Node description"></textarea>
+        <div id="insHint"></div>
+        <div class="uuid" id="insUuid"></div>
+        <div id="insWhere" hidden></div>
+        <dl>
+          <dt>Status</dt><dd id="insDone"></dd>
+          <dt>Temporary<br>assignment</dt><dd id="insTemp"></dd>
+          <dt>Temporary</dt><dd id="insPSpec"></dd>
+          <dt>Nesting</dt><dd id="insNest"></dd>
+          <dt>Difficulty</dt><dd id="insDiff"></dd>
+          <dt>In</dt><dd id="insIn"></dd>
+          <dt>Out</dt><dd id="insOut"></dd>
+        </dl>
+        <div id="detailsWrap" hidden>
+          <div class="noteshead">
+            <span class="noteslabel">Permanent note</span>
+          </div>
+          <textarea id="insDetails" rows="3" spellcheck="false"
+                    placeholder="Kept from job to job — how this task gets done"
+                    aria-label="Details for this task"></textarea>
+          <div class="hint" id="detailsHint"></div>
         </div>
-        <textarea id="insDetails" rows="3" spellcheck="false"
-                  placeholder="Kept from job to job — how this task gets done"
-                  aria-label="Details for this task"></textarea>
-        <div class="hint" id="detailsHint"></div>
-      </div>
 
-      <div id="notesWrap">
-        <div class="noteshead">
-          <span class="noteslabel">Notes</span>
-          <label class="pinbox"><input type="checkbox" id="insPin"> <span>list in notes panel</span></label>
+        <div id="notesWrap">
+          <div class="noteshead">
+            <span class="noteslabel">Notes</span>
+            <label class="pinbox"><input type="checkbox" id="insPin"> <span>list in notes panel</span></label>
+          </div>
+          <textarea id="insNotes" rows="3" spellcheck="false"
+                    placeholder="Plain text — anything you'd jot in Notepad"
+                    aria-label="Notes for this task"></textarea>
+          <div class="hint" id="notesHint"></div>
         </div>
-        <textarea id="insNotes" rows="3" spellcheck="false"
-                  placeholder="Plain text — anything you'd jot in Notepad"
-                  aria-label="Notes for this task"></textarea>
-        <div class="hint" id="notesHint"></div>
-      </div>
 
-      <div class="row" id="insActions">
-        <button id="dupNode">Duplicate</button>
-        <button id="delNode" class="danger">Delete task</button>
+        <div class="row" id="insActions">
+          <button id="dupNode">Duplicate</button>
+          <button id="delNode" class="danger">Delete task</button>
+        </div>
       </div>
     </div>
 
@@ -4558,6 +4581,7 @@
     const n = nodeOf(uuid);
     if (!n) return;
     if (selEdge) clearEdge();
+    setPanel(false);           // shares the right edge with node details
     // Show it first: a hidden textarea reports a scrollHeight of 0, so sizing
     // the description or the notes to their content has to happen on screen or
     // they collapse to a single line.
@@ -4886,6 +4910,7 @@
 
   const panel = $("data");
   function setPanel(open) {
+    if (open) deselect();     // shares the right edge with node details
     if (!open) resetBulk();   // don't leave a button armed behind a closed panel
     panel.classList.toggle("open", open);
     $("toggleData").classList.toggle("on", open);
