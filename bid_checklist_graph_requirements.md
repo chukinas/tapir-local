@@ -134,6 +134,11 @@ cards so the column tints evenly.
   the box wall, so a link going into a box can't be mistaken for one passing by.
 - A link running right to left is drawn as a loop-around.
 - Temporary links are dotted.
+- **A box's own title always draws above everything else on the board** — no
+  link and no task card ever covers it, even a link riding over the box wall
+  or a task that happens to land on top of it. The rest of the box (its body,
+  its ports) keeps its normal place in the stacking order; only the title
+  itself is held to the front.
 
 ### Calculated links
 
@@ -185,7 +190,8 @@ It holds:
 - **In** and **Out** — the real links, each removable
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
 - **Notes** — per-job, with a tick to list it in the Notes panel
-- Duplicate and Delete
+- Duplicate into groups (see below)
+- Delete
 
 The **⋯ menu** holds what is set once and forgotten: *Add permanent note* and the
 *task / gate* switch.
@@ -199,6 +205,27 @@ A task can be parked in a named group. Every task in the same group is gathered
 into a drawn-only box named for it, its prerequisites are dropped from the
 drawing, and its downstream links are kept. The box is never saved. **Reset**
 takes the task back out with all its original links intact.
+
+### Duplicating into groups
+
+For a task that neither holds nested tasks nor is a gate — a box can't itself
+be nested, and gates don't nest either — **Duplicate** opens the same
+box-search picker Nesting uses, and can take more than one pick: each box
+picked adds a removable chip below the search field, and the field stays open
+for the next pick. A **Duplicate** button under the chips confirms. Escape, or
+closing the flyout, cancels without duplicating anything.
+
+Confirming with no box picked makes one copy in place, same as before this
+feature existed. Confirming with one or more boxes picked makes one full copy
+per box picked, nested inside that box instead of wherever the original sits.
+Every copy — in place or into a box — is built the same way: fresh uuid,
+marked temporary, reopened, description suffixed " (copy)", and the original's
+links copied onto it. Picking the task's own current box is allowed; it makes
+the same in-place duplicate that confirming with nothing picked makes.
+
+Only existing boxes are offered — this doesn't create a new box on the fly the
+way Nesting does. A box-holding task (or a gate) skips the picker and
+duplicates in place immediately, as Duplicate always has.
 
 ### Links
 
@@ -314,6 +341,16 @@ marked temporary, it says so and changes nothing.
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
+**A task-group or temporary-group box's name holds its on-screen size as you
+zoom out**, rather than shrinking away with the rest of the board, so group
+names stay readable at a glance. Nothing caps how far it grows, and the box
+itself never resizes to make room for it — the label simply spills past the
+box's edges, sideways or up and down, once it needs more room than the box
+has. A multi-line name keeps its own lines from running into each other as
+it grows, but otherwise the box's size, and everything outside the box, is
+left alone. Zooming in past 100% is unaffected; the label scales up with the
+board as usual. Regular task cards and gates are unaffected either way.
+
 **Position is held across rebuilds.** Any change that relays the board keeps the
 task you are working on in the same place on screen — the view pans to compensate,
 in step with the nodes' animation. If that task disappears, the nearest surviving
@@ -374,3 +411,27 @@ not
 - Rename the `parent` field to `group` — that's what it's actually called
   when talking about it out loud. Not fixed yet; needs a pass over every
   place this document and the code use `parent`.
+- In "Duplicating into groups", "box" should be "group" instead. Not fixed
+  yet; same pass as above.
+- Rename the header. Flowline is silly.
+- New feature: show the permanent note's text directly on the node card on
+  the board, not just the marker that one exists (see section 10).
+- New feature: a link that names a tag instead of one task, wired to every
+  task carrying that tag as prereqs — e.g. a gate "Quotes received" with a
+  prereq link to tag `send-quote` instead of one link per quote task. Distinct
+  from the old tags/systems feature removed in section 11; this is a new
+  tagging concept scoped to linking, not display.
+- Flip the finished-work filter button's highlight: on (the default, hiding
+  completed work) should read as normal, not red; red should mark the
+  non-default state, where completed work is showing.
+- Drop the uuid / in / out / "holds N" metadata line from a task-group or
+  temporary-group box's own header — it's meant for task cards (section 10),
+  not the group box itself.
+- All links should draw behind every group box, full stop — including a link
+  touching a nested task. This reverses the current carve-out in section 5
+  ("Links") where a link touching a nested task rides over the box wall; that
+  carve-out's reasoning (so such a link isn't mistaken for one passing by)
+  will need another way to be shown, or to be dropped.
+- Bug: the right-side flyout sometimes shows two at once, or a partial one,
+  instead of always closing any other right-side flyout before opening a new
+  one (section 6, "Node Details Flyout" says only one should ever be open).

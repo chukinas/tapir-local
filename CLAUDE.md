@@ -17,6 +17,15 @@
 - **Iterative changes:** when I ask for a small follow-up tweak to a feature
   already underway (wording, a control's placement, a rename, and the like),
   update `bid_checklist_graph_requirements.md` to match, in the same turn as
-  the code change — not just the code. When I then have you commit, first
-  amend the docs commit with any further changes to the requirements doc or
-  this file, rather than adding a separate commit for them.
+  the code change — not just the code. Add an explicit line or clause for the
+  tweak itself; don't skip the doc edit just because the feature's existing
+  wording seems broad enough to already cover the new behavior. When I then
+  have you commit, first amend the docs commit with any further changes to
+  the requirements doc or this file, rather than adding a separate commit for
+  them.
+
+- **"Remember" means write it down here:** when I say something like "make
+  sure you remember to...", "keep in mind that...", or "don't forget...",
+  that's an instruction to update this file (`CLAUDE.md`) — not just to hold
+  it in your own memory for the rest of the session. Add it as its own bullet
+  (or fold it into the relevant existing one) in the same turn.
