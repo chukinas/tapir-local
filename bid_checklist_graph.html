@@ -340,6 +340,9 @@
   .edgeg:hover .edge { stroke: var(--accent); stroke-width: 2.25; opacity: 1; marker-end: url(#arrow-sel); }
   .edgeg.sel .edge { stroke: var(--accent); stroke-width: 3; opacity: 1; marker-end: url(#arrow-sel); }
   svg#canvas.linking .hit { pointer-events: none; }
+  svg#canvas.carddrag { cursor: grabbing; }
+  svg#canvas.carddrag .hit { pointer-events: none; }
+  svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 
   .node .box {
     fill: var(--node-bg);
@@ -524,6 +527,7 @@
   svg#canvas.linking .node.armed .port.armed { opacity: 1; }
   .node.target .box { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
   .node.blocked { cursor: not-allowed; }
+  .node.carddrag { opacity: .85; cursor: grabbing; }
 
   #ghost { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
 
@@ -2805,10 +2809,12 @@
         t.addEventListener("mouseenter", () => {
           if (linking) previewTarget(n.uuid);
           else if (nesting) previewNest(n.uuid);
+          else if (cardDrag) previewCardDrop(n.uuid);
         });
         t.addEventListener("mouseleave", () => {
           if (linking) previewTarget(null);
           else if (nesting) previewNest(null);
+          else if (cardDrag) previewCardDrop(null);
         });
       });
 
@@ -2831,6 +2837,19 @@
         // for this node — but a direct click on it still selects, same as
         // clicking anywhere else on the box.
         if (hdrGrp) hdrGrp.addEventListener("click", onClick);
+        // Dragging this card by click-and-hold regroups it (section 6, "Drag
+        // to regroup") instead of the old click-and-hold-to-pan gesture,
+        // which left-button panning no longer offers at all. Only an
+        // eligible task — not a gate, not itself holding tasks — can start
+        // one; a box-holding task or gate falls through with no listener
+        // here, same as before.
+        if (dragEligible(n)) {
+          grp.addEventListener("pointerdown", (ev) => {
+            if (ev.button !== 0 || linking || nesting || duping) return;
+            ev.stopPropagation();
+            beginCardDrag(n.uuid, ev);
+          });
+        }
       }
       n.node = grp;
       n.hdrNode = hdrGrp;
@@ -3988,17 +4007,21 @@
 
   let nesting = null;    // uuid of the task waiting to be dropped into a box
 
-  function nestProblem(box) {
-    if (!nesting) return "not nesting";
-    if (box === nesting) return "a task can't hold itself.";
+  // Shared by the picker (nestProblem) and the card-drag gesture below —
+  // both ask "can `kid` go inside `box`?" against the same rules.
+  function dropProblem(kid, box) {
+    if (!kid) return "not nesting";
+    if (box === kid) return "a task can't hold itself.";
     const b = G.allById.get(box);
-    const n = G.allById.get(nesting);
+    const n = G.allById.get(kid);
     if (!b || !n) return "that task isn't here any more.";
     if (b.gate || n.gate) return "gates can't nest.";
     if (b.groupSelf) return short(box) + " is already inside a box, and nesting only goes one level.";
-    if (n.kids.length) return short(nesting) + " holds tasks of its own, and nesting only goes one level.";
+    if (n.kids.length) return short(kid) + " holds tasks of its own, and nesting only goes one level.";
     return null;
   }
+
+  function nestProblem(box) { return dropProblem(nesting, box); }
 
   function beginNest(uuid) {
     if (linking) cancelLink();
@@ -4027,6 +4050,93 @@
     $("linkTemp").hidden = false;
     clearNestHits();
     G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
+  }
+
+  /* ---------- drag to regroup ---------- */
+
+  // A lighter-weight sibling of the nesting picker above: same drop rules
+  // (dropProblem), same target/blocked highlight classes, but driven by the
+  // pointer instead of a click-to-arm, click-to-drop sequence.
+  let cardDrag = null;   // { uuid, startX, startY, baseX, baseY, moved, overNode, overValid }
+
+  function dragEligible(n) {
+    return !!n && !n.gate && !n.synthetic && !n.kids.length;
+  }
+
+  function beginCardDrag(uuid, e) {
+    const n = G.byId.get(uuid);
+    if (!n || !n.node) return;
+    cardDrag = {
+      uuid, startX: e.clientX, startY: e.clientY, baseX: n.x, baseY: n.y,
+      moved: false, overNode: null, overValid: false
+    };
+    window.addEventListener("pointermove", onCardDragMove);
+    window.addEventListener("pointerup", onCardDragUp);
+  }
+
+  function previewCardDrop(uuid) {
+    if (!cardDrag || !cardDrag.moved) return;
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked"));
+    cardDrag.overNode = uuid || null;
+    cardDrag.overValid = false;
+    if (!uuid || uuid === cardDrag.uuid) return;
+    const why = dropProblem(cardDrag.uuid, uuid);
+    const on = G.byId.get(uuid);
+    if (on) on.node.classList.add(why ? "blocked" : "target");
+    cardDrag.overValid = !why;
+  }
+
+  function onCardDragMove(e) {
+    if (!cardDrag) return;
+    const dx = e.clientX - cardDrag.startX, dy = e.clientY - cardDrag.startY;
+    if (!cardDrag.moved) {
+      if (Math.abs(dx) + Math.abs(dy) <= 4) return;
+      cardDrag.moved = true;
+      dragged = true;
+      svg.classList.add("carddrag");
+      const n = G.byId.get(cardDrag.uuid);
+      if (n && n.node) { n.node.classList.add("carddrag"); n.node.style.pointerEvents = "none"; }
+    }
+    const n = G.byId.get(cardDrag.uuid);
+    if (n && n.node) {
+      n.node.setAttribute("transform",
+        `translate(${cardDrag.baseX + dx / tf.k},${cardDrag.baseY + dy / tf.k})`);
+    }
+  }
+
+  // Puts the dragged card back exactly where it was and drops all the
+  // drag-only state; a caller that wants to keep the new group calls
+  // setGroup itself right after, so the structural-edit glide takes over
+  // from this reset position instead of from wherever the pointer let go.
+  function endCardDrag(uuid) {
+    window.removeEventListener("pointermove", onCardDragMove);
+    window.removeEventListener("pointerup", onCardDragUp);
+    svg.classList.remove("carddrag");
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked"));
+    const n = G.byId.get(uuid);
+    if (n && n.node) {
+      n.node.classList.remove("carddrag");
+      n.node.style.pointerEvents = "";
+      n.node.setAttribute("transform", `translate(${n.x},${n.y})`);
+    }
+  }
+
+  function cancelCardDrag() {
+    if (!cardDrag) return;
+    const uuid = cardDrag.uuid;
+    cardDrag = null;
+    endCardDrag(uuid);
+  }
+
+  function onCardDragUp() {
+    if (!cardDrag) return;
+    const { uuid, moved, overNode, overValid } = cardDrag;
+    cardDrag = null;
+    endCardDrag(uuid);
+    if (!moved) return;                        // a plain click — its own handler opens the flyout
+    if (!overNode) setGroup(uuid, null);        // dropped on empty canvas
+    else if (overValid) setGroup(uuid, overNode);
+    // else: dropped on a target that wouldn't accept it — leave it as it was
   }
 
   /* ---------- duplicating into groups ---------- */
@@ -5052,9 +5162,12 @@
     window.removeEventListener("pointerup", onUp);
   }
 
-  // Edges, ports and tickboxes stop the press reaching the pan handler below,
-  // so the "was that a drag?" flag has to be cleared where nothing can stop it:
-  // otherwise one pan left it stuck on and every later edge click was ignored.
+  // Edges, ports and tickboxes stop the press reaching the card-drag handler
+  // above, so the "was that a drag?" flag has to be cleared where nothing can
+  // stop it: otherwise one drag left it stuck on and every later edge or node
+  // click was ignored. The left button no longer pans the canvas at all
+  // (section 6, "Drag to regroup"), so this is purely bookkeeping for card
+  // drags now.
   svg.addEventListener("pointerdown", (e) => {
     if (e.button === 0) dragged = false;
   }, true);
@@ -5065,12 +5178,6 @@
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }
-
-  svg.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    dragged = false;
-    startPan(e);
-  });
 
   // The middle button pans from anywhere — over a task, an edge, a port, the
   // lot. It has to run in the capture phase because all of those swallow the
@@ -5189,6 +5296,7 @@
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
+    if (cardDrag) { cancelCardDrag(); return; }
     if (linking) { cancelLink(); return; }
     if (nesting) { cancelNest(); return; }
     if (duping) { cancelDupe(); return; }
