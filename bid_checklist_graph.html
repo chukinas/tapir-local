@@ -576,6 +576,19 @@
     background: var(--accent-soft);
   }
 
+  /* the boxes picked so far while duplicating a task into groups */
+  .dupepicks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; margin: 2px 0 0; }
+  .dupepick {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 4px 3px 10px;
+    font-size: 12.5px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
   #ghost.temp { stroke-dasharray: 1.5 5; stroke-linecap: round; }
 
   #oops {
@@ -1220,7 +1233,9 @@
       </span>
       <button id="linkTemp" type="button" class="tempbtn" aria-pressed="false"
               title="Create this link as temporary (dotted)">temporary</button>
+      <button id="dupeConfirm" type="button" hidden>Duplicate</button>
       <kbd>Esc</kbd>
+      <div id="dupePicks" class="dupepicks" hidden></div>
       <ul id="linkHits" role="listbox" aria-label="Matching tasks" hidden></ul>
     </div>
 
@@ -1249,6 +1264,9 @@
       <div id="moreMenu" hidden>
         <div class="item" style="display:block">
           <button type="button" class="wide" id="moreDetails">Add permanent note</button>
+        </div>
+        <div class="item" style="display:block">
+          <button type="button" class="wide" id="dupNode">Duplicate</button>
         </div>
         <div class="sep"></div>
         <div class="item"><span>Type</span><span id="insType"></span></div>
@@ -1289,7 +1307,6 @@
         </div>
 
         <div class="row" id="insActions">
-          <button id="dupNode">Duplicate</button>
           <button id="delNode" class="danger">Delete task</button>
         </div>
       </div>
@@ -3191,7 +3208,11 @@
   // original's links so the duplicate sits in the same place in the flow, and
   // they are all marked temporary — a duplicate is this job's variation on the
   // checklist, so a reset for the next job clears it out again.
-  function duplicateNode() {
+  //
+  // `parents`, when given, is one or more box uuids: one full copy is made per
+  // box, nested there instead of wherever the original sits. Left out (or
+  // empty), a single copy is made in place, same as before groups existed.
+  function duplicateNode(parents) {
     if (!selected) return;
     const src = nodeOf(selected);
     if (!src || src.synthetic) return;
@@ -3201,47 +3222,63 @@
     if (!row) return;
 
     const kids = data.nodes.filter((x) => x.parent === src.uuid).map((x) => x.uuid);
-    const group = [src.uuid].concat(kids);
-    const fresh = new Map();
-    group.forEach((id) => fresh.set(id, newUuid()));
+    const targets = (parents && parents.length) ? parents : [undefined];
 
-    const made = group.map((id) => {
-      const from = data.nodes.find((x) => x.uuid === id);
-      const c = Object.assign({}, from);
-      c.uuid = fresh.get(id);
-      c.projectSpecific = true;
-      delete c.done;                                   // a fresh copy is work still to do
-      if (c.parent) c.parent = fresh.get(c.parent) || c.parent;
-      if (id === src.uuid) c.description = (from.description || "") + " (copy)";
-      return c;
-    });
+    const madeAll = [];
+    const linksAll = [];
+    let firstId = null;
 
-    // links either end of the group come along; links inside it point at the copies
-    const inGroup = new Set(group);
-    const links = [];
-    data.edges.forEach((e) => {
-      const f = inGroup.has(e.from), t = inGroup.has(e.to);
-      if (!f && !t) return;
-      const c = Object.assign({}, e);
-      if (f) c.from = fresh.get(e.from);
-      if (t) c.to = fresh.get(e.to);
-      links.push(c);
+    targets.forEach((targetParent) => {
+      const group = [src.uuid].concat(kids);
+      const fresh = new Map();
+      group.forEach((id) => fresh.set(id, newUuid()));
+
+      group.forEach((id) => {
+        const from = data.nodes.find((x) => x.uuid === id);
+        const c = Object.assign({}, from);
+        c.uuid = fresh.get(id);
+        c.projectSpecific = true;
+        delete c.done;                                 // a fresh copy is work still to do
+        if (id === src.uuid && targetParent !== undefined) c.parent = targetParent;
+        else if (c.parent) c.parent = fresh.get(c.parent) || c.parent;
+        if (id === src.uuid) c.description = (from.description || "") + " (copy)";
+        madeAll.push(c);
+      });
+
+      // links either end of the group come along; links inside it point at the copies
+      const inGroup = new Set(group);
+      data.edges.forEach((e) => {
+        const f = inGroup.has(e.from), t = inGroup.has(e.to);
+        if (!f && !t) return;
+        const c = Object.assign({}, e);
+        if (f) c.from = fresh.get(e.from);
+        if (t) c.to = fresh.get(e.to);
+        linksAll.push(c);
+      });
+
+      if (firstId === null) firstId = fresh.get(src.uuid);
     });
 
     const label = short(src.uuid);      // before the rebuild moves the selection
     pushHistory();
-    data.nodes = data.nodes.concat(made);
-    data.edges = data.edges.concat(links);
-    const id = fresh.get(src.uuid);
+    data.nodes = data.nodes.concat(madeAll);
+    data.edges = data.edges.concat(linksAll);
     if (!safeBuild(JSON.stringify(data, null, 2),
-                   { keepView: true, keepFilter: true, select: id, animate: true },
+                   { keepView: true, keepFilter: true, select: firstId, animate: true },
                    "duplicating a task")) return;
     setDirty(true);
-    if (G.byId.has(id)) centreOn(G.byId.get(id));
-    note("Copied " + label
-         + (kids.length ? " with " + plural(kids.length, "nested task") : "")
-         + (links.length ? " and " + plural(links.length, "link") : "")
-         + " — marked temporary.");
+    if (G.byId.has(firstId)) centreOn(G.byId.get(firstId));
+
+    if (targets.length > 1) {
+      note("Copied " + label + " into " + plural(targets.length, "group") + " — marked temporary.");
+    } else if (targets[0] !== undefined) {
+      note("Copied " + label + " into " + short(targets[0]) + " — marked temporary.");
+    } else {
+      note("Copied " + label
+           + (kids.length ? " with " + plural(kids.length, "nested task") : "")
+           + (linksAll.length ? " and " + plural(linksAll.length, "link") : "")
+           + " — marked temporary.");
+    }
   }
 
   /* ---------- selecting and deleting a link ---------- */
@@ -3467,6 +3504,7 @@
 
   function beginLink(uuid, side) {
     if (selected) deselect();
+    if (duping) cancelDupe();
     linking = { uuid: uuid, side: side };
     svg.classList.add("linking");
     $("linkbar").classList.add("show");
@@ -3956,6 +3994,7 @@
 
   function beginNest(uuid) {
     if (linking) cancelLink();
+    if (duping) cancelDupe();
     nesting = uuid;
     svg.classList.add("linking");
     $("linkbar").classList.add("show");
@@ -3982,18 +4021,143 @@
     G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
   }
 
+  /* ---------- duplicating into groups ---------- */
+
+  let duping = null;      // uuid of the task waiting to be duplicated into a box
+  let dupePicks = [];     // uuids of the boxes picked so far, in pick order
+
+  // Only an existing box can be picked — this doesn't make a new one on the
+  // fly the way Nesting does.
+  function dupeProblem(box) {
+    if (!duping) return "not duplicating";
+    if (box === duping) return "a task can't duplicate into itself.";
+    const b = G.allById.get(box);
+    if (!b) return "that task isn't here any more.";
+    if (!b.kids.length) return "only an existing group can be picked here.";
+    if (dupePicks.includes(box)) return "already picked.";
+    return null;
+  }
+
+  function beginDupe(uuid) {
+    if (linking) cancelLink();
+    if (nesting) cancelNest();
+    duping = uuid;
+    dupePicks = [];
+    svg.classList.add("linking");
+    $("linkbar").classList.add("show");
+    $("linkTemp").hidden = true;
+    $("linkCreate").hidden = true;
+    $("dupeConfirm").hidden = false;
+    const box = $("linkNew");
+    box.placeholder = "Search for a box to duplicate into";
+    box.value = "";
+    clearNestHits();
+    drawDupePicks();
+    drawDupePrompt();
+    const n = G.byId.get(uuid);
+    if (n && n.node) n.node.classList.add("armed");
+    box.focus();
+  }
+
+  function cancelDupe() {
+    if (!duping) return;
+    const n = G.byId.get(duping);
+    duping = null;
+    dupePicks = [];
+    svg.classList.remove("linking");
+    $("linkbar").classList.remove("show");
+    $("linkNew").placeholder = "…or type a new task name";
+    $("linkTemp").hidden = false;
+    $("linkCreate").hidden = false;
+    $("dupeConfirm").hidden = true;
+    clearNestHits();
+    drawDupePicks();
+    if (n && n.node) n.node.classList.remove("armed");
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
+  }
+
+  function drawDupePrompt(why) {
+    const who = esc(G.allById.get(duping).description);
+    const base = dupePicks.length
+      ? "Pick another box for " + who + ", or Duplicate to finish."
+      : "Pick a box to duplicate " + who + " into, or Duplicate to copy it in place.";
+    $("linkMsg").innerHTML = base + (why ? ' <span class="why">— ' + esc(why) + "</span>" : "");
+  }
+
+  function previewDupe(uuid) {
+    if (!duping) return;
+    G.nodes.forEach((n) => n.node.classList.remove("target", "blocked"));
+    if (!uuid) { drawDupePrompt(); return; }
+    const why = dupeProblem(uuid);
+    const on = G.byId.get(uuid);          // a search hit may be off the canvas
+    if (on) on.node.classList.add(why ? "blocked" : "target");
+    drawDupePrompt(why);
+  }
+
+  function drawDupePicks() {
+    const box = $("dupePicks");
+    box.textContent = "";
+    box.hidden = !duping;
+    if (!duping) return;
+    dupePicks.forEach((uuid) => {
+      const chip = document.createElement("span");
+      chip.className = "dupepick";
+      const nm = document.createElement("span");
+      nm.textContent = short(uuid);
+      chip.appendChild(nm);
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "cut";
+      x.textContent = "×";
+      x.title = "Remove this group";
+      x.setAttribute("aria-label", "Remove " + nm.textContent + " from the pick list");
+      x.addEventListener("click", () => removeDupePick(uuid));
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+    $("dupeConfirm").textContent = dupePicks.length
+      ? "Duplicate into " + plural(dupePicks.length, "group")
+      : "Duplicate";
+  }
+
+  function chooseDupe(uuid) {
+    const why = dupeProblem(uuid);
+    if (why) { drawDupePrompt(why); return; }
+    dupePicks.push(uuid);
+    $("linkNew").value = "";
+    drawNestHits();
+    drawDupePicks();
+    previewDupe(null);
+    $("linkNew").focus();
+  }
+
+  function removeDupePick(uuid) {
+    dupePicks = dupePicks.filter((x) => x !== uuid);
+    drawDupePicks();
+    drawNestHits();
+    $("linkNew").focus();
+  }
+
+  function confirmDupe() {
+    if (!duping) return;
+    const parents = dupePicks.slice();
+    cancelDupe();
+    duplicateNode(parents);
+  }
+
   /* --- picking a task by name instead of hunting for it on the canvas ---
-     Shared by both pick modes: nesting looks for the box to go inside, linking
-     looks for the task at the other end. Only the eligibility test differs. --- */
+     Shared by all three pick modes: nesting looks for the box to go inside,
+     linking looks for the task at the other end, duping looks for a box to
+     copy into. Only the eligibility test differs. --- */
 
   const NEST_HITS = 12;
   let nestHits = [];     // uuids currently listed
   let nestPick = -1;     // keyboard highlight, -1 = none
 
-  const picking = () => (nesting ? "nest" : (linking ? "link" : null));
-  const pickProblem = (uuid) => (nesting ? nestProblem(uuid) : linkProblem(uuid));
-  const pickPreview = (uuid) => (nesting ? previewNest(uuid) : previewTarget(uuid));
-  const pickChoose = (uuid) => (nesting ? completeNest(uuid) : completeLink(uuid));
+  const picking = () => (nesting ? "nest" : (linking ? "link" : (duping ? "dupe" : null)));
+  const pickProblem = (uuid) => (nesting ? nestProblem(uuid) : (linking ? linkProblem(uuid) : dupeProblem(uuid)));
+  const pickPreview = (uuid) => (nesting ? previewNest(uuid) : (linking ? previewTarget(uuid) : previewDupe(uuid)));
+  const pickChoose = (uuid) => (nesting ? completeNest(uuid) : (linking ? completeLink(uuid) : chooseDupe(uuid)));
 
   function clearNestHits() {
     nestHits = [];
@@ -4026,11 +4190,12 @@
     if (!q) { box.hidden = true; return; }
     box.hidden = false;
 
+    const anchor = nesting || duping || (linking && linking.uuid);
     let blocked = 0, over = 0;
     const found = [];
     G.allNodes.forEach((n) => {
       if ((n.description || "").toLowerCase().indexOf(q) === -1) return;
-      if (n.uuid === (nesting || linking.uuid)) return;
+      if (n.uuid === anchor) return;
       if (pickProblem(n.uuid)) { blocked++; return; }
       if (found.length < NEST_HITS) found.push(n);
       else over++;
@@ -4040,7 +4205,10 @@
       const li = document.createElement("li");
       li.className = "none";
       const q0 = "“" + $("linkNew").value.trim() + "”";
-      li.textContent = blocked
+      li.textContent = duping
+        ? (blocked ? "No box matching " + q0 + " is free to duplicate into."
+                   : "No box matches " + q0 + ".")
+        : blocked
         ? (nesting ? "No task matching " + q0 + " can hold this one."
                    : "Nothing matching " + q0 + " can be linked here — hover one on the "
                      + "canvas to see why.")
@@ -4060,8 +4228,8 @@
       li.appendChild(nm);
 
       const marks = [];
-      if (nesting && n.kids.length) marks.push("holds " + n.kids.length);
-      if (!nesting && n.gate) marks.push("gate");
+      if ((nesting || duping) && n.kids.length) marks.push("holds " + n.kids.length);
+      if (linking && n.gate) marks.push("gate");
       if (n.done) marks.push("done");
       if (!onCanvas(n.uuid)) marks.push("hidden");
       if (marks.length) {
@@ -4143,8 +4311,11 @@
     note("Made " + short(id) + " and put " + short(kid) + " inside it.");
   }
 
-  // The link bar serves both pick modes; the name field means whichever is live.
+  // The link bar serves all three pick modes; the name field means whichever
+  // is live. Duplicating into groups only offers existing boxes, so there is
+  // nothing to name.
   function createNamed() {
+    if (duping) return;
     if (nesting) { createBoxFor(); return; }
     createLinked();
   }
@@ -4663,6 +4834,7 @@
   function openDetails(uuid) {
     const n = nodeOf(uuid);
     if (!n) return;
+    if (duping) cancelDupe();
     if (selEdge) clearEdge();
     setPanel(false);           // shares the right edge with node details
     // Show it first: a hidden textarea reports a scrollHeight of 0, so sizing
@@ -4765,6 +4937,7 @@
   }
 
   function deselect() {
+    if (duping) cancelDupe();
     selected = null;
     editing = null;
     setFocus(null);
@@ -4961,8 +5134,9 @@
       else createNamed();
       return;
     }
-    if (e.key === "Escape") { e.stopPropagation(); cancelLink(); cancelNest(); }
+    if (e.key === "Escape") { e.stopPropagation(); cancelLink(); cancelNest(); cancelDupe(); }
   });
+  $("dupeConfirm").addEventListener("click", confirmDupe);
   $("addNode").addEventListener("click", addNode);
   $("fit").addEventListener("click", fit);
   $("zin").addEventListener("click", () => {
@@ -5009,6 +5183,7 @@
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (linking) { cancelLink(); return; }
     if (nesting) { cancelNest(); return; }
+    if (duping) { cancelDupe(); return; }
     if (selEdge) { clearEdge(); return; }
     if (selected) { deselect(); return; }
     if (query) { $("search").value = ""; runSearch(""); return; }
@@ -5261,7 +5436,14 @@
     }
   });
 
-  $("dupNode").addEventListener("click", duplicateNode);
+  $("dupNode").addEventListener("click", () => {
+    setMoreMenu(false);
+    if (!selected) return;
+    const src = nodeOf(selected);
+    if (!src || src.synthetic) return;
+    if (src.gate || src.kids.length) { duplicateNode(); return; }
+    beginDupe(src.uuid);
+  });
   $("delNode").addEventListener("click", deleteNodeClicked);
   $("delEdge").addEventListener("click", deleteEdge);
   $("closeEdge").addEventListener("click", clearEdge);
