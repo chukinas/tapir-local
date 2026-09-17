@@ -4179,7 +4179,7 @@
     $("linkCreate").hidden = true;
     $("dupeConfirm").hidden = false;
     const box = $("linkNew");
-    box.placeholder = "Search for a box to duplicate into";
+    box.placeholder = "Search for a group to duplicate into";
     box.value = "";
     clearNestHits();
     drawDupePicks();
@@ -4209,8 +4209,8 @@
   function drawDupePrompt(why) {
     const who = esc(G.allById.get(duping).description);
     const base = dupePicks.length
-      ? "Pick another box for " + who + ", or Duplicate to finish."
-      : "Pick a box to duplicate " + who + " into, or Duplicate to copy it in place.";
+      ? "Pick another group for " + who + ", or Duplicate to finish."
+      : "Pick a group to duplicate " + who + " into, or Duplicate to copy it in place.";
     $("linkMsg").innerHTML = base + (why ? ' <span class="why">— ' + esc(why) + "</span>" : "");
   }
 
@@ -4336,8 +4336,8 @@
       li.className = "none";
       const q0 = "“" + $("linkNew").value.trim() + "”";
       li.textContent = duping
-        ? (blocked ? "No box matching " + q0 + " is free to duplicate into."
-                   : "No box matches " + q0 + ".")
+        ? (blocked ? "No group matching " + q0 + " is free to duplicate into."
+                   : "No group matches " + q0 + ".")
         : blocked
         ? (nesting ? "No task matching " + q0 + " can hold this one."
                    : "Nothing matching " + q0 + " can be linked here — hover one on the "
