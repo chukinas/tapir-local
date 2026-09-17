@@ -24,10 +24,12 @@ linked. Nothing is written anywhere until the estimator links or saves a file.
 
 Terms used elsewhere in this document that aren't obvious from context.
 
-| Term           | Meaning                                                                             |
-| -------------- | ----------------------------------------------------------------------------------- |
-| **Now Column** | The left-most column of the board — the tasks that have no predecessors           |
-| **Task group** | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
+| Term              | Meaning                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| **Predecessor**   | A task on the `from` end of a link into this one — it must finish first             |
+| **Successor**     | A task on the `to` end of a link out of this one                                    |
+| **Next Up Band**  | The left-most column holding an incomplete task, read left to right — tinted on the board |
+| **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
 
 ---
 
@@ -124,12 +126,17 @@ red — links and tasks — and fades the rest of the board. Clicking it zooms t
 ring. The badge is inert, with an explanatory tooltip, when the loop lies
 entirely inside work the filter has hidden.
 
-### The first column
+### Next Up Band
 
-The first column is drawn inside a tinted band captioned **Next up** — the work
-nothing is waiting on. The band takes its width from the column's task cards, not
-from the boxes that reach into it, and is painted over the boxes and under the
-cards so the column tints evenly.
+The **Next Up Band** (see Definitions) is tinted on the board as a vertical
+band captioned **Next up**. It always sits on one column: the left-most
+column holding an incomplete task. Left and right, the band fits tightly
+around that column's own cards. Top and bottom, it carries a much wider
+margin — five times the left/right one — and a task that belongs to a task
+group pushes the band past that box's own top and bottom on top of that
+margin, header and footer included, so the tint isn't cut short partway
+through it. The band is painted over the boxes and under the cards so it
+tints evenly.
 
 ### Links
 
@@ -272,11 +279,11 @@ A tab on the left edge opens a flyout listing every note ticked for it. Clicking
 a row opens that task, whether or not it is currently drawn. The flyout never
 covers the node details panel.
 
-### Current Tasks flyout
+### Up Next Summary
 
 A second tab on the left edge, alongside the Notes tab, opens a flyout titled
-**Current Tasks** listing the Now Column — minimized by default. It reads as a
-bullet list, not a copy of the board:
+**Up Next Summary** listing the Next Up Band — minimized by default. It reads
+as a bullet list, not a copy of the board:
 
 - Each task is a bullet holding its description and a checkbox, wired to the
   same **Status** the node panel shows — ticking one here ticks it there too.
@@ -442,14 +449,6 @@ not
 
 ## TODO
 
-- The **Next up** tinted band behind the first column (section 5, "The first
-  column") has two problems:
-  - It stretches to the full board height instead of just the height spanned
-    by the first column's own task cards.
-  - With the finished-work filter off (completed tasks showing), it tints the
-    literal first layout column, which can include completed tasks that have
-    no predecessors. It should instead track only the tasks that are
-    genuinely current/actionable, not whatever landed in column 0.
 - In "Duplicating into groups", "box" should be "group" instead. Not fixed
   yet.
 - Rename the header. Flowline is silly.
@@ -477,6 +476,9 @@ not
 - Search dims non-matching tasks too much (section 6, "Search"). Ease the dim
   so a non-matching task stays easily readable, not just present.
 - Remove the **Fit** button from the nav (section 9, "View controls").
+- New feature: a button that fits/zooms the view to the current tasks (the
+  Now Column, section 2) rather than the whole board. Consider whether this
+  replaces the Fit button above or sits alongside it.
 - Remove the **+ / −** zoom buttons from the nav (section 9, "View controls");
   wheel zoom stays.
 - Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
@@ -493,7 +495,7 @@ not
   Revert; fold into the Data-flyout cleanup above.
 - Clicking outside the Data flyout should close it. This is specific to the
   Data flyout only — not a general click-outside-to-close rule for every
-  right-side flyout (node details, Notes panel, Current Tasks).
+  right-side flyout (node details, Notes panel, Up Next Summary).
 - Drop the "HOLDS N" count from the box-picker rows in the Nesting and
   Duplicate pickers (section 6, "Duplicating into groups") — same clutter as
   the group-box header item above, just in the picker list instead of on the
