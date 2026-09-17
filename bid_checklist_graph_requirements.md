@@ -190,10 +190,9 @@ It holds:
 - **In** and **Out** — the real links, each removable
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
 - **Notes** — per-job, with a tick to list it in the Notes panel
-- Duplicate into groups (see below)
 - Delete
 
-The **⋯ menu** holds what is set once and forgotten: *Add permanent note* and the
+The **⋯ menu** holds *Add permanent note*, *Duplicate* (see below), and the
 *task / gate* switch.
 
 Deleting a task rejoins its parents to its children so the chain isn't broken.
@@ -435,3 +434,40 @@ not
 - Bug: the right-side flyout sometimes shows two at once, or a partial one,
   instead of always closing any other right-side flyout before opening a new
   one (section 6, "Node Details Flyout" says only one should ever be open).
+- Search dims non-matching tasks too much (section 6, "Search"). Ease the dim
+  so a non-matching task stays easily readable, not just present.
+- Remove the **Fit** button from the nav (section 9, "View controls").
+- Remove the **+ / −** zoom buttons from the nav (section 9, "View controls");
+  wheel zoom stays.
+- Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
+  linked-file control, Save as, Unlink, Copy, Load pasted JSON, Revert). Needs
+  a pass to decide what stays, what goes, and what gets tucked behind a menu
+  before this is actionable. One concrete idea floated: rename "Change
+  file…" to "Open", or better, move the file actions (Open, Save as, Unlink,
+  Copy, Load pasted JSON, Revert) behind a single "Menu" dropdown, the way
+  Acrobat's hamburger menu groups its file actions.
+- "Revert" (section 8 — reverts to the copy built into the page) is easily
+  confused with "Reset" (section 7 — clears project-specific stuff from the
+  linked file) and gets clicked by mistake when Reset was meant. Needs a
+  clearer label, more separation between the two, or a confirm step on
+  Revert; fold into the Data-flyout cleanup above.
+- New feature: drag a task card by click-and-hold to drop it into a
+  different group box, reparenting it the way the flyout's Nesting field does
+  today (section 6, "Node Details Flyout"). Needs a rule for how this
+  interacts with canvas pan, which is also a click-and-hold drag (section 9,
+  "View controls").
+- The **Next up** tinted band behind the first column (section 5, "The first
+  column") currently stretches to the full board height instead of just the
+  height spanned by the first column's own task cards.
+- Clicking outside the Data flyout should close it. This is specific to the
+  Data flyout only — not a general click-outside-to-close rule for every
+  right-side flyout (node details, Notes panel, Current Tasks).
+- Drop the "HOLDS N" count from the box-picker rows in the Nesting and
+  Duplicate pickers (section 6, "Duplicating into groups") — same clutter as
+  the group-box header item above, just in the picker list instead of on the
+  board.
+- Drop the uuid / in / out metadata line from ordinary task cards too, not
+  just group boxes — this goes further than the group-box item above and
+  reverses part of section 10 ("Every card shows its short uuid, its in/out
+  counts..."). Confirm whether the permanent-note / temporary-task marker on
+  the card should stay.
