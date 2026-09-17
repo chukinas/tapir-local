@@ -217,23 +217,24 @@ takes the task back out with all its original links intact.
 
 ### Duplicating into groups
 
-For a task that neither holds nested tasks nor is a gate — a box can't itself
-be nested, and gates don't nest either — **Duplicate** opens the same
-box-search picker Nesting uses, and can take more than one pick: each box
+For a task that neither holds nested tasks nor is a gate — a group can't
+itself be nested, and gates don't nest either — **Duplicate** opens the same
+group-search picker Nesting uses, and can take more than one pick: each group
 picked adds a removable chip below the search field, and the field stays open
 for the next pick. A **Duplicate** button under the chips confirms. Escape, or
 closing the flyout, cancels without duplicating anything.
 
-Confirming with no box picked makes one copy in place, same as before this
-feature existed. Confirming with one or more boxes picked makes one full copy
-per box picked, nested inside that box instead of wherever the original sits.
-Every copy — in place or into a box — is built the same way: fresh uuid,
-marked temporary, reopened, description suffixed " (copy)", and the original's
-links copied onto it. Picking the task's own current box is allowed; it makes
-the same in-place duplicate that confirming with nothing picked makes.
+Confirming with no group picked makes one copy in place, same as before this
+feature existed. Confirming with one or more groups picked makes one full copy
+per group picked, nested inside that group instead of wherever the original
+sits. Every copy — in place or into a group — is built the same way: fresh
+uuid, marked temporary, reopened, description suffixed " (copy)", and the
+original's links copied onto it. Picking the task's own current group is
+allowed; it makes the same in-place duplicate that confirming with nothing
+picked makes.
 
-Only existing boxes are offered — this doesn't create a new box on the fly the
-way Nesting does. A box-holding task (or a gate) skips the picker and
+Only existing groups are offered — this doesn't create a new group on the fly
+the way Nesting does. A group-holding task (or a gate) skips the picker and
 duplicates in place immediately, as Duplicate always has.
 
 ### Links
@@ -449,8 +450,6 @@ not
 
 ## TODO
 
-- In "Duplicating into groups", "box" should be "group" instead. Not fixed
-  yet.
 - Rename the header. Flowline is silly.
 - New feature: show the permanent note's text directly on the node card on
   the board, not just the marker that one exists (see section 10).
@@ -516,3 +515,9 @@ not
   support it. Needs a look at where the open-hand cursor shows versus where
   pan (section 9) and the drag-to-group gesture (section 6) actually work, so
   the cursor doesn't overpromise.
+- New feature: a **Temporary** mode toggle in the nav, off by default. While
+  on, every task and link created from then on is temporary (`projectSpecific`
+  / `temp`) automatically, without needing the per-item temporary toggle each
+  time. This replaces the existing "mark temporary in one step while creating
+  it" option on the add-link feature (section 6, "Links") — that per-link
+  toggle goes away once the nav-level mode exists.
