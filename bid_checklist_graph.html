@@ -1203,6 +1203,8 @@
         <g id="gBand"></g>
         <g id="gEdgesTop"></g>
         <g id="gNodes"></g>
+        <g id="gTitleGhosts"></g>
+        <g id="gTitles"></g>
         <path id="ghost"></path>
       </g>
     </svg>
@@ -1748,6 +1750,7 @@
   const NOTE_FONT = '400 10.5px "IBM Plex Mono", ui-monospace, Menlo, monospace';
   const H_GAP = 88;
   const V_GAP = 22;
+  const LABEL_BASE = 14;         // group/temp-group header label size at 100% zoom
 
   const $ = (id) => document.getElementById(id);
   const svg = $("canvas");
@@ -1758,10 +1761,14 @@
   const gGroups = $("gGroups");
   const gEdgesTop = $("gEdgesTop");
   const gNodes = $("gNodes");
+  const gTitleGhosts = $("gTitleGhosts");
+  const gTitles = $("gTitles");
 
   let G = null;          // laid-out graph
   let selected = null;   // uuid
   let tf = { x: 0, y: 0, k: 1 };
+  let groupLabelEls = [];     // the <text class="label"> for every group/temp-group header, current render
+  let labelZoomK = null;      // tf.k last applied to those labels, so a pan alone skips the work
 
   /* ---------- text measurement ---------- */
 
@@ -2371,6 +2378,17 @@
   const GROUP_TOP = 8;
   const GROUP_FOOT = 16;
 
+  // The header height a label needs, and where its note (if any) starts,
+  // at whatever line-height its lines are currently drawn at. Takes a
+  // line-height rather than assuming LABEL_BASE's so the zoomed-out header
+  // can be re-measured at its grown label size and grow along with it.
+  function headMetrics(n, lineH) {
+    const head = PAD_TOP * 2 + n.lines.length * lineH + 15
+               + (n.noteLines.length ? n.noteLines.length * NOTE_LINE_H + 9 : 0);
+    const noteTop = PAD_TOP + 13 + (n.lines.length - 1) * lineH + 14;
+    return { head: head, noteTop: noteTop };
+  }
+
   // Label, note and the height they need, at whatever width the box turns out
   // to be — a box holding tasks is measured again once its contents are laid out.
   function measureHead(n, width) {
@@ -2378,8 +2396,7 @@
     const textW = width - PAD_X * 2 - RAIL_W;
     n.lines = wrap(n.description || n.uuid, textW - 22, labelFont);
     n.noteLines = n.notes ? noteLines(n.notes, textW) : [];
-    n.head = PAD_TOP * 2 + n.lines.length * LINE_H + 15
-           + (n.noteLines.length ? n.noteLines.length * NOTE_LINE_H + 9 : 0);
+    n.head = headMetrics(n, LINE_H).head;
   }
 
   function measure(n) {
@@ -2570,6 +2587,7 @@
 
   function render(g) {
     if (anim) { cancelAnimationFrame(anim); anim = null; }
+    const groupLabels = [];
     gGhosts.style.opacity = "";
     gBand.textContent = "";
     if (g.band) {
@@ -2582,6 +2600,7 @@
     gGroups.textContent = "";
     gEdgesTop.textContent = "";
     gNodes.textContent = "";
+    gTitles.textContent = "";
 
     // Three bands, bottom to top: ordinary links, the boxes that hold tasks,
     // then the links that touch what's in those boxes. A link to a nested task
@@ -2622,23 +2641,33 @@
       const kind = n.in.length === 0 ? "root" : (n.out.length === 0 ? "leaf" : "");
       const holds = n.openKids.length > 0;
       const hh = holds ? n.head : n.h;          // the header, when there's a body below it
-      const grp = el("g", {
-        class: "node " + kind + (n.gate ? " gate" : "") + (holds ? " group" : "")
+      const cls = "node " + kind + (n.gate ? " gate" : "") + (holds ? " group" : "")
                + (n.synthetic ? " review" : "") + (n.tgroup ? " flagged" : "")
                + (n.kids.length && !holds ? " closed" : "")
                + (n.difficulty && !n.gate ? " diff-" + n.difficulty : "")
                + (n.done ? " done" : "") + (n.passed ? " passed" : "")
-               + (n.loop ? " loop" : ""),
+               + (n.loop ? " loop" : "");
+      const grp = el("g", {
+        class: cls,
         transform: `translate(${n.x},${n.y})`,
         tabindex: "0", role: "button"
       }, holds ? gGroups : gNodes);
       grp.style.opacity = "";
+
+      // A held box's own title — its name, rail, id line, note and tick —
+      // is drawn again in a top-most layer so nothing, not a link and not
+      // another box, ever paints over it. The box's background and its
+      // ports stay where they were, in their normal place in the stack.
+      const hdrGrp = holds ? el("g", { class: cls, transform: `translate(${n.x},${n.y})` }, gTitles) : null;
+      if (hdrGrp) hdrGrp.style.opacity = "";
+      const hdr = hdrGrp || grp;
+
       if (n.gate) {
         el("circle", { class: "box", cx: n.w / 2, cy: n.h / 2, r: n.w / 2 - 1 }, grp);
       } else {
         el("rect", { class: "box", x: 0, y: 0, width: n.w, height: n.h }, grp);
-        el("rect", { class: "rail", x: 1.5, y: 8, width: RAIL_W, height: hh - 16, rx: 2 }, grp);
-        if (holds) el("line", { class: "grouprule", x1: 1, y1: hh, x2: n.w - 1, y2: hh }, grp);
+        el("rect", { class: "rail", x: 1.5, y: 8, width: RAIL_W, height: hh - 16, rx: 2 }, hdr);
+        if (holds) el("line", { class: "grouprule", x1: 1, y1: hh, x2: n.w - 1, y2: hh }, hdr);
       }
 
       if (!n.gate && !n.synthetic) {
@@ -2652,7 +2681,7 @@
         role: "checkbox",
         "aria-checked": String(n.done),
         "aria-disabled": String(derived)
-      }, grp);
+      }, hdr);
       el("rect", { class: "tickbox", x: 0, y: 0, width: 15, height: 15, rx: 3.5 }, tick);
       el("path", { class: "tickmark", d: "M 3.5 8 L 6.4 11 L 11.5 4.4" }, tick);
       const tt = el("title", {}, tick);
@@ -2681,28 +2710,29 @@
           ts.textContent = ln;
         });
       } else {
-        const label = el("text", { class: "label", x: PAD_X + RAIL_W, y: PAD_TOP + 13 }, grp);
+        const label = el("text", { class: "label", x: PAD_X + RAIL_W, y: PAD_TOP + 13 }, hdr);
         n.lines.forEach((ln, i) => {
           const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? LINE_H : 0 }, label);
           ts.textContent = ln;
         });
+        if (holds) groupLabels.push(label);
         if (n.noteLines && n.noteLines.length) {
-          const top = PAD_TOP + 13 + (n.lines.length - 1) * LINE_H + 14;
+          const top = headMetrics(n, LINE_H).noteTop;
           el("line", {
             class: "notesep",
             x1: PAD_X + RAIL_W, y1: top - 9,
             x2: n.w - PAD_X, y2: top - 9
-          }, grp);
+          }, hdr);
           const note = el("text", {
             class: "note", x: PAD_X + RAIL_W, y: top + 2, "xml:space": "preserve"
-          }, grp);
+          }, hdr);
           n.noteLines.forEach((ln, i) => {
             const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? NOTE_LINE_H : 0,
                                      "xml:space": "preserve" }, note);
             ts.textContent = ln || " ";
           });
         }
-        const id = el("text", { class: "id", x: PAD_X + RAIL_W, y: hh - PAD_TOP + 2 }, grp);
+        const id = el("text", { class: "id", x: PAD_X + RAIL_W, y: hh - PAD_TOP + 2 }, hdr);
         id.textContent = n.synthetic
           ? plural(n.kids.length, "task") + " set aside here"
           : n.uuid.slice(0, 8) + " · in " + n.in.length + " · out " + n.out.length
@@ -2715,6 +2745,10 @@
       title.textContent = n.description
         + (n.difficulty ? "\n" + n.difficulty : "")
         + "\n" + n.uuid;
+      if (hdrGrp) {
+        const title2 = el("title", {}, hdrGrp);
+        title2.textContent = title.textContent;
+      }
 
       if (!n.synthetic) [["in", 0], ["out", n.w]].forEach(([side, x]) => {
         const port = el("g", {
@@ -2740,33 +2774,47 @@
 
 
       // Hover only previews a link in progress — it never dims the graph.
-      // The upstream/downstream highlight belongs to clicking a node.
-      grp.addEventListener("mouseenter", () => {
-        if (linking) previewTarget(n.uuid);
-        else if (nesting) previewNest(n.uuid);
-      });
-      grp.addEventListener("mouseleave", () => {
-        if (linking) previewTarget(null);
-        else if (nesting) previewNest(null);
+      // The upstream/downstream highlight belongs to clicking a node. Wired
+      // on the title layer too, when there is one, so hovering the title
+      // behaves the same as hovering the rest of the box.
+      (hdrGrp ? [grp, hdrGrp] : [grp]).forEach((t) => {
+        t.addEventListener("mouseenter", () => {
+          if (linking) previewTarget(n.uuid);
+          else if (nesting) previewNest(n.uuid);
+        });
+        t.addEventListener("mouseleave", () => {
+          if (linking) previewTarget(null);
+          else if (nesting) previewNest(null);
+        });
       });
 
       if (n.synthetic) {
         grp.removeAttribute("tabindex");
         grp.removeAttribute("role");
       } else {
-        grp.addEventListener("click", (ev) => {
+        const onClick = (ev) => {
           ev.stopPropagation();
           if (dragged) return;
           if (linking) { completeLink(n.uuid); return; }
           if (nesting) { completeNest(n.uuid); return; }
           select(n.uuid);
-        });
+        };
+        grp.addEventListener("click", onClick);
         grp.addEventListener("keydown", (ev) => {
           if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(n.uuid); }
         });
+        // The title layer is never a separate tab stop — grp already is one
+        // for this node — but a direct click on it still selects, same as
+        // clicking anywhere else on the box.
+        if (hdrGrp) hdrGrp.addEventListener("click", onClick);
       }
       n.node = grp;
+      n.hdrNode = hdrGrp;
     });
+
+    groupLabelEls = groupLabels;
+    labelZoomK = null;           // force a fresh apply — these are new elements
+    updateGroupLabelFonts();
   }
 
   let hideInactive = true;    // hides finished work; on by default
@@ -2805,11 +2853,20 @@
     const isDn = (id) => !!dn && dn.has(id) && !isUp(id);
 
     G.nodes.forEach((n) => {
-      const u = isUp(n.uuid), d = isDn(n.uuid);
+      const u = isUp(n.uuid), d = isDn(n.uuid), m = hit(n.uuid);
+      const f = filtered && !u && !d && !m;
       n.node.classList.toggle("lit", u);
       n.node.classList.toggle("down", d);
-      n.node.classList.toggle("match", hit(n.uuid));
-      n.node.classList.toggle("faded", filtered && !u && !d && !hit(n.uuid));
+      n.node.classList.toggle("match", m);
+      n.node.classList.toggle("faded", f);
+      // The title layer is a separate element from n.node (see render) — it
+      // needs the same chain/search styling applied to it in step.
+      if (n.hdrNode) {
+        n.hdrNode.classList.toggle("lit", u);
+        n.hdrNode.classList.toggle("down", d);
+        n.hdrNode.classList.toggle("match", m);
+        n.hdrNode.classList.toggle("faded", f);
+      }
     });
 
     G.edges.forEach((e) => {
@@ -2932,6 +2989,7 @@
   // layer so it can fade while everything else glides to its new place.
   function captureGhosts(next) {
     gGhosts.textContent = "";
+    gTitleGhosts.textContent = "";
     if (!G) return false;
     let any = false;
     G.nodes.forEach((n) => {
@@ -2939,6 +2997,7 @@
       const c = n.node.cloneNode(true);
       c.removeAttribute("tabindex");
       gGhosts.appendChild(c);
+      if (n.hdrNode) gTitleGhosts.appendChild(n.hdrNode.cloneNode(true));
       any = true;
     });
     const kept = new Set(next.edges.map((e) => e.from + " " + e.to));
@@ -2948,13 +3007,15 @@
       gGhosts.appendChild(c);
       any = true;
     });
-    if (!any) gGhosts.textContent = "";
+    if (!any) { gGhosts.textContent = ""; gTitleGhosts.textContent = ""; }
     return any;
   }
 
   function clearGhosts() {
     gGhosts.textContent = "";
     gGhosts.style.opacity = "";
+    gTitleGhosts.textContent = "";
+    gTitleGhosts.style.opacity = "";
   }
 
   function animateFrom(prev, shift) {
@@ -2970,7 +3031,10 @@
     if (anim) {
       cancelAnimationFrame(anim);
       anim = null;
-      G.nodes.forEach((n) => { if (n.node) n.node.style.opacity = ""; });
+      G.nodes.forEach((n) => {
+        if (n.node) n.node.style.opacity = "";
+        if (n.hdrNode) n.hdrNode.style.opacity = "";
+      });
     }
     const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still || !prev || !prev.size) { clearGhosts(); settle(); return; }
@@ -2984,7 +3048,12 @@
 
     const DUR = 480;
     const t0 = performance.now();
-    moves.forEach((m) => { if (m.fresh) m.n.node.style.opacity = "0"; });
+    moves.forEach((m) => {
+      if (m.fresh) {
+        m.n.node.style.opacity = "0";
+        if (m.n.hdrNode) m.n.hdrNode.style.opacity = "0";
+      }
+    });
 
     function step(now) {
       const t = Math.min(1, (now - t0) / DUR);
@@ -2992,8 +3061,13 @@
       moves.forEach((m) => {
         m.n.x = m.x0 + (m.x1 - m.x0) * e;
         m.n.y = m.y0 + (m.y1 - m.y0) * e;
-        m.n.node.setAttribute("transform", "translate(" + m.n.x + "," + m.n.y + ")");
-        if (m.fresh) m.n.node.style.opacity = String(e);
+        const tr = "translate(" + m.n.x + "," + m.n.y + ")";
+        m.n.node.setAttribute("transform", tr);
+        if (m.n.hdrNode) m.n.hdrNode.setAttribute("transform", tr);
+        if (m.fresh) {
+          m.n.node.style.opacity = String(e);
+          if (m.n.hdrNode) m.n.hdrNode.style.opacity = String(e);
+        }
       });
       if (viewTween === shift && shift) {
         tf.x = shift.x0 + (shift.x1 - shift.x0) * e;
@@ -3002,14 +3076,20 @@
       }
       redrawEdges();
       // departing nodes fade out over the first half of the move
-      if (hasGhosts) gGhosts.style.opacity = String(Math.max(0, 1 - t * 2));
+      if (hasGhosts) {
+        const op = String(Math.max(0, 1 - t * 2));
+        gGhosts.style.opacity = op;
+        gTitleGhosts.style.opacity = op;
+      }
       if (t < 1) { anim = requestAnimationFrame(step); return; }
       anim = null;
       moves.forEach((m) => {
         m.n.x = m.x1;
         m.n.y = m.y1;
-        m.n.node.setAttribute("transform", "translate(" + m.x1 + "," + m.y1 + ")");
+        const tr = "translate(" + m.x1 + "," + m.y1 + ")";
+        m.n.node.setAttribute("transform", tr);
         m.n.node.style.opacity = "";
+        if (m.n.hdrNode) { m.n.hdrNode.setAttribute("transform", tr); m.n.hdrNode.style.opacity = ""; }
       });
       settle();
       redrawEdges();
@@ -4592,7 +4672,10 @@
     const here = onCanvas(uuid);
     selected = uuid;
     setFocus(here ? uuid : null);
-    G.nodes.forEach((x) => x.node.classList.toggle("sel", x.uuid === uuid));
+    G.nodes.forEach((x) => {
+      x.node.classList.toggle("sel", x.uuid === uuid);
+      if (x.hdrNode) x.hdrNode.classList.toggle("sel", x.uuid === uuid);
+    });
 
     const kind = here
       ? (n.in.length === 0 ? "Source node" : (n.out.length === 0 ? "Sink node" : "Node"))
@@ -4685,7 +4768,10 @@
     selected = null;
     editing = null;
     setFocus(null);
-    G.nodes.forEach((n) => n.node.classList.remove("sel"));
+    G.nodes.forEach((n) => {
+      n.node.classList.remove("sel");
+      if (n.hdrNode) n.hdrNode.classList.remove("sel");
+    });
     $("inspector").classList.remove("show");
   }
 
@@ -4695,8 +4781,28 @@
 
   /* ---------- pan + zoom ---------- */
 
+  // A group's own label holds its on-screen size as the board zooms out —
+  // rather than shrinking away with everything else — with nothing capping
+  // how far it grows. The box it sits in never resizes for this: the label
+  // simply spills past the box's edges once it needs more room than the box
+  // has. A multi-line label gets its own line spacing scaled up to match, so
+  // its lines don't run into each other. Zooming in past 100% is left alone;
+  // the label just scales with the board.
+  function updateGroupLabelFonts() {
+    if (tf.k === labelZoomK) return;
+    labelZoomK = tf.k;
+    const k = tf.k;
+    const size = k >= 1 ? LABEL_BASE : LABEL_BASE / k;
+    const curLineH = LINE_H * (size / LABEL_BASE);
+    groupLabelEls.forEach((label) => {
+      label.style.fontSize = size.toFixed(2) + "px";
+      [...label.children].forEach((ts, i) => { if (i) ts.setAttribute("dy", curLineH); });
+    });
+  }
+
   function applyTf() {
     view.setAttribute("transform", `translate(${tf.x},${tf.y}) scale(${tf.k})`);
+    updateGroupLabelFonts();
   }
 
   function frame(list) {
