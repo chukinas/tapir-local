@@ -1857,6 +1857,13 @@
     return n.review === true ? "Review" : null;
   }
 
+  // "parent" is how earlier files spelled this field, before it was renamed
+  // to "group" to match how it's actually talked about. Those files still open.
+  function groupOf(n) {
+    if (typeof n.group === "string" && n.group) return n.group;
+    return typeof n.parent === "string" && n.parent ? n.parent : null;
+  }
+
   function parse(raw) {
     let data;
     try {
@@ -1885,8 +1892,8 @@
         notes: typeof n.notes === "string" ? n.notes : "",
         details: typeof n.details === "string" ? n.details : "",
         pinned: n.pinned === true,
-        parentSelf: typeof n.parent === "string" && n.parent ? n.parent : null,
-        parent: typeof n.parent === "string" && n.parent ? n.parent : null,
+        groupSelf: groupOf(n),
+        group: groupOf(n),
         tgroup: tempGroupOf(n),
         pSpec: n.projectSpecific === true,
         kids: [],
@@ -1901,12 +1908,12 @@
     // Nesting goes one level and no further: a box holds tasks, and a task in a
     // box holds nothing. Gates are circles, so they stay out of it either way.
     nodes.forEach((n) => {
-      if (!n.parent) return;
-      const p = byId.get(n.parent);
-      if (!p || p === n || p.gate || n.gate) n.parent = n.parentSelf = null;
+      if (!n.group) return;
+      const p = byId.get(n.group);
+      if (!p || p === n || p.gate || n.gate) n.group = n.groupSelf = null;
     });
-    const holds = new Set(nodes.filter((n) => n.parent).map((n) => n.parent));
-    nodes.forEach((n) => { if (n.parent && holds.has(n.uuid)) n.parent = n.parentSelf = null; });
+    const holds = new Set(nodes.filter((n) => n.group).map((n) => n.group));
+    nodes.forEach((n) => { if (n.group && holds.has(n.uuid)) n.group = n.groupSelf = null; });
 
     // A temporary assignment is a way of looking at a task, not a change to the
     // plan: everything put in the same group is gathered into a box of its own
@@ -1925,15 +1932,15 @@
       const box = {
         uuid: id, description: name, difficulty: null,
         doneSelf: false, done: false, gate: false,
-        notes: "", details: "", pinned: false, parentSelf: null, parent: null, tgroup: null, pSpec: false,
+        notes: "", details: "", pinned: false, groupSelf: null, group: null, tgroup: null, pSpec: false,
         kids: [], raw: null, synthetic: true, in: [], out: [], layer: 0
       };
       byId.set(id, box);
       nodes.push(box);
-      groups.get(name).forEach((n) => { n.parent = id; });
+      groups.get(name).forEach((n) => { n.group = id; });
     });
 
-    nodes.forEach((n) => { if (n.parent) byId.get(n.parent).kids.push(n.uuid); });
+    nodes.forEach((n) => { if (n.group) byId.get(n.group).kids.push(n.uuid); });
 
     const allNodes = nodes;
     const allEdges = [];
@@ -2041,8 +2048,8 @@
     // them now points at the box.
     const repOf = (id) => {
       const n = byId.get(id);
-      if (!n || !n.parent || !hidden.has(id)) return id;
-      return hidden.has(n.parent) ? id : n.parent;
+      if (!n || !n.group || !hidden.has(id)) return id;
+      return hidden.has(n.group) ? id : n.group;
     };
 
     // A link with a hidden end is simply not drawn — hiding finished work leaves
@@ -2064,7 +2071,7 @@
       // A box never points at what it holds. This bites when a finished task
       // inside a box fed a sibling: standing the box in for it would draw an
       // arrow from the box into its own contents, which says nothing.
-      if (byId.get(f).parent === t || byId.get(t).parent === f) return;
+      if (byId.get(f).group === t || byId.get(t).group === f) return;
       const key = f + " " + t;
       if (made.has(key)) return;
       // A box standing in for a finished task it holds is a calculated link like
@@ -2113,7 +2120,7 @@
           if (f === t) return;
           const head = byId.get(t);
           if (head && head.tgroup) return;        // parked: nothing comes before it
-          if (byId.get(f).parent === t || byId.get(t).parent === f) return;
+          if (byId.get(f).group === t || byId.get(t).group === f) return;
           const key = f + " " + t;
           if (made.has(key)) return;
           made.add(key);
@@ -2623,7 +2630,7 @@
     // then the links that touch what's in those boxes. A link to a nested task
     // has to cross the box wall to reach it, so it rides over the box; every
     // other link passes behind, where it can't be mistaken for one going in.
-    const nested = (id) => { const n = g.byId.get(id); return !!(n && n.parent); };
+    const nested = (id) => { const n = g.byId.get(id); return !!(n && n.group); };
 
     g.edges.forEach((e) => {
       const a = g.byId.get(e.from), b = g.byId.get(e.to);
@@ -3188,7 +3195,7 @@
     const data = JSON.parse(serialize());
     data.nodes = data.nodes.filter((x) => x.uuid !== uuid);
     // whatever it held comes back out to the canvas rather than going with it
-    data.nodes.forEach((x) => { if (x.parent === uuid) delete x.parent; });
+    data.nodes.forEach((x) => { if (x.group === uuid) delete x.group; });
     data.edges = data.edges.filter((e) => e.from !== uuid && e.to !== uuid);
     bridges.forEach((b) => data.edges.push({ from: b.from, to: b.to }));
     deselect();
@@ -3209,10 +3216,10 @@
   // they are all marked temporary — a duplicate is this job's variation on the
   // checklist, so a reset for the next job clears it out again.
   //
-  // `parents`, when given, is one or more box uuids: one full copy is made per
+  // `groups`, when given, is one or more box uuids: one full copy is made per
   // box, nested there instead of wherever the original sits. Left out (or
   // empty), a single copy is made in place, same as before groups existed.
-  function duplicateNode(parents) {
+  function duplicateNode(groups) {
     if (!selected) return;
     const src = nodeOf(selected);
     if (!src || src.synthetic) return;
@@ -3221,14 +3228,14 @@
     const row = data.nodes.find((x) => x.uuid === src.uuid);
     if (!row) return;
 
-    const kids = data.nodes.filter((x) => x.parent === src.uuid).map((x) => x.uuid);
-    const targets = (parents && parents.length) ? parents : [undefined];
+    const kids = data.nodes.filter((x) => x.group === src.uuid).map((x) => x.uuid);
+    const targets = (groups && groups.length) ? groups : [undefined];
 
     const madeAll = [];
     const linksAll = [];
     let firstId = null;
 
-    targets.forEach((targetParent) => {
+    targets.forEach((targetGroup) => {
       const group = [src.uuid].concat(kids);
       const fresh = new Map();
       group.forEach((id) => fresh.set(id, newUuid()));
@@ -3239,8 +3246,8 @@
         c.uuid = fresh.get(id);
         c.projectSpecific = true;
         delete c.done;                                 // a fresh copy is work still to do
-        if (id === src.uuid && targetParent !== undefined) c.parent = targetParent;
-        else if (c.parent) c.parent = fresh.get(c.parent) || c.parent;
+        if (id === src.uuid && targetGroup !== undefined) c.group = targetGroup;
+        else if (c.group) c.group = fresh.get(c.group) || c.group;
         if (id === src.uuid) c.description = (from.description || "") + " (copy)";
         madeAll.push(c);
       });
@@ -3471,7 +3478,7 @@
     const to   = linking.side === "in" ? anchor : other;
     if (!G.allById.has(other)) return "that task isn't here any more.";
     const a = G.allById.get(from), z = G.allById.get(to);
-    if (a.parentSelf === to || z.parentSelf === from) {
+    if (a.groupSelf === to || z.groupSelf === from) {
       return "a box and the task inside it don't need a link between them.";
     }
     if (G.allEdges.some((e) => e.from === from && e.to === to)) return "that link already exists.";
@@ -3562,7 +3569,7 @@
     pushHistory();
     const id = newUuid();
     const fresh = { uuid: id, description: text };
-    if (from.parentSelf) fresh.parent = from.parentSelf;
+    if (from.groupSelf) fresh.group = from.groupSelf;
     if (from.tgroup) fresh.tempGroup = from.tgroup;
     if (from.pSpec) fresh.projectSpecific = true;
 
@@ -3632,8 +3639,9 @@
         else delete out.done;
         if (n.gate) { out.gate = true; delete out.difficulty; delete out.done; }
         else delete out.gate;
-        if (n.parentSelf) out.parent = n.parentSelf;
-        else delete out.parent;
+        if (n.groupSelf) out.group = n.groupSelf;
+        else delete out.group;
+        delete out.parent;              // the old spelling of the group field
         delete out.review;             // the old spelling of a temporary group
         if (n.tgroup) out.tempGroup = n.tgroup;
         else delete out.tempGroup;
@@ -3987,7 +3995,7 @@
     const n = G.allById.get(nesting);
     if (!b || !n) return "that task isn't here any more.";
     if (b.gate || n.gate) return "gates can't nest.";
-    if (b.parentSelf) return short(box) + " is already inside a box, and nesting only goes one level.";
+    if (b.groupSelf) return short(box) + " is already inside a box, and nesting only goes one level.";
     if (n.kids.length) return short(nesting) + " holds tasks of its own, and nesting only goes one level.";
     return null;
   }
@@ -4140,9 +4148,9 @@
 
   function confirmDupe() {
     if (!duping) return;
-    const parents = dupePicks.slice();
+    const groups = dupePicks.slice();
     cancelDupe();
-    duplicateNode(parents);
+    duplicateNode(groups);
   }
 
   /* --- picking a task by name instead of hunting for it on the canvas ---
@@ -4302,7 +4310,7 @@
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
     const moved = data.nodes.find((x) => x.uuid === kid);
-    if (moved) moved.parent = id;
+    if (moved) moved.group = id;
     if (!safeBuild(JSON.stringify(data, null, 2),
                    { keepView: true, keepFilter: true, select: id, animate: true },
                    "making a box")) return;
@@ -4325,18 +4333,18 @@
     if (why) { $("linkMsg").innerHTML = '<span class="why">' + esc(why) + "</span>"; return; }
     const kid = nesting;
     cancelNest();
-    setParent(kid, box);
+    setGroup(kid, box);
   }
 
-  function setParent(uuid, parent) {
+  function setGroup(uuid, group) {
     const n = G.allById.get(uuid);
-    if (!n || n.parentSelf === parent) return;
+    if (!n || n.groupSelf === group) return;
     pushHistory();
-    n.parentSelf = parent;
+    n.groupSelf = group;
     if (!safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
-                   parent ? "nesting a task" : "moving a task out")) return;
+                   group ? "nesting a task" : "moving a task out")) return;
     setDirty(true);
-    note(parent ? "Put " + short(uuid) + " inside " + short(parent) + "."
+    note(group ? "Put " + short(uuid) + " inside " + short(group) + "."
                 : "Moved " + short(uuid) + " out of its box.");
   }
 
@@ -4348,7 +4356,7 @@
     if (!b) return;
     pushHistory();
     const id = newUuid();
-    const fresh = { uuid: id, description: text, parent: box };
+    const fresh = { uuid: id, description: text, group: box };
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
     if (!safeBuild(JSON.stringify(data, null, 2),
@@ -4381,14 +4389,14 @@
       return b;
     };
 
-    if (n.parentSelf) {
+    if (n.groupSelf) {
       const who = document.createElement("div");
       who.className = "hint";
       who.style.marginBottom = "5px";
-      who.textContent = "inside " + (G.allById.get(n.parentSelf) || {}).description
+      who.textContent = "inside " + (G.allById.get(n.groupSelf) || {}).description
         + (n.tgroup ? " — drawn under " + n.tgroup + " for now" : "");
       box.appendChild(who);
-      btn("Move out", "Take this task out of the box holding it", () => setParent(n.uuid, null));
+      btn("Move out", "Take this task out of the box holding it", () => setGroup(n.uuid, null));
     } else if (n.kids.length) {
       const who = document.createElement("div");
       who.className = "hint";
@@ -4401,7 +4409,7 @@
           () => beginNest(n.uuid));
     }
 
-    if (!n.parent) {
+    if (!n.group) {
       const add = document.createElement("span");
       add.className = "nestadd";
       const inp = document.createElement("input");
@@ -4545,7 +4553,7 @@
   // The Now Column is whatever has nothing waiting before it: a leaf task
   // that landed in the layout's first layer. A box never lands there itself
   // (it isn't laid out, its members are), so it's picked out by looking for
-  // its members instead — one every visible task with a parent already
+  // its members instead — one every visible task with a group already
   // points at.
   function openDetailsAndCentre(uuid) {
     openDetails(uuid);
@@ -4584,7 +4592,7 @@
     const groups = new Map();     // box uuid -> { box, kids: [tasks] }
     const standalone = [];
     tasks.forEach((n) => {
-      const box = n.parent ? G.byId.get(n.parent) : null;
+      const box = n.group ? G.byId.get(n.group) : null;
       if (!box) { standalone.push(n); return; }
       if (!groups.has(box.uuid)) groups.set(box.uuid, { box: box, kids: [] });
       groups.get(box.uuid).kids.push(n);
@@ -5248,7 +5256,7 @@
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
-    const freed = live.filter((n) => n.parentSelf && gone.has(n.parentSelf) && stays(n)).length;
+    const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
     if (!gone.size && !done.length && !notes.length && !flagged.length) {
       resetBulk();
@@ -5282,7 +5290,7 @@
     data.nodes = data.nodes.filter((x) => !gone.has(x.uuid));
     data.nodes.forEach((x) => {
       // whatever a removed box held comes back out rather than going with it
-      if (x.parent && gone.has(x.parent)) delete x.parent;
+      if (x.group && gone.has(x.group)) delete x.group;
       delete x.done;                 // every task reopens
       delete x.notes;                // pinned, and details, are deliberately left alone
       delete x.review;               // the old spelling
