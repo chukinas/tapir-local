@@ -3444,6 +3444,9 @@
     pushHistory();
     const id = newUuid();
     const fresh = { uuid: id, description: text };
+    if (from.parentSelf) fresh.parent = from.parentSelf;
+    if (from.tgroup) fresh.tempGroup = from.tgroup;
+    if (from.pSpec) fresh.projectSpecific = true;
 
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
