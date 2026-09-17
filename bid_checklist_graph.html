@@ -704,9 +704,9 @@
 
   @media (prefers-reduced-motion: reduce) { #inspector { transition: none; } }
 
-  /* The notes and Now Column flyouts occupy the same corner (only one open at
-     once), so slide the edge-card clear of whichever is open instead of
-     letting it sit on top of it. */
+  /* The notes and Up Next Summary flyouts occupy the same corner (only one
+     open at once), so slide the edge-card clear of whichever is open instead
+     of letting it sit on top of it. */
   main { --notes-w: min(400px, 100%); --now-w: min(400px, 100%); }
 
   #edgeCard { transition: left .22s ease, width .22s ease; }
@@ -1319,9 +1319,9 @@
     <button id="nowToggle" class="nowtab" aria-expanded="false"
             title="Tasks with nothing waiting before them"><span>Now</span></button>
 
-    <div class="card" id="nowPanel" aria-label="Current Tasks">
+    <div class="card" id="nowPanel" aria-label="Up Next Summary">
       <header>
-        <span>Current Tasks</span>
+        <span>Up Next Summary</span>
         <button id="closeNow" aria-label="Close" style="margin-left:auto;padding:2px 8px">×</button>
       </header>
       <ul id="nowList"></ul>
@@ -2577,16 +2577,28 @@
     g.width = Math.max(...g.nodes.map((n) => n.x + n.w));
     g.height = Math.max(...g.nodes.map((n) => n.y + n.h)) + 40;
 
-    // The first column, measured from the tasks themselves rather than the
-    // boxes — a box can start here and run halfway across the board, and the
-    // band should cover the column, not the box.
-    const first = Math.min(...items.map((it) => it.layer));
-    const col1 = items.filter((it) => it.layer === first).map((it) => it.node);
-    if (col1.length) {
+    // The Next Up Band: the left-most column holding an incomplete task. A
+    // task sits one column right of its latest predecessor, so nothing in
+    // that column can be waiting on anything still outstanding.
+    const isDone = (n) => n.done || (n.gate && n.passed);
+    const incomplete = items.filter((it) => !isDone(it.node));
+    if (incomplete.length) {
+      const first = Math.min(...incomplete.map((it) => it.layer));
+      const col1 = items.filter((it) => it.layer === first);
       const BAND_PAD = 26;
-      const x0 = Math.min(...col1.map((n) => n.x)) - BAND_PAD;
-      const x1 = Math.max(...col1.map((n) => n.x + n.w)) + BAND_PAD;
-      g.band = { x: x0, w: x1 - x0, top: -18, h: g.height + 24 };
+      const BAND_VPAD = BAND_PAD * 5;
+      const x0 = Math.min(...col1.map((it) => it.node.x)) - BAND_PAD;
+      const x1 = Math.max(...col1.map((it) => it.node.x + it.node.w)) + BAND_PAD;
+      // A member nested in a task group pushes the band's top and bottom past
+      // the box's own top and bottom — its header sits above the card and its
+      // footer margin below — so the tint isn't cut short partway through it.
+      const vSpan = col1.map((it) => {
+        if (it.group) { const b = g.byId.get(it.group); return { top: b.y, bottom: b.y + b.h }; }
+        return { top: it.node.y, bottom: it.node.y + it.node.h };
+      });
+      const y0 = Math.min(...vSpan.map((v) => v.top)) - BAND_VPAD;
+      const y1 = Math.max(...vSpan.map((v) => v.bottom)) + BAND_VPAD;
+      g.band = { x: x0, w: x1 - x0, top: y0, h: y1 - y0 };
     } else g.band = null;
     return g;
   }
@@ -4660,11 +4672,6 @@
     });
   }
 
-  // The Now Column is whatever has nothing waiting before it: a leaf task
-  // that landed in the layout's first layer. A box never lands there itself
-  // (it isn't laid out, its members are), so it's picked out by looking for
-  // its members instead — one every visible task with a group already
-  // points at.
   function openDetailsAndCentre(uuid) {
     openDetails(uuid);
     if (G.byId.has(uuid)) centreOn(G.byId.get(uuid));
@@ -4691,13 +4698,19 @@
     return li;
   }
 
+  // Up Next Summary lists the Next Up Band: the left-most column holding an
+  // incomplete task. A box never lands there itself (it isn't laid out, its
+  // members are), so it's picked out by looking for its members instead —
+  // one every visible task with a group already points at.
   function buildNowColumn() {
     const list = $("nowList");
     const empty = $("nowEmpty");
     list.textContent = "";
 
-    const tasks = G.nodes.filter((n) =>
-      !n.gate && !(n.openKids && n.openKids.length) && n.layer === 0);
+    const leaves = G.nodes.filter((n) => !n.gate && !(n.openKids && n.openKids.length));
+    const incomplete = leaves.filter((n) => !n.done);
+    const first = incomplete.length ? Math.min(...incomplete.map((n) => n.layer)) : -1;
+    const tasks = leaves.filter((n) => n.layer === first);
 
     const groups = new Map();     // box uuid -> { box, kids: [tasks] }
     const standalone = [];
