@@ -204,6 +204,10 @@ takes the task back out with all its original links intact.
 
 - Drag from a port, or use the in/out search bar, to link to an existing task or
   name a new one.
+- A task named this way inherits three things from the task it's linked from:
+  its Task group (`parent`), its Temporary group (`tempGroup`), and its
+  Temporary flag (`projectSpecific`). Everything else starts fresh — open,
+  no difficulty marker, no notes, no permanent note.
 - A link can be marked temporary in one step while creating it.
 - A box never links to a task it holds.
 
@@ -362,3 +366,11 @@ not
 |---|---|---|
 | Resting | `--line-strong` grey | 1.5 |
 ```
+
+---
+
+## TODO
+
+- Rename the `parent` field to `group` — that's what it's actually called
+  when talking about it out loud. Not fixed yet; needs a pass over every
+  place this document and the code use `parent`.
