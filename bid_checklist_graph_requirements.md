@@ -27,7 +27,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | Term           | Meaning                                                                             |
 | -------------- | ----------------------------------------------------------------------------------- |
 | **Now Column** | The left-most column of the board — the tasks that have no predecessors           |
-| **Task group** | The box holding it — the parent task whose children are nested one level under it |
+| **Task group** | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
 
 ---
 
@@ -44,7 +44,7 @@ survive a save untouched.
 | `description`     | string                 | What the task is                                   |
 | `done`            | true                   | Completed. Never written for a gate                |
 | `gate`            | true                   | A milestone, not work. Drawn as a circle           |
-| `parent`          | uuid                   | The box this task sits inside. One level only      |
+| `group`           | uuid                   | The "group-task" this task sits within. One level only |
 | `tempGroup`       | string                 | Parks the task in a named display-only group       |
 | `projectSpecific` | true                   | Belongs to this job only; Reset deletes it         |
 | `notes`           | string                 | Per-job scratch. Reset clears it                   |
@@ -54,6 +54,9 @@ survive a save untouched.
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
+
+`parent` is the old spelling of `group`. It still loads and is rewritten on the
+next save.
 
 ### Edge fields
 
@@ -231,7 +234,7 @@ duplicates in place immediately, as Duplicate always has.
 - Drag from a port, or use the in/out search bar, to link to an existing task or
   name a new one.
 - A task named this way inherits three things from the task it's linked from:
-  its Task group (`parent`), its Temporary group (`tempGroup`), and its
+  its Task group (`group`), its Temporary group (`tempGroup`), and its
   Temporary flag (`projectSpecific`). Everything else starts fresh — open,
   no difficulty marker, no notes, no permanent note.
 - A link can be marked temporary in one step while creating it.
@@ -407,11 +410,11 @@ not
 
 ## TODO
 
-- Rename the `parent` field to `group` — that's what it's actually called
-  when talking about it out loud. Not fixed yet; needs a pass over every
-  place this document and the code use `parent`.
+- The **Next up** tinted band behind the first column (section 5, "The first
+  column") currently stretches to the full board height instead of just the
+  height spanned by the first column's own task cards.
 - In "Duplicating into groups", "box" should be "group" instead. Not fixed
-  yet; same pass as above.
+  yet.
 - Rename the header. Flowline is silly.
 - New feature: show the permanent note's text directly on the node card on
   the board, not just the marker that one exists (see section 10).
@@ -452,13 +455,10 @@ not
   clearer label, more separation between the two, or a confirm step on
   Revert; fold into the Data-flyout cleanup above.
 - New feature: drag a task card by click-and-hold to drop it into a
-  different group box, reparenting it the way the flyout's Nesting field does
+  different group box, regrouping it the way the flyout's Nesting field does
   today (section 6, "Node Details Flyout"). Needs a rule for how this
   interacts with canvas pan, which is also a click-and-hold drag (section 9,
   "View controls").
-- The **Next up** tinted band behind the first column (section 5, "The first
-  column") currently stretches to the full board height instead of just the
-  height spanned by the first column's own task cards.
 - Clicking outside the Data flyout should close it. This is specific to the
   Data flyout only — not a general click-outside-to-close rule for every
   right-side flyout (node details, Notes panel, Current Tasks).
@@ -469,5 +469,11 @@ not
 - Drop the uuid / in / out metadata line from ordinary task cards too, not
   just group boxes — this goes further than the group-box item above and
   reverses part of section 10 ("Every card shows its short uuid, its in/out
-  counts..."). Confirm whether the permanent-note / temporary-task marker on
-  the card should stay.
+  counts..."). Also drop the permanent-note / temporary-task marker that line
+  carried: the permanent-note marker is superseded by the "show the note's
+  text on the card" feature already listed above, and a temporary task gets
+  marked instead the way a temporary group already is — the red/orange
+  dashed-line styling — instead of a separate marker icon.
+- Pressing Escape while typing in the task **Notes** field (section 6, "Node
+  Details Flyout") should commit the text and blur the field, instead of
+  whatever it currently does.
