@@ -29,3 +29,11 @@
   that's an instruction to update this file (`CLAUDE.md`) — not just to hold
   it in your own memory for the rest of the session. Add it as its own bullet
   (or fold it into the relevant existing one) in the same turn.
+
+- **`bid_checklist_graph_requirements.md` is non-path-dependent:** it
+  describes what the app currently does, not how that behavior came to be.
+  Don't write "no longer", "used to", "now", "previously", "instead of the
+  old X" or similar history-referencing phrasing — state the current
+  behavior plainly, as if it had always been that way. This applies even
+  when a change (like removing a control or a gesture) is the whole reason
+  for the edit: describe the resulting behavior, not the removal.

@@ -297,6 +297,38 @@ bullet list, not a copy of the board:
   in the Notes panel, plus the pan. The flyout never covers the node details
   panel.
 
+### Drag to regroup
+
+A task card can be dragged by click-and-hold onto a group box to nest it
+there — the same change the flyout's Nesting field makes. Only an eligible
+task can be dragged this way: the same eligibility Nesting already enforces
+(not a gate, not itself holding tasks). Dragging anything else with the left
+button — another card, a gate, a group box, a port, a tickbox, or empty
+canvas — does nothing; panning is middle-drag only (section 9, "View
+controls").
+
+- The gesture starts once the press is on an eligible card and moves past a
+  short threshold, distinguishing it from a plain click, which opens the
+  card's details.
+- While dragging, the card follows the pointer, and the box under the
+  pointer previews the drop the same way hovering already previews a
+  Nesting pick — highlighted when it would accept the task, inert when it
+  wouldn't (itself, a task already inside a box, or a box holding tasks of
+  its own).
+- Dropping on a box that would accept it makes the same change completing a
+  Nesting pick makes. Dropping on the task's own current box leaves it
+  unchanged. Dropping on empty canvas takes it out of its box, the same as
+  Nesting's Move out. Dropping on anything else that wouldn't accept it
+  cancels the drag and leaves the task where it was.
+- Escape cancels the drag mid-gesture, same as it cancels every other
+  picking mode.
+- Starting a card drag while linking, nesting from the flyout, or
+  duplicate-picking is in progress isn't possible; those modes resolve by
+  click, not by dragging a card.
+- The move is a structural edit like any other regroup: Ctrl+Z undoes it in
+  one step, and the task glides to its new position instead of jumping
+  there.
+
 ### Search
 
 `/` or the search box. Matches description, notes and permanent note. Enter steps
@@ -337,7 +369,7 @@ marked temporary, it says so and changes nothing.
 
 | Action            | How                                                                      |
 | ----------------- | ------------------------------------------------------------------------ |
-| Pan               | Drag the canvas, or middle-drag from anywhere including on top of a card |
+| Pan               | Middle-drag, from anywhere including on top of a card                   |
 | Zoom              | Wheel, or the + / − buttons                                              |
 | Fit               | The Fit button                                                           |
 | Undo              | Ctrl+Z                                                                   |
@@ -411,8 +443,13 @@ not
 ## TODO
 
 - The **Next up** tinted band behind the first column (section 5, "The first
-  column") currently stretches to the full board height instead of just the
-  height spanned by the first column's own task cards.
+  column") has two problems:
+  - It stretches to the full board height instead of just the height spanned
+    by the first column's own task cards.
+  - With the finished-work filter off (completed tasks showing), it tints the
+    literal first layout column, which can include completed tasks that have
+    no predecessors. It should instead track only the tasks that are
+    genuinely current/actionable, not whatever landed in column 0.
 - In "Duplicating into groups", "box" should be "group" instead. Not fixed
   yet.
 - Rename the header. Flowline is silly.
@@ -454,11 +491,6 @@ not
   linked file) and gets clicked by mistake when Reset was meant. Needs a
   clearer label, more separation between the two, or a confirm step on
   Revert; fold into the Data-flyout cleanup above.
-- New feature: drag a task card by click-and-hold to drop it into a
-  different group box, regrouping it the way the flyout's Nesting field does
-  today (section 6, "Node Details Flyout"). Needs a rule for how this
-  interacts with canvas pan, which is also a click-and-hold drag (section 9,
-  "View controls").
 - Clicking outside the Data flyout should close it. This is specific to the
   Data flyout only — not a general click-outside-to-close rule for every
   right-side flyout (node details, Notes panel, Current Tasks).
@@ -477,3 +509,8 @@ not
 - Pressing Escape while typing in the task **Notes** field (section 6, "Node
   Details Flyout") should commit the text and blur the field, instead of
   whatever it currently does.
+- The cursor turns to an open hand whenever it isn't over a task or group,
+  which reads as "you can pan from here" even in places that may not actually
+  support it. Needs a look at where the open-hand cursor shows versus where
+  pan (section 9) and the drag-to-group gesture (section 6) actually work, so
+  the cursor doesn't overpromise.
