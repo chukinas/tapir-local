@@ -1285,7 +1285,7 @@
           <dt>Status</dt><dd id="insDone"></dd>
           <dt>Temporary<br>assignment</dt><dd id="insTemp"></dd>
           <dt>Temporary</dt><dd id="insPSpec"></dd>
-          <dt>Nesting</dt><dd id="insNest"></dd>
+          <dt>Group</dt><dd id="insNest"></dd>
           <dt>Difficulty</dt><dd id="insDiff"></dd>
           <dt>In</dt><dd id="insIn"></dd>
           <dt>Out</dt><dd id="insOut"></dd>
@@ -4515,13 +4515,23 @@
     };
 
     if (n.groupSelf) {
+      const groupName = (G.allById.get(n.groupSelf) || {}).description;
       const who = document.createElement("div");
       who.className = "hint";
       who.style.marginBottom = "5px";
-      who.textContent = "inside " + (G.allById.get(n.groupSelf) || {}).description
-        + (n.tgroup ? " — drawn under " + n.tgroup + " for now" : "");
+      who.appendChild(document.createTextNode("inside " + groupName));
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "cut";
+      rm.textContent = "×";
+      rm.title = "Take this task out of the box holding it";
+      rm.setAttribute("aria-label", "Remove from " + groupName);
+      rm.addEventListener("click", () => setGroup(n.uuid, null));
+      who.appendChild(rm);
+      if (n.tgroup) who.appendChild(document.createTextNode(" — drawn under " + n.tgroup + " for now"));
       box.appendChild(who);
-      btn("Move out", "Take this task out of the box holding it", () => setGroup(n.uuid, null));
+      btn("Reassign…", "Put this task inside a different box — click, then pick the box",
+          () => beginNest(n.uuid));
     } else if (n.kids.length) {
       const who = document.createElement("div");
       who.className = "hint";
