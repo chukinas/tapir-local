@@ -293,8 +293,8 @@
     pointer-events: none;
   }
 
-  svg#canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
-  svg#canvas.dragging { cursor: grabbing; }
+  svg#canvas { width: 100%; height: 100%; display: block; cursor: move; touch-action: none; }
+  svg#canvas.dragging { cursor: move; }
 
   .edge {
     fill: none;
@@ -2853,11 +2853,12 @@
         // clicking anywhere else on the box.
         if (hdrGrp) hdrGrp.addEventListener("click", onClick);
         // Dragging this card by click-and-hold regroups it (section 6, "Drag
-        // to regroup") instead of the old click-and-hold-to-pan gesture,
-        // which left-button panning no longer offers at all. Only an
-        // eligible task — not a gate, not itself holding tasks — can start
-        // one; a box-holding task or gate falls through with no listener
-        // here, same as before.
+        // to regroup") rather than panning the board — left-drag only pans
+        // when it starts on empty canvas. Only an eligible task — not a
+        // gate, not itself holding tasks — can start one; a box-holding
+        // task or gate falls through with no listener here, so a left-press
+        // on either does nothing (it doesn't pan either, since it isn't on
+        // empty canvas).
         if (dragEligible(n)) {
           grp.addEventListener("pointerdown", (ev) => {
             if (ev.button !== 0 || linking || nesting || duping) return;
@@ -5203,9 +5204,7 @@
   // Edges, ports and tickboxes stop the press reaching the card-drag handler
   // above, so the "was that a drag?" flag has to be cleared where nothing can
   // stop it: otherwise one drag left it stuck on and every later edge or node
-  // click was ignored. The left button no longer pans the canvas at all
-  // (section 6, "Drag to regroup"), so this is purely bookkeeping for card
-  // drags now.
+  // click was ignored.
   svg.addEventListener("pointerdown", (e) => {
     if (e.button === 0) dragged = false;
   }, true);
@@ -5216,6 +5215,15 @@
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }
+
+  // The left button pans too, but only when the press starts on empty
+  // canvas — e.target is the svg element itself there, never a card, gate,
+  // group box, port, edge or tickbox, each of which swallows the press for
+  // its own gesture first (section 6, "Drag to regroup").
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target !== svg) return;
+    startPan(e);
+  });
 
   // The middle button pans from anywhere — over a task, an edge, a port, the
   // lot. It has to run in the capture phase because all of those swallow the
