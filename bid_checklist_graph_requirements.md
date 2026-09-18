@@ -304,6 +304,9 @@ as a bullet list, not a copy of the board:
   pans the board to it, whether or not it is currently drawn — same as a row
   in the Notes panel, plus the pan. The flyout never covers the node details
   panel.
+- A **Fit** button in the flyout does the same thing the nav's Fit Next Up
+  button does (section 9, "View controls"): frames the board to the Next Up
+  Band. It shares that button's disabled state when there is no Next Up Band.
 
 ### Drag to regroup
 
@@ -380,8 +383,17 @@ marked temporary, it says so and changes nothing.
 | Pan               | Middle-drag, from anywhere including on top of a card                   |
 | Zoom              | Wheel, or the + / − buttons                                              |
 | Fit               | The Fit button                                                           |
+| Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
+
+The Fit Next Up button sits alongside the Fit button rather than replacing it.
+It frames the same rectangle the Next Up Band tint covers — the band's column
+plus its margins — so a task group's header and footer land in view along with
+the tasks in it. It is disabled, with an explanatory title, when there is no
+Next Up Band because nothing is outstanding. Like Fit, it is a deliberate view
+move: it cancels position-hold rather than fighting it (see "Position is held
+across rebuilds" below).
 
 **A task-group or temporary-group box's name holds its on-screen size as you
 zoom out**, rather than shrinking away with the rest of the board, so group
@@ -475,9 +487,6 @@ not
 - Search dims non-matching tasks too much (section 6, "Search"). Ease the dim
   so a non-matching task stays easily readable, not just present.
 - Remove the **Fit** button from the nav (section 9, "View controls").
-- New feature: a button that fits/zooms the view to the current tasks (the
-  Now Column, section 2) rather than the whole board. Consider whether this
-  replaces the Fit button above or sits alongside it.
 - Remove the **+ / −** zoom buttons from the nav (section 9, "View controls");
   wheel zoom stays.
 - Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
@@ -521,3 +530,7 @@ not
   time. This replaces the existing "mark temporary in one step while creating
   it" option on the add-link feature (section 6, "Links") — that per-link
   toggle goes away once the nav-level mode exists.
+- Rename the left-edge **Now** tab's label to **Active Tasks** (section 6,
+  "Up Next Summary" — the tab that opens that flyout). Also stop giving that
+  tab the accent (red/orange) highlight while its flyout is open — the open
+  flyout already makes that obvious, so the highlight is redundant.
