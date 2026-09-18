@@ -433,6 +433,11 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 - Completed work is struck through and dashed; out-of-scope styling is gone.
 - Every card shows its short uuid, its in/out counts, and a marker for a
   permanent note or a temporary task.
+- A card carrying a permanent note shows the note's own text, italicised,
+  wrapped and cut off with an ellipsis past the same line limit a per-job
+  note is held to, under its own separator line. A card carrying both shows
+  the permanent note first, then the per-job note below it under a second
+  separator.
 
 ---
 
@@ -471,8 +476,6 @@ not
 
 ## TODO
 
-- New feature: show the permanent note's text directly on the node card on
-  the board, not just the marker that one exists (see section 10).
 - New feature: a link that names a tag instead of one task, wired to every
   task carrying that tag as prereqs — e.g. a gate "Quotes received" with a
   prereq link to tag `send-quote` instead of one link per quote task. Distinct
