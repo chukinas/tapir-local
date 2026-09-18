@@ -317,9 +317,9 @@ A task card can be dragged by click-and-hold onto a group box to nest it
 there — the same change the flyout's Group field makes. Only an eligible
 task can be dragged this way: the same eligibility the Group field already
 enforces (not a gate, not itself holding tasks). Dragging anything else with
-the left button — another card, a gate, a group box, a port, a tickbox, or empty
-canvas — does nothing; panning is middle-drag only (section 9, "View
-controls").
+the left button — another card, a gate, a group box, a port, or a tickbox —
+does nothing. Left-drag starting on empty canvas pans the board instead
+(section 9, "View controls").
 
 - The gesture starts once the press is on an eligible card and moves past a
   short threshold, distinguishing it from a plain click, which opens the
@@ -384,12 +384,17 @@ marked temporary, it says so and changes nothing.
 
 | Action            | How                                                                      |
 | ----------------- | ------------------------------------------------------------------------ |
-| Pan               | Middle-drag, from anywhere including on top of a card                   |
+| Pan               | Middle-drag from anywhere, or left-drag starting on empty canvas         |
 | Zoom              | Wheel, or the + / − buttons                                              |
 | Fit               | The Fit button                                                           |
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
+
+The cursor shows a compass-rose move icon only over the board background,
+where left-drag actually pans. Everywhere else — a card, a port, an edge —
+the cursor still reflects what that spot does instead (pointer to select,
+crosshair to link, and so on).
 
 The Fit Next Up button sits alongside the Fit button rather than replacing it.
 It frames the same rectangle the Next Up Band tint covers — the band's column
@@ -523,11 +528,6 @@ not
 - Pressing Escape while typing in the task **Notes** field (section 6, "Node
   Details Flyout") should commit the text and blur the field, instead of
   whatever it currently does.
-- The cursor turns to an open hand whenever it isn't over a task or group,
-  which reads as "you can pan from here" even in places that may not actually
-  support it. Needs a look at where the open-hand cursor shows versus where
-  pan (section 9) and the drag-to-group gesture (section 6) actually work, so
-  the cursor doesn't overpromise.
 - New feature: a **Temporary** mode toggle in the nav, off by default. While
   on, every task and link created from then on is temporary (`projectSpecific`
   / `temp`) automatically, without needing the per-item temporary toggle each
@@ -538,8 +538,9 @@ not
   "Up Next Summary" — the tab that opens that flyout). Also stop giving that
   tab the accent (red/orange) highlight while its flyout is open — the open
   flyout already makes that obvious, so the highlight is redundant.
-- Bring back left-drag panning (section 9, "View controls" — currently
-  middle-drag only), but scoped to the board background: left-drag still
-  pans when it starts on empty canvas, but starting on a task card or group
-  box leaves left-drag for the drag-to-group gesture (section 6) instead.
-  Middle-drag keeps panning from anywhere, cards and groups included.
+- Let a temporary group have predecessors. Section 6, "Temporary groups"
+  currently drops a parked task's prerequisites from the drawing entirely
+  (only its downstream links are kept); this would keep incoming links to
+  the temp-group box instead of dropping them.
+- New feature: highlight the search box in red/accent styling while a search
+  is active (section 6, "Search").
