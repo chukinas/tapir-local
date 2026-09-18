@@ -1,6 +1,6 @@
 # Bid Checklist Graph — Requirements
 
-Flowline is a single self-contained HTML file that draws an electrical estimating
+Блок-схема is a single self-contained HTML file that draws an electrical estimating
 bid checklist as a directed graph and lets the estimator work the job from it.
 This document describes what the app does as of 10 September 2026.
 
@@ -471,7 +471,6 @@ not
 
 ## TODO
 
-- Rename the header. Flowline is silly.
 - New feature: show the permanent note's text directly on the node card on
   the board, not just the marker that one exists (see section 10).
 - New feature: a link that names a tag instead of one task, wired to every
@@ -544,3 +543,7 @@ not
   the temp-group box instead of dropping them.
 - New feature: highlight the search box in red/accent styling while a search
   is active (section 6, "Search").
+- New feature: a way to put a new temporary task straight into a temporary
+  group at creation, rather than only via inheriting the linked-from task's
+  group (section 6, "Links") or moving it in afterward through the flyout's
+  Temporary assignment field (section 6, "Node Details Flyout").
