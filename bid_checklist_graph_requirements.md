@@ -195,7 +195,9 @@ It holds:
 - **Temporary assignment** — Reset, then a button per group in use, then a field
   for a new one (see below)
 - **Temporary** — belongs to this job only
-- **Nesting** — which box holds it, with Move out, or a search to put it in one
+- **Group** — an ungrouped task gets a search to put it in one; an already-grouped
+  task shows the box's name with an × to take it out, and a Reassign button
+  reopening that same search to put it in a different one
 - **Difficulty** — easy / medium / hard
 - **In** and **Out** — the real links, each removable
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
@@ -219,8 +221,9 @@ takes the task back out with all its original links intact.
 
 For a task that neither holds nested tasks nor is a gate — a group can't
 itself be nested, and gates don't nest either — **Duplicate** opens the same
-group-search picker Nesting uses, and can take more than one pick: each group
-picked adds a removable chip below the search field, and the field stays open
+group-search picker the Group field's Reassign button uses, and can take more
+than one pick: each group picked adds a removable chip below the search field,
+and the field stays open
 for the next pick. A **Duplicate** button under the chips confirms. Escape, or
 closing the flyout, cancels without duplicating anything.
 
@@ -234,7 +237,7 @@ allowed; it makes the same in-place duplicate that confirming with nothing
 picked makes.
 
 Only existing groups are offered — this doesn't create a new group on the fly
-the way Nesting does. A group-holding task (or a gate) skips the picker and
+the way Reassign does. A group-holding task (or a gate) skips the picker and
 duplicates in place immediately, as Duplicate always has.
 
 ### Links
@@ -311,10 +314,10 @@ as a bullet list, not a copy of the board:
 ### Drag to regroup
 
 A task card can be dragged by click-and-hold onto a group box to nest it
-there — the same change the flyout's Nesting field makes. Only an eligible
-task can be dragged this way: the same eligibility Nesting already enforces
-(not a gate, not itself holding tasks). Dragging anything else with the left
-button — another card, a gate, a group box, a port, a tickbox, or empty
+there — the same change the flyout's Group field makes. Only an eligible
+task can be dragged this way: the same eligibility the Group field already
+enforces (not a gate, not itself holding tasks). Dragging anything else with
+the left button — another card, a gate, a group box, a port, a tickbox, or empty
 canvas — does nothing; panning is middle-drag only (section 9, "View
 controls").
 
@@ -323,14 +326,15 @@ controls").
   card's details.
 - While dragging, the card follows the pointer, and the box under the
   pointer previews the drop the same way hovering already previews a
-  Nesting pick — highlighted when it would accept the task, inert when it
+  Group pick — highlighted when it would accept the task, inert when it
   wouldn't (itself, a task already inside a box, or a box holding tasks of
   its own).
 - Dropping on a box that would accept it makes the same change completing a
-  Nesting pick makes. Dropping on the task's own current box leaves it
+  Group pick makes. Dropping on the task's own current box leaves it
   unchanged. Dropping on empty canvas takes it out of its box, the same as
-  Nesting's Move out. Dropping on anything else that wouldn't accept it
-  cancels the drag and leaves the task where it was.
+  clicking the × next to the box's name in the Group field. Dropping on
+  anything else that wouldn't accept it cancels the drag and leaves the task
+  where it was.
 - Escape cancels the drag mid-gesture, same as it cancels every other
   picking mode.
 - Starting a card drag while linking, nesting from the flyout, or
@@ -504,10 +508,10 @@ not
 - Clicking outside the Data flyout should close it. This is specific to the
   Data flyout only — not a general click-outside-to-close rule for every
   right-side flyout (node details, Notes panel, Up Next Summary).
-- Drop the "HOLDS N" count from the box-picker rows in the Nesting and
-  Duplicate pickers (section 6, "Duplicating into groups") — same clutter as
-  the group-box header item above, just in the picker list instead of on the
-  board.
+- Drop the "HOLDS N" count from the box-picker rows in the Group field's
+  Reassign and Duplicate pickers (section 6, "Duplicating into groups") — same
+  clutter as the group-box header item above, just in the picker list instead
+  of on the board.
 - Drop the uuid / in / out metadata line from ordinary task cards too, not
   just group boxes — this goes further than the group-box item above and
   reverses part of section 10 ("Every card shows its short uuid, its in/out
@@ -534,3 +538,8 @@ not
   "Up Next Summary" — the tab that opens that flyout). Also stop giving that
   tab the accent (red/orange) highlight while its flyout is open — the open
   flyout already makes that obvious, so the highlight is redundant.
+- Bring back left-drag panning (section 9, "View controls" — currently
+  middle-drag only), but scoped to the board background: left-drag still
+  pans when it starts on empty canvas, but starting on a task card or group
+  box leaves left-drag for the drag-to-group gesture (section 6) instead.
+  Middle-drag keeps panning from anywhere, cards and groups included.
