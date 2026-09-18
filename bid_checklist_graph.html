@@ -1188,6 +1188,7 @@
       </label>
       <button id="addNode" title="Add a new task">+ Task</button>
       <button id="fit" title="Fit graph to view">Fit</button>
+      <button id="fitNextUp" title="Fit the Next Up Band to view">Fit Next Up</button>
       <button id="zin" title="Zoom in" aria-label="Zoom in">+</button>
       <button id="zout" title="Zoom out" aria-label="Zoom out">−</button>
       <button id="toggleData" aria-expanded="false">Data</button>
@@ -1322,7 +1323,9 @@
     <div class="card" id="nowPanel" aria-label="Up Next Summary">
       <header>
         <span>Up Next Summary</span>
-        <button id="closeNow" aria-label="Close" style="margin-left:auto;padding:2px 8px">×</button>
+        <button id="nowFit" style="margin-left:auto;padding:2px 8px"
+                title="Fit the Next Up Band to view">Fit</button>
+        <button id="closeNow" aria-label="Close" style="padding:2px 8px">×</button>
       </header>
       <ul id="nowList"></ul>
       <div id="nowEmpty" hidden></div>
@@ -5130,6 +5133,18 @@
     frame(G.nodes);
   }
 
+  function fitNextUp() {
+    if (!G || !G.band) return;
+    frame([{ x: G.band.x, y: G.band.top, w: G.band.w, h: G.band.h }]);
+  }
+
+  function updateFitNextUp() {
+    const off = !G || !G.band;
+    const title = off ? "Nothing is outstanding — no Next Up Band to fit to"
+                       : "Fit the Next Up Band to view";
+    [$("fitNextUp"), $("nowFit")].forEach((b) => { b.disabled = off; b.title = title; });
+  }
+
   // a whole-graph fit can be too small to read; open near the sources instead
   function openingView() {
     const r = svg.getBoundingClientRect();
@@ -5267,6 +5282,8 @@
   $("dupeConfirm").addEventListener("click", confirmDupe);
   $("addNode").addEventListener("click", addNode);
   $("fit").addEventListener("click", fit);
+  $("fitNextUp").addEventListener("click", fitNextUp);
+  $("nowFit").addEventListener("click", fitNextUp);
   $("zin").addEventListener("click", () => {
     const r = svg.getBoundingClientRect();
     zoomAt(r.width / 2, r.height / 2, 1.2);
@@ -5667,6 +5684,7 @@
     refreshFilter();
     buildNotesList();
     buildNowColumn();
+    updateFitNextUp();
     runSearch(query, true);
     let shift = null;
     if (opts.keepView) {
