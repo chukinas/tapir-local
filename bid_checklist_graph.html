@@ -502,6 +502,8 @@
     white-space: pre;
   }
 
+  .node text.pnote { font-style: italic; }
+
   .notesep { stroke: var(--line); stroke-width: 1; }
   .node.done text.note { fill: var(--ink-3); }
 
@@ -2409,23 +2411,28 @@
   const GROUP_TOP = 8;
   const GROUP_FOOT = 16;
 
-  // The header height a label needs, and where its note (if any) starts,
-  // at whatever line-height its lines are currently drawn at. Takes a
-  // line-height rather than assuming LABEL_BASE's so the zoomed-out header
-  // can be re-measured at its grown label size and grow along with it.
+  // The header height a label needs, and where its permanent note and its
+  // per-job note (if either) start, at whatever line-height its lines are
+  // currently drawn at. Takes a line-height rather than assuming LABEL_BASE's
+  // so the zoomed-out header can be re-measured at its grown label size and
+  // grow along with it. The permanent note, if any, sits above the per-job
+  // note.
   function headMetrics(n, lineH) {
-    const head = PAD_TOP * 2 + n.lines.length * lineH + 15
-               + (n.noteLines.length ? n.noteLines.length * NOTE_LINE_H + 9 : 0);
-    const noteTop = PAD_TOP + 13 + (n.lines.length - 1) * lineH + 14;
-    return { head: head, noteTop: noteTop };
+    const pnoteH = n.pnoteLines.length ? n.pnoteLines.length * NOTE_LINE_H + 9 : 0;
+    const noteH = n.noteLines.length ? n.noteLines.length * NOTE_LINE_H + 9 : 0;
+    const head = PAD_TOP * 2 + n.lines.length * lineH + 15 + pnoteH + noteH;
+    const pnoteTop = PAD_TOP + 13 + (n.lines.length - 1) * lineH + 14;
+    const noteTop = pnoteTop + pnoteH;
+    return { head: head, pnoteTop: pnoteTop, noteTop: noteTop };
   }
 
-  // Label, note and the height they need, at whatever width the box turns out
+  // Label, notes and the height they need, at whatever width the box turns out
   // to be — a box holding tasks is measured again once its contents are laid out.
   function measureHead(n, width) {
     const labelFont = '500 14px Archivo, sans-serif';
     const textW = width - PAD_X * 2 - RAIL_W;
     n.lines = wrap(n.description || n.uuid, textW - 22, labelFont);
+    n.pnoteLines = n.details ? noteLines(n.details, textW) : [];
     n.noteLines = n.notes ? noteLines(n.notes, textW) : [];
     n.head = headMetrics(n, LINE_H).head;
   }
@@ -2759,8 +2766,25 @@
           ts.textContent = ln;
         });
         if (holds) groupLabels.push(label);
+        const metrics = headMetrics(n, LINE_H);
+        if (n.pnoteLines && n.pnoteLines.length) {
+          const top = metrics.pnoteTop;
+          el("line", {
+            class: "notesep",
+            x1: PAD_X + RAIL_W, y1: top - 9,
+            x2: n.w - PAD_X, y2: top - 9
+          }, hdr);
+          const pnote = el("text", {
+            class: "note pnote", x: PAD_X + RAIL_W, y: top + 2, "xml:space": "preserve"
+          }, hdr);
+          n.pnoteLines.forEach((ln, i) => {
+            const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? NOTE_LINE_H : 0,
+                                     "xml:space": "preserve" }, pnote);
+            ts.textContent = ln || " ";
+          });
+        }
         if (n.noteLines && n.noteLines.length) {
-          const top = headMetrics(n, LINE_H).noteTop;
+          const top = metrics.noteTop;
           el("line", {
             class: "notesep",
             x1: PAD_X + RAIL_W, y1: top - 9,
