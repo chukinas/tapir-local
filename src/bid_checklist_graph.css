@@ -185,6 +185,17 @@ main.now-open .nowtab { left: var(--now-w); }
 
 
 
+.viewctrls { display: flex; align-items: center; }
+
+.viewctrls button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.viewctrls button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
+.viewctrls button:last-child { border-radius: 0 5px 5px 0; }
+.viewctrls button:hover, .viewctrls button:focus-visible { position: relative; z-index: 1; }
+
 .tools { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 
 .find { position: relative; display: inline-flex; align-items: center; }
