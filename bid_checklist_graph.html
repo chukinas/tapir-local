@@ -13,6 +13,12 @@
 
 <div class="shell">
   <header>
+    <div class="tabgroup" id="sideTabs">
+      <button id="nowToggle" aria-expanded="false"
+              title="Tasks with nothing waiting before them"><span>Up Next</span></button>
+      <button id="notesToggle" aria-expanded="false"
+              title="Notes flagged for the list" hidden><span></span></button>
+    </div>
     <div class="viewctrls">
       <button id="fit" title="Fit graph to view">Fit</button>
       <button id="fitNextUp" title="Fit the Next Up Band to view">Fit Next Up</button>
@@ -162,9 +168,6 @@
       </div>
     </div>
 
-    <button id="nowToggle" class="nowtab" aria-expanded="false"
-            title="Tasks with nothing waiting before them"><span>Now</span></button>
-
     <div class="card" id="nowPanel" aria-label="Up Next Summary">
       <header>
         <span>Up Next Summary</span>
@@ -175,9 +178,6 @@
       <ul id="nowList"></ul>
       <div id="nowEmpty" hidden></div>
     </div>
-
-    <button id="notesToggle" class="notestab" aria-expanded="false"
-            title="Notes flagged for the list" hidden><span></span></button>
 
     <div class="card" id="notesPanel" aria-label="Listed notes">
       <header>

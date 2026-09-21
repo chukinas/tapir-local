@@ -161,29 +161,19 @@ header {
   padding: 1px 8px;
 }
 
-/* the flyouts' handles: tabs on the canvas edge that travel with them */
-.notestab, .nowtab {
-  position: absolute;
-  left: 0;
-  z-index: 4;
-  padding: 14px 5px;
-  border-radius: 0 8px 8px 0;
-  border-left: 0;
-  box-shadow: var(--shadow);
-  writing-mode: vertical-rl;
-  font-size: 11px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  transition: left .22s ease;
+/* the flyouts' handles: a tab group in the nav, left of the zoom controls */
+.tabgroup { display: flex; align-items: center; }
+
+.tabgroup button {
+  border-radius: 0;
+  margin-left: -1px;
 }
-.notestab { top: 46%; }
-.nowtab { top: 16%; }
-.notestab:hover, .nowtab:hover { background: var(--surface-2); }
-main.notes-open .notestab { left: var(--notes-w); }
-main.now-open .nowtab { left: var(--now-w); }
-@media (prefers-reduced-motion: reduce) { .notestab, .nowtab { transition: none; } }
 
-
+.tabgroup button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
+.tabgroup button:last-child { border-radius: 0 5px 5px 0; }
+.tabgroup button:hover, .tabgroup button:focus-visible { position: relative; z-index: 1; }
+/* round off the Up Next tab's right edge too when the Notes tab is hidden next to it */
+.tabgroup button:has(+ button[hidden]) { border-radius: 5px; }
 
 .viewctrls { display: flex; align-items: center; }
 
