@@ -434,6 +434,10 @@ marked temporary, it says so and changes nothing.
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
+Fit, Fit Next Up, + and − sit together as one horizontal button group at the
+left side of the nav, ahead of the title. The title reads closer to the
+header's center as a result, rather than flush against the left edge.
+
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
 the cursor still reflects what that spot does instead (pointer to select,
@@ -530,12 +534,6 @@ not
   one (section 6, "Node Details Flyout" says only one should ever be open).
 - Search dims non-matching tasks too much (section 6, "Search"). Ease the dim
   so a non-matching task stays easily readable, not just present.
-- New feature: reformat the zoom/pan controls (Fit, Fit Next Up, +, −;
-  section 9, "View controls") into one horizontal button group, and move that
-  group to the left side of the nav — sliding the title toward the center.
-  This supersedes the two earlier TODOs about removing Fit and removing the
-  +/− buttons; those are dropped now that the plan is to keep and regroup
-  them instead.
 - Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
   linked-file control, Save as, Unlink, Copy, Load pasted JSON, Revert). Needs
   a pass to decide what stays, what goes, and what gets tucked behind a menu
@@ -602,3 +600,10 @@ not
   past the line limit (section 10, "Presentation" — applies to both the
   permanent note and the per-job note). Accept that this makes cards with
   notes taller.
+- Move the **Now**/**Active Tasks** and **Notes** tabs (section 6, "Notes
+  panel" and "Up Next Summary") from the left edge into the nav — as
+  positioned today, the tab covers part of the flyout it opens.
+- The **Notes** field's "list in Notes panel" tick (section 6, "Node Details
+  Flyout", `pinned`) is greyed out/disabled until per-job note text is
+  entered. It should always be available to check, regardless of whether
+  there's note text yet.
