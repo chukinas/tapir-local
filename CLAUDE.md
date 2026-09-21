@@ -4,7 +4,7 @@
   run `git commit` when the user explicitly asks for it in that turn.
 
 - **New feature workflow:** two commits per feature, in this order:
-  1. Draft the change in `bid_checklist_graph_requirements.md` only — no code.
+  1. Draft the change in `docs/requirements.md` only — no code.
      Wait for the user's approval, then commit with message
      `[<feature>] - code`.
   2. Only then make the matching code change in `bid_checklist_graph.html`.
@@ -16,7 +16,7 @@
 
 - **Iterative changes:** when I ask for a small follow-up tweak to a feature
   already underway (wording, a control's placement, a rename, and the like),
-  update `bid_checklist_graph_requirements.md` to match, in the same turn as
+  update `docs/requirements.md` to match, in the same turn as
   the code change — not just the code. Add an explicit line or clause for the
   tweak itself; don't skip the doc edit just because the feature's existing
   wording seems broad enough to already cover the new behavior. When I then
@@ -30,7 +30,7 @@
   it in your own memory for the rest of the session. Add it as its own bullet
   (or fold it into the relevant existing one) in the same turn.
 
-- **`bid_checklist_graph_requirements.md` is non-path-dependent:** it
+- **`docs/requirements.md` is non-path-dependent:** it
   describes what the app currently does, not how that behavior came to be.
   Don't write "no longer", "used to", "now", "previously", "instead of the
   old X" or similar history-referencing phrasing — state the current

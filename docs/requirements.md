@@ -557,3 +557,7 @@ not
   tasks, task groups, gates, a loop, a temporary group, temporary tasks and
   links, a permanent note, and a pinned note — small enough to take in at a
   glance, not a real bid's worth of content.
+- Rename the app's file(s) and the folder they live in to match its actual
+  name (section 1) — target name not decided yet.
+- Set up a remote for this repo and push it there — no remote is configured
+  yet (`git remote -v` is empty).
