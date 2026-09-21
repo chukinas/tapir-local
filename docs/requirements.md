@@ -416,7 +416,9 @@ marked temporary, it says so and changes nothing.
 
 - **Link JSON file** — every edit from then on writes straight to that file.
 - The link is remembered across reloads; the header names the linked file, and an
-  unsaved badge appears when there is anything pending.
+  unsaved badge appears when there is anything pending. The badge sits directly to
+  the left of the Data toggle, the two forming a single button group sized and
+  set in the same type as an ordinary button; the badge is never clickable.
 - **Save as**, **Unlink**, **Copy** (to clipboard), **Load pasted JSON**, and
   **Revert** to the copy built into the page.
 - A failed render never leaves an empty canvas: the last graph that worked is put
