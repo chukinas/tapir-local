@@ -439,7 +439,8 @@ The **Up Next** and **Notes** tabs (section 6, "Notes panel" and "Up Next
 Summary") sit together as their own button group at the left edge of the
 nav. Fit, Fit Next Up, + and − follow immediately after, sitting together as
 a second horizontal button group. The title reads closer to the header's
-center as a result, rather than flush against the left edge.
+center as a result, rather than flush against the left edge. Within that
+group, Fit Next Up sits to the left of Fit.
 
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
