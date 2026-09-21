@@ -1,8 +1,9 @@
 # Bid Checklist Graph — Requirements
 
-Блок-схема is a single self-contained HTML file that draws an electrical estimating
-bid checklist as a directed graph and lets the estimator work the job from it.
-This document describes what the app does as of 10 September 2026.
+Блок-схема is a small set of static files, opened directly in a browser, that
+draws an electrical estimating bid checklist as a directed graph and lets the
+estimator work the job from it.
+This document describes what the app does as of 21 September 2026.
 
 ---
 
@@ -10,13 +11,14 @@ This document describes what the app does as of 10 September 2026.
 
 |              |                                                                     |
 | ------------ | ------------------------------------------------------------------- |
-| Deliverable  | One file: `bid_checklist_graph.html`, opened directly in a browser  |
+| Deliverable  | `bid_checklist_graph.html`, opened directly in a browser, plus a `src/` folder beside it holding `bid_checklist_graph.css`, `bid_checklist_graph_seed.js` and `bid_checklist_graph_app.js` |
 | Data         | A JSON file per bid, edited in place through the browser's file API |
 | Users        | Liberty Integrated Solutions estimators, one at a time, offline     |
 | Not in scope | Server, login, multi-user editing, mobile layout                    |
 
-The HTML holds a starter checklist so the app is usable before any file is
-linked. Nothing is written anywhere until the estimator links or saves a file.
+`bid_checklist_graph_seed.js` holds a starter checklist so the app is usable
+before any file is linked. Nothing is written anywhere until the estimator
+links or saves a file.
 
 ---
 
@@ -550,3 +552,8 @@ not
   group at creation, rather than only via inheriting the linked-from task's
   group (section 6, "Links") or moving it in afterward through the flyout's
   Temporary assignment field (section 6, "Node Details Flyout").
+- Replace the starter checklist in `bid_checklist_graph_seed.js` (section 1)
+  with a smaller example that still shows off every feature: completed
+  tasks, task groups, gates, a loop, a temporary group, temporary tasks and
+  links, a permanent note, and a pinned note — small enough to take in at a
+  glance, not a real bid's worth of content.

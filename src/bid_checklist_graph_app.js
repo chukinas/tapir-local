@@ -1,0 +1,3999 @@
+(function () {
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+  const TEMP_BOX = "tempgroup:__display__:";   // prefix for the drawn-only group boxes
+  const NODE_W = 216;
+  const PAD_X = 14;
+  const PAD_TOP = 13;
+  const LINE_H = 18;
+  const MAX_LINES = 3;
+  const RAIL_W = 4;
+  const GATE_TEXT_W = 116;
+  const NOTE_LINE_H = 13;
+  const NOTE_MAX_LINES = 3;
+  const NOTE_FONT = '400 10.5px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const H_GAP = 88;
+  const V_GAP = 22;
+  const LABEL_BASE = 14;         // group/temp-group header label size at 100% zoom
+
+  const $ = (id) => document.getElementById(id);
+  const svg = $("canvas");
+  const view = $("view");
+  const gBand = $("gBand");
+  const gGhosts = $("gGhosts");
+  const gEdges = $("gEdges");
+  const gGroups = $("gGroups");
+  const gEdgesTop = $("gEdgesTop");
+  const gNodes = $("gNodes");
+  const gTitleGhosts = $("gTitleGhosts");
+  const gTitles = $("gTitles");
+
+  let G = null;          // laid-out graph
+  let selected = null;   // uuid
+  let tf = { x: 0, y: 0, k: 1 };
+  let groupLabelEls = [];     // the <text class="label"> for every group/temp-group header, current render
+  let labelZoomK = null;      // tf.k last applied to those labels, so a pan alone skips the work
+
+  /* ---------- text measurement ---------- */
+
+  const meas = document.createElement("canvas").getContext("2d");
+  function wrap(text, maxWidth, font, maxLines) {
+    const LIMIT = maxLines || MAX_LINES;
+    meas.font = font;
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (meas.measureText(t).width <= maxWidth || !cur) {
+        cur = t;
+      } else {
+        lines.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > LIMIT) {
+      const kept = lines.slice(0, LIMIT);
+      let last = kept[LIMIT - 1];
+      while (last.length > 1 && meas.measureText(last + "…").width > maxWidth) last = last.slice(0, -1);
+      kept[LIMIT - 1] = last + "…";
+      return kept;
+    }
+    return lines.length ? lines : [""];
+  }
+
+  function noteLines(text, maxWidth) {
+    meas.font = NOTE_FONT;
+    const out = [];
+    const src = String(text).split("\n");
+    for (let i = 0; i < src.length && out.length < NOTE_MAX_LINES; i++) {
+      let line = src[i].replace(/\t/g, "    ");
+      if (!line.trim()) { out.push(""); continue; }
+      const indent = (line.match(/^ */) || [""])[0];
+      while (line.length && out.length < NOTE_MAX_LINES) {
+        if (meas.measureText(line).width <= maxWidth) { out.push(line); break; }
+        let cut = line.length;
+        while (cut > 1 && meas.measureText(line.slice(0, cut)).width > maxWidth) cut--;
+        let brk = line.lastIndexOf(" ", cut);
+        if (brk <= indent.length) brk = cut;          // one long word: hard break
+        out.push(line.slice(0, brk));
+        line = indent + line.slice(brk).replace(/^ +/, "");
+      }
+    }
+    const more = src.join("\n").split("\n").length > out.length
+      || out.join("\n").length < String(text).replace(/\t/g, "    ").length;
+    if (more && out.length) {
+      const last = out[out.length - 1];
+      meas.font = NOTE_FONT;
+      let t = last;
+      while (t.length > 1 && meas.measureText(t + " …").width > maxWidth) t = t.slice(0, -1);
+      out[out.length - 1] = t + " …";
+    }
+    return out;
+  }
+
+  /* ---------- parse + validate ---------- */
+
+  const LEVELS = ["easy", "medium", "hard"];
+
+  // A task can be parked in a named temporary group. "review: true" is how the
+  // first version of this wrote it, so those files still open.
+  function tempGroupOf(n) {
+    if (typeof n.tempGroup === "string" && n.tempGroup.trim()) return n.tempGroup.trim();
+    return n.review === true ? "Review" : null;
+  }
+
+  // "parent" is how earlier files spelled this field, before it was renamed
+  // to "group" to match how it's actually talked about. Those files still open.
+  function groupOf(n) {
+    if (typeof n.group === "string" && n.group) return n.group;
+    return typeof n.parent === "string" && n.parent ? n.parent : null;
+  }
+
+  function parse(raw) {
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      throw new Error("Invalid JSON: " + e.message);
+    }
+    if (!data || typeof data !== "object") throw new Error("Expected an object with nodes and edges.");
+    if (!Array.isArray(data.nodes)) throw new Error("Missing a nodes array.");
+    if (!Array.isArray(data.edges)) throw new Error("Missing an edges array.");
+
+    const nodes = [];
+    const byId = new Map();
+    data.nodes.forEach((n, i) => {
+      if (!n || typeof n !== "object") throw new Error("nodes[" + i + "] is not an object.");
+      const uuid = n.uuid;
+      if (typeof uuid !== "string" || !uuid) throw new Error("nodes[" + i + "] has no uuid.");
+      if (byId.has(uuid)) throw new Error("Duplicate uuid: " + uuid);
+      const node = {
+        uuid: uuid,
+        description: typeof n.description === "string" ? n.description : "",
+        difficulty: LEVELS.indexOf(n.difficulty) !== -1 ? n.difficulty : null,
+        doneSelf: n.gate !== true && n.done === true,
+        done: n.gate !== true && n.done === true,   // containers recompute below
+        gate: n.gate === true,
+        notes: typeof n.notes === "string" ? n.notes : "",
+        details: typeof n.details === "string" ? n.details : "",
+        pinned: n.pinned === true,
+        groupSelf: groupOf(n),
+        group: groupOf(n),
+        tgroup: tempGroupOf(n),
+        pSpec: n.projectSpecific === true,
+        kids: [],
+        raw: n,                       // kept so unknown fields survive a save
+        in: [], out: [], layer: 0
+      };
+      byId.set(uuid, node);
+      nodes.push(node);
+    });
+    if (!nodes.length) throw new Error("The graph has no nodes.");
+
+    // Nesting goes one level and no further: a box holds tasks, and a task in a
+    // box holds nothing. Gates are circles, so they stay out of it either way.
+    nodes.forEach((n) => {
+      if (!n.group) return;
+      const p = byId.get(n.group);
+      if (!p || p === n || p.gate || n.gate) n.group = n.groupSelf = null;
+    });
+    const holds = new Set(nodes.filter((n) => n.group).map((n) => n.group));
+    nodes.forEach((n) => { if (n.group && holds.has(n.uuid)) n.group = n.groupSelf = null; });
+
+    // A temporary assignment is a way of looking at a task, not a change to the
+    // plan: everything put in the same group is gathered into a box of its own
+    // for the duration. The box is drawn, never saved, and each task keeps
+    // whatever real box the file says it belongs to.
+    nodes.forEach((n) => { if (n.gate || holds.has(n.uuid)) n.tgroup = null; });
+    const groups = new Map();
+    nodes.forEach((n) => {
+      if (!n.tgroup) return;
+      if (!groups.has(n.tgroup)) groups.set(n.tgroup, []);
+      groups.get(n.tgroup).push(n);
+    });
+    [...groups.keys()].sort((a, b) => a.localeCompare(b)).forEach((name) => {
+      const id = TEMP_BOX + name;
+      if (byId.has(id)) return;
+      const box = {
+        uuid: id, description: name, difficulty: null,
+        doneSelf: false, done: false, gate: false,
+        notes: "", details: "", pinned: false, groupSelf: null, group: null, tgroup: null, pSpec: false,
+        kids: [], raw: null, synthetic: true, in: [], out: [], layer: 0
+      };
+      byId.set(id, box);
+      nodes.push(box);
+      groups.get(name).forEach((n) => { n.group = id; });
+    });
+
+    nodes.forEach((n) => { if (n.group) byId.get(n.group).kids.push(n.uuid); });
+
+    const allNodes = nodes;
+    const allEdges = [];
+    const seen = new Set();
+    let dropped = 0;
+    data.edges.forEach((e, i) => {
+      if (!e || typeof e !== "object") throw new Error("edges[" + i + "] is not an object.");
+      const f = e.from, t = e.to;
+      if (!byId.has(f) || !byId.has(t)) { dropped++; return; }
+      const key = f + " " + t;
+      if (seen.has(key) || f === t) { dropped++; return; }
+      seen.add(key);
+      allEdges.push({ from: f, to: t, raw: e, temp: e.temp === true });
+    });
+
+    // Hiding finished work is a view, never an edit: the whole document stays in
+    // allNodes/allEdges (that is what gets saved) and the chain is rebuilt around
+    // anything hidden, so the remaining work still reads as one flow.
+    // A box is finished when it says so itself, or when there is nothing left
+    // inside it to do.
+    allNodes.forEach((n) => {
+      if (!n.kids.length) { n.done = n.doneSelf; n.groupDone = false; return; }
+      const ks = n.kids.map((k) => byId.get(k));
+      const clear = ks.every((c) => c.done);
+      n.done = n.doneSelf || clear;
+      n.groupDone = clear && !n.doneSelf;
+    });
+
+    // A gate is passed once nothing it waits on is still outstanding. A passed
+    // gate satisfies the gates downstream of it, so chains of milestones clear
+    // in order. Computed in topological order so that resolves in one pass.
+    const parentsOf = new Map();
+    const kids = new Map();
+    const indeg = new Map();
+    allNodes.forEach((n) => { parentsOf.set(n.uuid, []); kids.set(n.uuid, []); indeg.set(n.uuid, 0); });
+    allEdges.forEach((e) => {
+      parentsOf.get(e.to).push(e.from);
+      kids.get(e.from).push(e.to);
+      indeg.set(e.to, indeg.get(e.to) + 1);
+    });
+    const queue = allNodes.filter((n) => indeg.get(n.uuid) === 0).map((n) => n.uuid);
+    const settled = new Set();
+    while (queue.length) {
+      const id = queue.shift();
+      const n = byId.get(id);
+      if (n.gate) {
+        // A gate clears when nothing it waits on is still outstanding — but a
+        // gate that waits on nothing has cleared nothing, so it stays put.
+        // (every() on an empty list is true, which had them vanish at birth.)
+        const waits = parentsOf.get(id);
+        n.passed = waits.length > 0 && waits.every((p) => {
+          const q = byId.get(p);
+          return q.done || (q.gate && q.passed);
+        });
+      } else {
+        n.passed = false;
+      }
+      settled.add(id);
+      kids.get(id).forEach((k) => {
+        indeg.set(k, indeg.get(k) - 1);
+        if (indeg.get(k) === 0) queue.push(k);
+      });
+    }
+    allNodes.forEach((n) => { if (!settled.has(n.uuid)) n.passed = false; });   // sits on a cycle
+
+    // Clearing a gate's prerequisites doesn't retire it. A milestone earns its
+    // place as long as anything either side of it is still outstanding — the
+    // work waiting on the far side still wants the marker in front of it. Only
+    // when everything it touches is finished does it go.
+    const done = (id) => { const q = byId.get(id); return q.done || (q.gate && q.passed); };
+    allNodes.forEach((n) => {
+      n.spent = n.gate && n.passed
+             && parentsOf.get(n.uuid).concat(kids.get(n.uuid)).every(done);
+    });
+
+    const inactive = (n) => n.done || n.spent;
+    const inactiveCount = allNodes.filter(inactive).length;
+    const hidden = new Set(hideInactive ? allNodes.filter(inactive).map((n) => n.uuid) : []);
+    let filterOverridden = false;
+    if (hidden.size === allNodes.length) {   // nothing would be left — show it all
+      hidden.clear();
+      filterOverridden = true;
+    }
+
+    // A box that is hidden takes what it holds with it. Ticking a box off also
+    // closes it — but only while finished work is being hidden: asking to see
+    // finished work is asking to see what is inside it, not just its lid.
+    const collapse = () => allNodes.forEach((n) => {
+      if (!n.kids.length) return;
+      if (hidden.has(n.uuid) || (hideInactive && n.doneSelf)) n.kids.forEach((k) => hidden.add(k));
+    });
+    collapse();
+    let shown = allNodes.filter((n) => !hidden.has(n.uuid));
+    if (!shown.length) {
+      hidden.clear();
+      shown = allNodes.slice();
+      filterOverridden = true;
+    }
+    allNodes.forEach((n) => {
+      n.openKids = n.kids.filter((k) => !hidden.has(k));
+      n.collapsed = n.kids.length > 0 && n.openKids.length === 0;
+    });
+
+    // A closed box speaks for the tasks inside it: a link that pointed at one of
+    // them now points at the box.
+    const repOf = (id) => {
+      const n = byId.get(id);
+      if (!n || !n.group || !hidden.has(id)) return id;
+      return hidden.has(n.group) ? id : n.group;
+    };
+
+    // A link with a hidden end is simply not drawn — hiding finished work leaves
+    // a gap in the chain rather than inventing a link across it. The one thing
+    // that still stands in for something is a closed box, above.
+    const visibleById = new Map(shown.map((n) => [n.uuid, n]));
+    const edges = [];
+    const made = new Set();
+    const real = new Set(allEdges.map((e) => e.from + " " + e.to));
+    const lands = (e) => visibleById.has(e.from) && visibleById.has(e.to);
+    // real links first, so one that also happens to be a box's stand-in keeps
+    // its own identity and stays editable
+    allEdges.filter(lands).concat(allEdges.filter((e) => !lands(e))).forEach((e) => {
+      const head = byId.get(e.to);
+      if (head && head.tgroup) return;      // parked: nothing comes before it
+      const f = repOf(e.from), t = repOf(e.to);
+      if (f === t) return;
+      if (!visibleById.has(f) || !visibleById.has(t)) return;
+      // A box never points at what it holds. This bites when a finished task
+      // inside a box fed a sibling: standing the box in for it would draw an
+      // arrow from the box into its own contents, which says nothing.
+      if (byId.get(f).group === t || byId.get(t).group === f) return;
+      const key = f + " " + t;
+      if (made.has(key)) return;
+      // A box standing in for a finished task it holds is a calculated link like
+      // any other: the box gets an arrow to whatever that task fed, which isn't
+      // a link the file has. It only shows when calculated links are asked for.
+      const own = f === e.from && t === e.to;
+      if (!own && !showCalc) return;
+      made.add(key);
+      edges.push({ from: f, to: t, raw: own ? e.raw : null,
+                   temp: own && e.temp === true, bridged: !real.has(key) });
+      visibleById.get(f).out.push(t);
+      visibleById.get(t).in.push(f);
+    });
+
+    // Off by default: a link with a hidden end simply isn't drawn, which leaves
+    // an honest gap in the chain. Turn it on and the gap is bridged instead —
+    // the chain reads end to end, at the cost of arrows that aren't in the file.
+    if (showCalc) {
+      const fwd = new Map();
+      allNodes.forEach((n) => fwd.set(n.uuid, []));
+      allEdges.forEach((e) => { if (fwd.has(e.from)) fwd.get(e.from).push(e.to); });
+
+      // Where a hidden task's chain comes back into view. Memoised, and it walks
+      // through hidden work only, so a run of finished tasks costs one pass.
+      const ahead = new Map();
+      const beyond = (id, seen) => {
+        if (ahead.has(id)) return ahead.get(id);
+        if (seen.has(id)) return [];              // a loop through hidden work
+        seen.add(id);
+        const out = new Set();
+        fwd.get(id).forEach((t) => {
+          const r = repOf(t);
+          if (visibleById.has(r)) out.add(r);
+          else if (!visibleById.has(t)) beyond(t, seen).forEach((x) => out.add(x));
+        });
+        const list = [...out];
+        ahead.set(id, list);
+        return list;
+      };
+
+      allEdges.forEach((e) => {
+        const f = repOf(e.from);
+        if (!visibleById.has(f)) return;          // the tail has to be on screen
+        if (visibleById.has(repOf(e.to))) return; // already a drawn link
+        beyond(e.to, new Set()).forEach((t) => {
+          if (f === t) return;
+          const head = byId.get(t);
+          if (head && head.tgroup) return;        // parked: nothing comes before it
+          if (byId.get(f).group === t || byId.get(t).group === f) return;
+          const key = f + " " + t;
+          if (made.has(key)) return;
+          made.add(key);
+          edges.push({ from: f, to: t, raw: null, temp: false, bridged: true, calc: true });
+          visibleById.get(f).out.push(t);
+          visibleById.get(t).in.push(f);
+        });
+      });
+    }
+
+    // A gate is a milestone on a chain, not work of its own. Once the filter has
+    // taken away everything on both sides of it, it marks nothing — so it goes
+    // too, rather than sitting on the board as a lone circle. It touches no
+    // edge by definition, so nothing else has to be rebuilt.
+    const lone = shown.filter((n) => n.gate && !n.in.length && !n.out.length);
+    if (lone.length && lone.length < shown.length) {
+      lone.forEach((n) => { visibleById.delete(n.uuid); hidden.add(n.uuid); });
+      shown = shown.filter((n) => visibleById.has(n.uuid));
+    }
+
+    return { nodes: shown, byId: visibleById, allById: byId, edges: edges, allNodes: allNodes,
+             allEdges: allEdges, inactiveCount: inactiveCount,
+             filterOverridden: filterOverridden,
+             hiddenCount: hidden.size, dropped: dropped, source: data };
+  }
+
+  /* ---------- layout ---------- */
+
+  // One left-to-right layered arrangement, used twice: once for the canvas, and
+  // again inside every box that holds nested tasks. Items come in as
+  // {id, w, h}; they go out with x/y relative to the block's top-left corner,
+  // and the block's own size comes back in the result.
+  function arrange(items, links) {
+    const out = { w: 0, h: 0, depth: 0, cyclic: false, layers: [] };
+    if (!items.length) return out;
+
+    const byId = new Map(items.map((it) => [it.id, it]));
+    const IN = new Map(), OUT = new Map();
+    items.forEach((it) => { IN.set(it.id, []); OUT.set(it.id, []); });
+    const seen = new Set();
+    const SPAN = new Map();      // columns the target must sit after the source
+    links.forEach((e) => {
+      if (!byId.has(e.from) || !byId.has(e.to) || e.from === e.to) return;
+      const k = e.from + " " + e.to;
+      const span = e.span === undefined ? 1 : e.span;
+      if (seen.has(k)) { SPAN.set(k, Math.max(SPAN.get(k), span)); return; }
+      seen.add(k);
+      SPAN.set(k, span);
+      OUT.get(e.from).push(e.to);
+      IN.get(e.to).push(e.from);
+    });
+    const spanOf = (f, t) => SPAN.get(f + " " + t);
+
+    // A loop has no left-to-right reading, so the links that close one are set
+    // aside and everything else is layered around them. Finding them with a
+    // depth-first walk keeps the damage to the loop itself: the old pass gave up
+    // on any task it couldn't reach topologically, which meant one accidental
+    // loop dumped it AND everything downstream of it into the first column.
+    const back = new Set();
+    const state = new Map(items.map((it) => [it.id, 0]));   // 0 new, 1 open, 2 closed
+    const walk = (root) => {
+      const stack = [{ id: root, at: 0 }];
+      state.set(root, 1);
+      while (stack.length) {
+        const top = stack[stack.length - 1];
+        const outs = OUT.get(top.id);
+        if (top.at >= outs.length) { state.set(top.id, 2); stack.pop(); continue; }
+        const w = outs[top.at++];
+        const st = state.get(w);
+        if (st === 1) back.add(top.id + " " + w);          // closes a loop
+        else if (st === 0) { state.set(w, 1); stack.push({ id: w, at: 0 }); }
+      }
+    };
+    // start where the work starts, so the link that gets set aside is the one
+    // reaching backwards rather than an arbitrary one in the middle
+    items.filter((it) => !IN.get(it.id).length).forEach((it) => { if (!state.get(it.id)) walk(it.id); });
+    items.forEach((it) => { if (!state.get(it.id)) walk(it.id); });
+
+    // Walk each closing link back around its circle, so the badge can show the
+    // whole ring rather than the single arrow that happens to close it.
+    const ring = new Set();
+    back.forEach((key) => {
+      const cut = key.indexOf(" ");
+      const f = key.slice(0, cut), t = key.slice(cut + 1);
+      const prev = new Map([[t, null]]);
+      const trail = [t];
+      while (trail.length) {
+        const v = trail.shift();
+        if (v === f) break;
+        OUT.get(v).forEach((w) => {
+          if (prev.has(w) || (v === f && w === t)) return;
+          prev.set(w, v);
+          trail.push(w);
+        });
+      }
+      if (!prev.has(f)) return;
+      let cur = f;
+      while (prev.get(cur)) { ring.add(prev.get(cur) + " " + cur); cur = prev.get(cur); }
+      ring.add(key);
+    });
+    links.forEach((l) => { if (ring.has(l.from + " " + l.to)) l.ring = true; });
+    out.ring = ring;
+
+    const feeds = (id) => IN.get(id).filter((sc) => !back.has(sc + " " + id));
+    const indeg = new Map(items.map((it) => [it.id, feeds(it.id).length]));
+    const order = [];
+    const q = items.filter((it) => !indeg.get(it.id)).map((it) => it.id);
+    while (q.length) {
+      const id = q.shift();
+      order.push(id);
+      OUT.get(id).forEach((t) => {
+        if (back.has(id + " " + t)) return;
+        indeg.set(t, indeg.get(t) - 1);
+        if (indeg.get(t) === 0) q.push(t);
+      });
+    }
+    const reached = new Set(order);
+    items.forEach((it) => { if (!reached.has(it.id)) order.push(it.id); });
+    order.forEach((id) => {
+      const it = byId.get(id);
+      let L = it.floor || 0;               // a column this item can't start before
+      feeds(id).forEach((sc) => { L = Math.max(L, byId.get(sc).layer + spanOf(sc, id)); });
+      it.layer = L;
+    });
+    // a floor that every item shares says nothing — slide the block back to 0
+    const floorL = Math.min(...items.map((it) => it.layer));
+    if (floorL > 0) items.forEach((it) => { it.layer -= floorL; });
+    out.cyclic = back.size > 0;
+
+    const depth = Math.max(...items.map((it) => it.layer)) + 1;
+    const layers = Array.from({ length: depth }, () => []);
+    items.forEach((it) => layers[it.layer].push(it));
+
+    // Columns are as wide as their widest box, so a box holding nested tasks
+    // pushes the next column clear of it instead of being overlapped.
+    let x = 0;
+    layers.forEach((L) => {
+      let wide = 0;
+      L.forEach((it) => { it.x = x; wide = Math.max(wide, it.w); });
+      x += wide + H_GAP;
+    });
+    out.w = Math.max(0, x - H_GAP);
+
+    // barycenter ordering to cut crossings
+    const pos = new Map();
+    layers.forEach((L) => L.forEach((it, i) => pos.set(it.id, i)));
+    const bary = (it, dir) => {
+      const refs = dir > 0 ? IN.get(it.id) : OUT.get(it.id);
+      const vals = refs.map((id) => pos.get(id)).filter((v) => v !== undefined).sort((a, b) => a - b);
+      if (!vals.length) return pos.get(it.id);
+      const m = vals.length >> 1;
+      return vals.length % 2 ? vals[m] : (vals[m - 1] + vals[m]) / 2;
+    };
+    for (let pass = 0; pass < 12; pass++) {
+      const dir = pass % 2 === 0 ? 1 : -1;
+      const seq = dir > 0 ? layers.slice(1) : layers.slice(0, -1).reverse();
+      for (const L of seq) {
+        L.sort((a, b) => bary(a, dir) - bary(b, dir));
+        L.forEach((it, i) => pos.set(it.id, i));
+      }
+      layers.forEach((L) => L.forEach((it, i) => pos.set(it.id, i)));
+    }
+
+    // Vertical placement.
+    //
+    // Each layer is solved, not nudged: given where every box would *like* to
+    // sit (the average of its neighbours), find the ordered, non-overlapping
+    // arrangement closest to those wishes. That's isotonic regression, solved
+    // by pool-adjacent-violators. It depends only on the wishes, so repeated
+    // passes converge instead of ratcheting the column off up the canvas.
+    const place = (L, want) => {
+      const n = L.length;
+      if (!n) return;
+      const off = new Array(n);       // minimum offset of item i from item 0
+      let acc = 0;
+      for (let i = 0; i < n; i++) { off[i] = acc; acc += L[i].h + V_GAP; }
+
+      const d = new Array(n);         // wished-for top, in offset-free space
+      for (let i = 0; i < n; i++) d[i] = (want[i] - L[i].h / 2) - off[i];
+
+      const val = [], cnt = [];       // pool adjacent violators
+      for (let i = 0; i < n; i++) {
+        let v = d[i], c = 1;
+        while (val.length && val[val.length - 1] > v) {
+          const pv = val.pop(), pc = cnt.pop();
+          v = (v * c + pv * pc) / (c + pc);
+          c += pc;
+        }
+        val.push(v); cnt.push(c);
+      }
+      let i = 0;
+      for (let bkt = 0; bkt < val.length; bkt++) {
+        for (let k = 0; k < cnt[bkt]; k++, i++) L[i].y = val[bkt] + off[i];
+      }
+    };
+
+    const centreOf = (it) => it.y + it.h / 2;
+
+    // start every layer stacked on a shared midline
+    layers.forEach((L) => place(L, L.map(() => 0)));
+
+    // then let each layer settle toward its neighbours
+    const wish = (L, dir) => L.map((it) => {
+      const refs = dir > 0 ? IN.get(it.id) : OUT.get(it.id);
+      if (!refs.length) return centreOf(it);
+      let sum = 0;
+      refs.forEach((id) => { sum += centreOf(byId.get(id)); });
+      return sum / refs.length;
+    });
+
+    for (let pass = 0; pass < 24; pass++) {
+      const down = pass % 2 === 0;
+      const seq = down ? layers.slice(1) : layers.slice(0, -1).reverse();
+      seq.forEach((L) => place(L, wish(L, down ? 1 : -1)));
+    }
+
+    // Keep the whole run on one horizontal band: any residual drift between the
+    // first and last layer is spread back out, so it reads as a band rather
+    // than a diagonal climb.
+    const mid = (L) => {
+      if (!L.length) return null;
+      const ys = L.map(centreOf).sort((a, b) => a - b);
+      return ys[ys.length >> 1];
+    };
+    const filled = layers.map((L, i) => ({ i: i, m: mid(L) })).filter((x2) => x2.m !== null);
+    if (filled.length > 1) {
+      const first = filled[0], last = filled[filled.length - 1];
+      const slope = (last.m - first.m) / (last.i - first.i);
+      layers.forEach((L, i) => {
+        const shift = slope * (i - first.i);
+        L.forEach((it) => { it.y -= shift; });
+      });
+    }
+
+    // Spacing inside a column follows where each box would *like* to sit — the
+    // average of its neighbours — which can leave a chasm between two of them
+    // when their neighbours are far apart. Keep the differential, cap the void.
+    const MAX_GAP = V_GAP * 3;
+    layers.forEach((L) => {
+      if (L.length < 2) return;
+      const col = L.slice().sort((a2, b2) => a2.y - b2.y);
+      const last = col.length - 1;
+      const was = (col[0].y + col[last].y + col[last].h) / 2;
+      let shift = 0;
+      for (let i = 1; i < col.length; i++) {
+        col[i].y -= shift;
+        const gap = col[i].y - (col[i - 1].y + col[i - 1].h);
+        if (gap > MAX_GAP) { col[i].y -= gap - MAX_GAP; shift += gap - MAX_GAP; }
+      }
+      // put the column back where it sat, so the columns stay level with each other
+      const now = (col[0].y + col[last].y + col[last].h) / 2;
+      col.forEach((it) => { it.y += was - now; });
+    });
+
+    const minY = Math.min(...items.map((it) => it.y));
+    items.forEach((it) => { it.y -= minY; });
+
+    // A column is as wide as its widest member, so anything narrower — a small
+    // task, or a gate's circle — was left hard against the column's left edge
+    // with all the slack dumped on its right. Split the slack instead, so a
+    // column reads as one centred stack. Nothing can reach past the column's
+    // own right edge, so this can't collide with the column that follows.
+    layers.forEach((L) => {
+      if (!L.length) return;
+      const wide = Math.max(...L.map((it) => it.w));
+      L.forEach((it) => { it.x += (wide - it.w) / 2; });
+    });
+
+    out.w = Math.max(...items.map((it) => it.x + it.w));
+    out.h = Math.max(...items.map((it) => it.y + it.h));
+    out.depth = depth;
+    out.layers = layers;
+    return out;
+  }
+
+  // Room inside a box for the tasks it holds: the header carries the box's own
+  // label, tick and note, and the rest is the nested block plus a margin.
+  const GROUP_PAD = 16;
+  const GROUP_TOP = 8;
+  const GROUP_FOOT = 16;
+
+  // The header height a label needs, and where its permanent note and its
+  // per-job note (if either) start, at whatever line-height its lines are
+  // currently drawn at. Takes a line-height rather than assuming LABEL_BASE's
+  // so the zoomed-out header can be re-measured at its grown label size and
+  // grow along with it. The permanent note, if any, sits above the per-job
+  // note.
+  function headMetrics(n, lineH) {
+    const pnoteH = n.pnoteLines.length ? n.pnoteLines.length * NOTE_LINE_H + 9 : 0;
+    const noteH = n.noteLines.length ? n.noteLines.length * NOTE_LINE_H + 9 : 0;
+    const head = PAD_TOP * 2 + n.lines.length * lineH + 15 + pnoteH + noteH;
+    const pnoteTop = PAD_TOP + 13 + (n.lines.length - 1) * lineH + 14;
+    const noteTop = pnoteTop + pnoteH;
+    return { head: head, pnoteTop: pnoteTop, noteTop: noteTop };
+  }
+
+  // Label, notes and the height they need, at whatever width the box turns out
+  // to be — a box holding tasks is measured again once its contents are laid out.
+  function measureHead(n, width) {
+    const labelFont = '500 14px Archivo, sans-serif';
+    const textW = width - PAD_X * 2 - RAIL_W;
+    n.lines = wrap(n.description || n.uuid, textW - 22, labelFont);
+    n.pnoteLines = n.details ? noteLines(n.details, textW) : [];
+    n.noteLines = n.notes ? noteLines(n.notes, textW) : [];
+    n.head = headMetrics(n, LINE_H).head;
+  }
+
+  function measure(n) {
+    if (n.gate) {
+      const labelFont = '500 14px Archivo, sans-serif';
+      n.lines = wrap(n.description || n.uuid, GATE_TEXT_W, labelFont, 4);
+      const th = n.lines.length * LINE_H;
+      // the label has to fit the circle, not just its bounding box
+      const d = Math.ceil(Math.sqrt(GATE_TEXT_W * GATE_TEXT_W + th * th)) + 20;
+      n.w = n.h = Math.max(96, d);
+      n.head = n.h;
+      return;
+    }
+    measureHead(n, NODE_W);
+    n.h = n.head;
+    n.w = NODE_W;
+  }
+
+  function layout(g) {
+    g.nodes.forEach(measure);
+
+    const open = g.nodes.filter((n) => n.openKids && n.openKids.length);
+    const isBox = new Set(open.map((n) => n.uuid));
+    const boxOf = new Map();
+    open.forEach((n) => n.openKids.forEach((k) => boxOf.set(k, n.uuid)));
+
+    // One grid for everything. A box is not laid out — its members are, each in
+    // the column its own prerequisites earn it, and the box is drawn around
+    // wherever they land. That is what lets a box begin in the first column and
+    // still reach a member waiting on something far to the right.
+    const leaves = g.nodes.filter((n) => !isBox.has(n.uuid));
+    // a box's own links belong to everything it holds
+    const stands = (id) => (isBox.has(id) ? g.byId.get(id).openKids : [id]);
+    const links = [];
+    const seenLink = new Set();
+    g.edges.forEach((e) => {
+      stands(e.from).forEach((f) => stands(e.to).forEach((t) => {
+        if (f === t) return;
+        const k = f + " " + t;
+        if (seenLink.has(k)) return;
+        seenLink.add(k);
+        links.push({ from: f, to: t, src: e });
+      }));
+    });
+
+    // Parking a task drops what comes before it, which would otherwise land the
+    // whole group box in the first column — the column that belongs to the work
+    // that genuinely starts the job. Hold it one column in.
+    const items = leaves.map((n) => ({ id: n.uuid, w: n.w, h: n.h, node: n,
+                                       group: boxOf.get(n.uuid) || null,
+                                       floor: n.tgroup ? 1 : 0 }));
+    const blk = arrange(items, links);
+    g.edges.forEach((e) => { e.loop = false; });
+    g.nodes.forEach((n) => { n.loop = false; });
+    links.forEach((l) => {
+      if (!l.ring) return;
+      if (l.src) l.src.loop = true;
+      [l.from, l.to].forEach((id) => { const n = g.byId.get(id); if (n) n.loop = true; });
+    });
+    items.forEach((it) => { it.node.x = it.x; it.node.y = it.y; it.node.layer = it.layer; });
+
+    // Chrome a box needs around what it holds: a title bar above, a margin
+    // below, and a margin either side.
+    open.forEach((n) => { measureHead(n, NODE_W); });
+
+    // Reserve a band for each box across every column it reaches, so nothing
+    // that isn't its own can come to rest inside it. Bands are claimed in the
+    // order the boxes sit down the page, and each takes the first free run of
+    // height that clears its wish — the middle of where its members landed.
+    const colOf = new Map();
+    items.forEach((it) => {
+      if (!colOf.has(it.layer)) colOf.set(it.layer, []);
+      colOf.get(it.layer).push(it);
+    });
+
+    const taken = new Map();     // column -> [{top, bottom}]
+    const claim = (cols, top, bottom) => cols.forEach((c) => {
+      if (!taken.has(c)) taken.set(c, []);
+      taken.get(c).push({ top: top, bottom: bottom });
+    });
+    const free = (cols, top, bottom) => cols.every((c) =>
+      (taken.get(c) || []).every((r) => bottom + V_GAP <= r.top || top >= r.bottom + V_GAP));
+
+    // find the nearest run of `need` height, at or either side of `wish`
+    const slot = (cols, wish, need) => {
+      const edges = [wish];
+      cols.forEach((c) => (taken.get(c) || []).forEach((r) => {
+        edges.push(r.bottom + V_GAP);
+        edges.push(r.top - V_GAP - need);
+      }));
+      edges.sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish));
+      for (const y of edges) if (free(cols, y, y + need)) return y;
+      let y = wish;
+      while (!free(cols, y, y + need)) y += V_GAP;
+      return y;
+    };
+
+    const boxes = open.map((n) => {
+      const ks = n.openKids.map((k) => g.byId.get(k));
+      // the box is drawn as one rectangle, so it holds every column between its
+      // first member and its last, not just the ones it has members in
+      const used = [...new Set(ks.map((c) => c.layer))].sort((a, b) => a - b);
+      const cols = [];
+      for (let c = used[0]; c <= used[used.length - 1]; c++) cols.push(c);
+      const rows = used.map((c) => ks.filter((x) => x.layer === c));
+      const tall = Math.max(...rows.map((r) =>
+        r.reduce((a, x) => a + x.h, 0) + (r.length - 1) * V_GAP));
+      const need = n.head + GROUP_TOP + tall + GROUP_FOOT;
+      const wish = ks.reduce((a, x) => a + x.y + x.h / 2, 0) / ks.length - need / 2;
+      return { n: n, ks: ks, cols: cols, rows: rows, need: need, wish: wish };
+    }).sort((a, b) => a.wish - b.wish);
+
+    boxes.forEach((b) => {
+      const top = slot(b.cols, b.wish, b.need);
+      claim(b.cols, top, top + b.need);
+      b.n.y = top;
+      b.n.h = b.need;
+      // members sit under the title, each column's run centred in the band
+      const inner = top + b.n.head + GROUP_TOP;
+      const room = b.need - b.n.head - GROUP_TOP - GROUP_FOOT;
+      b.rows.forEach((r) => {
+        const tall = r.reduce((a, x) => a + x.h, 0) + (r.length - 1) * V_GAP;
+        let y = inner + (room - tall) / 2;
+        r.sort((p, q) => p.y - q.y).forEach((x) => { x.y = y; y += x.h + V_GAP; });
+      });
+      b.n.x = Math.min(...b.ks.map((x) => x.x)) - GROUP_PAD;
+      const right = Math.max(...b.ks.map((x) => x.x + x.w)) + GROUP_PAD;
+      b.n.w = right - b.n.x;
+      measureHead(b.n, b.n.w);
+    });
+
+    // Everything not in a box takes the nearest free run in its own column.
+    const loose = items.filter((it) => !it.group)
+      .sort((a, b) => a.y - b.y);
+    loose.forEach((it) => {
+      const c = [it.layer];
+      const y = slot(c, it.y, it.h);
+      claim(c, y, y + it.h);
+      it.node.y = y;
+    });
+
+    // normalise to positive coordinates
+    const top0 = Math.min(...g.nodes.map((n) => n.y));
+    g.nodes.forEach((n) => { n.y += 18 - top0; });
+    g.nodes.forEach((n) => { n.fx = n.x; n.fy = n.y; });
+
+    g.cyclic = blk.cyclic;
+    g.layers = blk.layers;
+    g.depth = blk.depth;
+    g.width = Math.max(...g.nodes.map((n) => n.x + n.w));
+    g.height = Math.max(...g.nodes.map((n) => n.y + n.h)) + 40;
+
+    // The Next Up Band: the left-most column holding an incomplete task. A
+    // task sits one column right of its latest predecessor, so nothing in
+    // that column can be waiting on anything still outstanding.
+    const isDone = (n) => n.done || (n.gate && n.passed);
+    const incomplete = items.filter((it) => !isDone(it.node));
+    if (incomplete.length) {
+      const first = Math.min(...incomplete.map((it) => it.layer));
+      const col1 = items.filter((it) => it.layer === first);
+      const BAND_PAD = 26;
+      const BAND_VPAD = BAND_PAD * 5;
+      const x0 = Math.min(...col1.map((it) => it.node.x)) - BAND_PAD;
+      const x1 = Math.max(...col1.map((it) => it.node.x + it.node.w)) + BAND_PAD;
+      // A member nested in a task group pushes the band's top and bottom past
+      // the box's own top and bottom — its header sits above the card and its
+      // footer margin below — so the tint isn't cut short partway through it.
+      const vSpan = col1.map((it) => {
+        if (it.group) { const b = g.byId.get(it.group); return { top: b.y, bottom: b.y + b.h }; }
+        return { top: it.node.y, bottom: it.node.y + it.node.h };
+      });
+      const y0 = Math.min(...vSpan.map((v) => v.top)) - BAND_VPAD;
+      const y1 = Math.max(...vSpan.map((v) => v.bottom)) + BAND_VPAD;
+      g.band = { x: x0, w: x1 - x0, top: y0, h: y1 - y0 };
+    } else g.band = null;
+    return g;
+  }
+
+
+  /* ---------- rendering ---------- */
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function edgePath(a, b) {
+    const x1 = a.x + a.w, y1 = a.y + a.h / 2;
+    const x2 = b.x, y2 = b.y + b.h / 2;
+    if (x2 > x1) {
+      const dx = Math.max(36, (x2 - x1) * 0.5);
+      return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+    }
+    // back edge: loop out and around
+    const lift = Math.min(a.y, b.y) - 34;
+    return `M ${x1} ${y1} C ${x1 + 70} ${y1}, ${x2 - 70} ${lift}, ${x2} ${y2}`;
+  }
+
+  function render(g) {
+    if (anim) { cancelAnimationFrame(anim); anim = null; }
+    const groupLabels = [];
+    gGhosts.style.opacity = "";
+    gBand.textContent = "";
+    if (g.band) {
+      el("rect", { x: g.band.x, y: g.band.top, width: g.band.w, height: g.band.h,
+                   rx: 12 }, gBand);
+      const cap = el("text", { x: g.band.x + 14, y: g.band.top + 22 }, gBand);
+      cap.textContent = "Next up";
+    }
+    gEdges.textContent = "";
+    gGroups.textContent = "";
+    gEdgesTop.textContent = "";
+    gNodes.textContent = "";
+    gTitles.textContent = "";
+
+    // Three bands, bottom to top: ordinary links, the boxes that hold tasks,
+    // then the links that touch what's in those boxes. A link to a nested task
+    // has to cross the box wall to reach it, so it rides over the box; every
+    // other link passes behind, where it can't be mistaken for one going in.
+    const nested = (id) => { const n = g.byId.get(id); return !!(n && n.group); };
+
+    g.edges.forEach((e) => {
+      const a = g.byId.get(e.from), b = g.byId.get(e.to);
+      const d = edgePath(a, b);
+      const over = nested(e.from) || nested(e.to);
+      const grp = el("g", { class: "edgeg" + (e.temp ? " temp" : "") + (over ? " over" : "")
+                            + (e.loop ? " loop" : "") + (e.bridged ? " calc" : "") },
+                     over ? gEdgesTop : gEdges);
+      const p = el("path", {
+        d: d,
+        class: "edge" + (b.x <= a.x ? " back" : ""),
+        "marker-end": "url(#arrow)"
+      }, grp);
+      const hit = el("path", { d: d, class: "hit" }, grp);
+      const t = el("title", {}, grp);
+      t.textContent = a.description + " → " + b.description
+        + (e.temp ? "  (temporary)" : "")
+        + (e.bridged ? "  (calculated — not a link in the file)" : "")
+        + "  (click to select)";
+      hit.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (linking || dragged) return;
+        selectEdge(e);
+      });
+      hit.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+      e.node = p;
+      e.hit = hit;
+      e.g = grp;
+    });
+
+    g.nodes.forEach((n) => {
+      const kind = n.in.length === 0 ? "root" : (n.out.length === 0 ? "leaf" : "");
+      const holds = n.openKids.length > 0;
+      const hh = holds ? n.head : n.h;          // the header, when there's a body below it
+      const cls = "node " + kind + (n.gate ? " gate" : "") + (holds ? " group" : "")
+               + (n.synthetic ? " review" : "") + (n.tgroup ? " flagged" : "")
+               + (n.kids.length && !holds ? " closed" : "")
+               + (n.difficulty && !n.gate ? " diff-" + n.difficulty : "")
+               + (n.done ? " done" : "") + (n.passed ? " passed" : "")
+               + (n.loop ? " loop" : "");
+      const grp = el("g", {
+        class: cls,
+        transform: `translate(${n.x},${n.y})`,
+        tabindex: "0", role: "button"
+      }, holds ? gGroups : gNodes);
+      grp.style.opacity = "";
+
+      // A held box's own title — its name, rail, id line, note and tick —
+      // is drawn again in a top-most layer so nothing, not a link and not
+      // another box, ever paints over it. The box's background and its
+      // ports stay where they were, in their normal place in the stack.
+      const hdrGrp = holds ? el("g", { class: cls, transform: `translate(${n.x},${n.y})` }, gTitles) : null;
+      if (hdrGrp) hdrGrp.style.opacity = "";
+      const hdr = hdrGrp || grp;
+
+      if (n.gate) {
+        el("circle", { class: "box", cx: n.w / 2, cy: n.h / 2, r: n.w / 2 - 1 }, grp);
+      } else {
+        el("rect", { class: "box", x: 0, y: 0, width: n.w, height: n.h }, grp);
+        el("rect", { class: "rail", x: 1.5, y: 8, width: RAIL_W, height: hh - 16, rx: 2 }, hdr);
+        if (holds) el("line", { class: "grouprule", x1: 1, y1: hh, x2: n.w - 1, y2: hh }, hdr);
+      }
+
+      if (!n.gate && !n.synthetic) {
+      // A box that is only finished because everything inside it is says so, but
+      // there is nothing to un-tick here — reopen one of the tasks instead.
+      const derived = n.groupDone;
+      const tick = el("g", {
+        class: "tick" + (derived ? " derived" : ""),
+        transform: `translate(${n.w - 24},9)`,
+        tabindex: derived ? "-1" : "0",
+        role: "checkbox",
+        "aria-checked": String(n.done),
+        "aria-disabled": String(derived)
+      }, hdr);
+      el("rect", { class: "tickbox", x: 0, y: 0, width: 15, height: 15, rx: 3.5 }, tick);
+      el("path", { class: "tickmark", d: "M 3.5 8 L 6.4 11 L 11.5 4.4" }, tick);
+      const tt = el("title", {}, tick);
+      tt.textContent = derived
+        ? "Everything inside this box is finished"
+        : (n.done ? "Completed — click to reopen"
+                  : (n.kids.length ? "Mark complete and close the box" : "Mark complete"));
+      const flip = (ev) => {
+        ev.stopPropagation(); ev.preventDefault();
+        if (derived) { note("This box is finished because everything inside it is."); return; }
+        setDone(n.uuid, !n.done);
+      };
+      tick.addEventListener("click", flip);
+      tick.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+      tick.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") flip(ev);
+      });
+      }
+
+      if (n.gate) {
+        const cx = n.w / 2;
+        const top = n.h / 2 - ((n.lines.length - 1) * LINE_H) / 2 + 5;
+        const label = el("text", { class: "label", x: cx, y: top, "text-anchor": "middle" }, grp);
+        n.lines.forEach((ln, i) => {
+          const ts = el("tspan", { x: cx, dy: i ? LINE_H : 0 }, label);
+          ts.textContent = ln;
+        });
+      } else {
+        const label = el("text", { class: "label", x: PAD_X + RAIL_W, y: PAD_TOP + 13 }, hdr);
+        n.lines.forEach((ln, i) => {
+          const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? LINE_H : 0 }, label);
+          ts.textContent = ln;
+        });
+        if (holds) groupLabels.push(label);
+        const metrics = headMetrics(n, LINE_H);
+        if (n.pnoteLines && n.pnoteLines.length) {
+          const top = metrics.pnoteTop;
+          el("line", {
+            class: "notesep",
+            x1: PAD_X + RAIL_W, y1: top - 9,
+            x2: n.w - PAD_X, y2: top - 9
+          }, hdr);
+          const pnote = el("text", {
+            class: "note pnote", x: PAD_X + RAIL_W, y: top + 2, "xml:space": "preserve"
+          }, hdr);
+          n.pnoteLines.forEach((ln, i) => {
+            const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? NOTE_LINE_H : 0,
+                                     "xml:space": "preserve" }, pnote);
+            ts.textContent = ln || " ";
+          });
+        }
+        if (n.noteLines && n.noteLines.length) {
+          const top = metrics.noteTop;
+          el("line", {
+            class: "notesep",
+            x1: PAD_X + RAIL_W, y1: top - 9,
+            x2: n.w - PAD_X, y2: top - 9
+          }, hdr);
+          const note = el("text", {
+            class: "note", x: PAD_X + RAIL_W, y: top + 2, "xml:space": "preserve"
+          }, hdr);
+          n.noteLines.forEach((ln, i) => {
+            const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? NOTE_LINE_H : 0,
+                                     "xml:space": "preserve" }, note);
+            ts.textContent = ln || " ";
+          });
+        }
+        const id = el("text", { class: "id", x: PAD_X + RAIL_W, y: hh - PAD_TOP + 2 }, hdr);
+        id.textContent = n.synthetic
+          ? plural(n.kids.length, "task") + " set aside here"
+          : n.uuid.slice(0, 8) + " · in " + n.in.length + " · out " + n.out.length
+            + (n.kids.length ? " · holds " + n.kids.length : "")
+            + (n.details ? " · details" : "")
+            + (n.pSpec ? " · temporary" : "");
+      }
+
+      const title = el("title", {}, grp);
+      title.textContent = n.description
+        + (n.difficulty ? "\n" + n.difficulty : "")
+        + "\n" + n.uuid;
+      if (hdrGrp) {
+        const title2 = el("title", {}, hdrGrp);
+        title2.textContent = title.textContent;
+      }
+
+      if (!n.synthetic) [["in", 0], ["out", n.w]].forEach(([side, x]) => {
+        const port = el("g", {
+          class: "port " + side,
+          transform: `translate(${x},${n.h / 2})`,
+          tabindex: "0",
+          role: "button",
+          "aria-label": side === "in" ? "Add a prerequisite" : "Add a dependent task"
+        }, grp);
+        el("circle", { r: 8.5, cx: 0, cy: 0 }, port);
+        el("path", { d: "M -4 0 H 4 M 0 -4 V 4" }, port);
+        const pt = el("title", {}, port);
+        pt.textContent = side === "in"
+          ? "Add a prerequisite — click, then pick the task that must come first"
+          : "Add a dependent — click, then pick the task that comes after";
+        const start = (ev) => { ev.stopPropagation(); ev.preventDefault(); beginLink(n.uuid, side); };
+        port.addEventListener("click", start);
+        port.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+        port.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") start(ev);
+        });
+      });
+
+
+      // Hover only previews a link in progress — it never dims the graph.
+      // The upstream/downstream highlight belongs to clicking a node. Wired
+      // on the title layer too, when there is one, so hovering the title
+      // behaves the same as hovering the rest of the box.
+      (hdrGrp ? [grp, hdrGrp] : [grp]).forEach((t) => {
+        t.addEventListener("mouseenter", () => {
+          if (linking) previewTarget(n.uuid);
+          else if (nesting) previewNest(n.uuid);
+          else if (cardDrag) previewCardDrop(n.uuid);
+        });
+        t.addEventListener("mouseleave", () => {
+          if (linking) previewTarget(null);
+          else if (nesting) previewNest(null);
+          else if (cardDrag) previewCardDrop(null);
+        });
+      });
+
+      if (n.synthetic) {
+        grp.removeAttribute("tabindex");
+        grp.removeAttribute("role");
+      } else {
+        const onClick = (ev) => {
+          ev.stopPropagation();
+          if (dragged) return;
+          if (linking) { completeLink(n.uuid); return; }
+          if (nesting) { completeNest(n.uuid); return; }
+          select(n.uuid);
+        };
+        grp.addEventListener("click", onClick);
+        grp.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(n.uuid); }
+        });
+        // The title layer is never a separate tab stop — grp already is one
+        // for this node — but a direct click on it still selects, same as
+        // clicking anywhere else on the box.
+        if (hdrGrp) hdrGrp.addEventListener("click", onClick);
+        // Dragging this card by click-and-hold regroups it (section 6, "Drag
+        // to regroup") rather than panning the board — left-drag only pans
+        // when it starts on empty canvas. Only an eligible task — not a
+        // gate, not itself holding tasks — can start one; a box-holding
+        // task or gate falls through with no listener here, so a left-press
+        // on either does nothing (it doesn't pan either, since it isn't on
+        // empty canvas).
+        if (dragEligible(n)) {
+          grp.addEventListener("pointerdown", (ev) => {
+            if (ev.button !== 0 || linking || nesting || duping) return;
+            ev.stopPropagation();
+            beginCardDrag(n.uuid, ev);
+          });
+        }
+      }
+      n.node = grp;
+      n.hdrNode = hdrGrp;
+    });
+
+    groupLabelEls = groupLabels;
+    labelZoomK = null;           // force a fresh apply — these are new elements
+    updateGroupLabelFonts();
+  }
+
+  let hideInactive = true;    // hides finished work; on by default
+  let showCalc = false;       // bridge the chain across hidden work; off by default
+  let focus = null;
+  let query = "";
+  let matches = new Set();
+  let hitList = [];
+  let hitAt = -1;
+
+  // every node that must be finished before `uuid` can start, transitively
+  function ancestors(uuid) {
+    const seen = new Set([uuid]);
+    const stack = [uuid];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const up of G.byId.get(cur).in) {
+        if (!seen.has(up)) { seen.add(up); stack.push(up); }
+      }
+    }
+    return seen;
+  }
+
+  // The hovered node's ancestor chain is accented on top of whatever a search
+  // has already narrowed to.
+  function paint() {
+    const up = focus ? ancestors(focus) : null;      // what must come first
+    const dn = focus ? descendants(focus) : null;    // what waits on it
+    // Selecting a task colours its chain; it never dims the rest of the board.
+    // Only a search — something you asked to narrow to — does that.
+    const filtered = !!query;
+    const hit = (id) => matches.has(id);
+    // the focused node sits in both sets; it reads as upstream so it keeps the
+    // accent it gets from being selected
+    const isUp = (id) => !!up && up.has(id);
+    const isDn = (id) => !!dn && dn.has(id) && !isUp(id);
+
+    G.nodes.forEach((n) => {
+      const u = isUp(n.uuid), d = isDn(n.uuid), m = hit(n.uuid);
+      const f = filtered && !u && !d && !m;
+      n.node.classList.toggle("lit", u);
+      n.node.classList.toggle("down", d);
+      n.node.classList.toggle("match", m);
+      n.node.classList.toggle("faded", f);
+      // The title layer is a separate element from n.node (see render) — it
+      // needs the same chain/search styling applied to it in step.
+      if (n.hdrNode) {
+        n.hdrNode.classList.toggle("lit", u);
+        n.hdrNode.classList.toggle("down", d);
+        n.hdrNode.classList.toggle("match", m);
+        n.hdrNode.classList.toggle("faded", f);
+      }
+    });
+
+    G.edges.forEach((e) => {
+      const u = isUp(e.from) && isUp(e.to);
+      const d = !u && !!dn && dn.has(e.from) && dn.has(e.to);
+      const kept = hit(e.from) && hit(e.to);
+      e.g.classList.toggle("lit", u);
+      e.g.classList.toggle("down", d);
+      e.g.classList.toggle("faded", filtered && !u && !d && !kept);
+      e.g.classList.toggle("sel", !!selEdge && selEdge.from === e.from && selEdge.to === e.to);
+      e.node.setAttribute("marker-end",
+        u ? "url(#arrow-lit)" : d ? "url(#arrow-down)" : "url(#arrow)");
+    });
+  }
+
+  function setFocus(uuid) {
+    focus = uuid;
+    paint();
+  }
+
+  function runSearch(text, keepPosition) {
+    query = (text || "").trim().toLowerCase();
+    matches = new Set();
+    hitList = [];
+    if (query && G) {
+      G.nodes.forEach((n) => {
+        const hay = (n.description + " " + n.notes + " " + n.details).toLowerCase();
+        if (hay.indexOf(query) !== -1) { matches.add(n.uuid); hitList.push(n.uuid); }
+      });
+      // left to right, then top to bottom, so stepping follows the flow
+      hitList.sort((a, b) => {
+        const p = G.byId.get(a), q = G.byId.get(b);
+        return p.fx - q.fx || p.fy - q.fy;
+      });
+    }
+    if (!keepPosition) hitAt = -1;
+
+    const hits = $("hits");
+    hits.textContent = query ? (hitList.length ? hitList.length + " found" : "none") : "";
+    hits.classList.toggle("none", !!query && !hitList.length);
+    $("clearSearch").hidden = !query;
+    paint();
+  }
+
+  function stepSearch(dir) {
+    if (!hitList.length) return;
+    hitAt = (hitAt + dir + hitList.length) % hitList.length;
+    centreOn(G.byId.get(hitList[hitAt]));
+    $("hits").textContent = (hitAt + 1) + " of " + hitList.length;
+  }
+
+  /* ---------- animating between layouts ---------- */
+
+  let anim = null;
+
+  // A rebuild can move every node on the board. Whatever you were working on
+  // should stay under your eyes rather than sliding off somewhere you have to
+  // go find it, so we note where it sits on screen now and pan the view after
+  // the relayout to put it back in the same place.
+  function anchorNow(preferred) {
+    if (!G || !G.nodes.length) return null;
+    const r = svg.getBoundingClientRect();
+    if (!r.width) return null;
+    const mark = (n) => ({ uuid: n.uuid,
+                           sx: n.x * tf.k + tf.x, sy: n.y * tf.k + tf.y });
+    const picks = [];
+    const want = preferred ? G.byId.get(preferred) : null;
+    if (want) picks.push(mark(want));
+    // The task you were on may be about to vanish — completing it, say, hides
+    // it, and so might its neighbours. These are the fallbacks, nearest the
+    // middle of the view first.
+    const cx = r.width / 2, cy = r.height / 2;
+    G.nodes.map((n) => {
+      const x = (n.x + n.w / 2) * tf.k + tf.x, y = (n.y + n.h / 2) * tf.k + tf.y;
+      return { n: n, d: (x - cx) * (x - cx) + (y - cy) * (y - cy) };
+    }).sort((a, b) => a.d - b.d).slice(0, 16).forEach((c) => {
+      if (c.n !== want) picks.push(mark(c.n));
+    });
+    return picks.length ? picks : null;
+  }
+
+  // The pan that holds the anchor rides along with the node animation. Anything
+  // that moves the view on purpose — a centre-on, a fit, a zoom, your own drag —
+  // calls it off rather than fighting it frame by frame.
+  let viewTween = null;
+  function stopViewTween() { viewTween = null; }
+
+  // Pan so the anchor lands back where it was: the task you had open, or —
+  // if the rebuild took it away — the nearest one to the middle of the view
+  // that survived, so you keep looking at the same part of the board.
+  function holdAnchor(picks) {
+    if (!picks) return false;
+    for (const a of picks) {
+      const n = G.byId.get(a.uuid);
+      if (!n) continue;
+      tf.x = a.sx - n.fx * tf.k;
+      tf.y = a.sy - n.fy * tf.k;
+      return true;
+    }
+    return false;
+  }
+
+  function positionsNow() {
+    const m = new Map();
+    if (G) G.nodes.forEach((n) => m.set(n.uuid, { x: n.x, y: n.y }));
+    return m;
+  }
+
+  function redrawEdges() {
+    G.edges.forEach((e) => {
+      const d = edgePath(G.byId.get(e.from), G.byId.get(e.to));
+      e.node.setAttribute("d", d);
+      e.hit.setAttribute("d", d);   // keep the click target under the drawn line
+    });
+  }
+
+  // Nodes glide from where they were to where the new layout puts them, so a
+  // structural edit reads as a rearrangement rather than a jump cut.
+  // Anything present now but absent from the next graph is cloned into a ghost
+  // layer so it can fade while everything else glides to its new place.
+  function captureGhosts(next) {
+    gGhosts.textContent = "";
+    gTitleGhosts.textContent = "";
+    if (!G) return false;
+    let any = false;
+    G.nodes.forEach((n) => {
+      if (!n.node || next.byId.has(n.uuid)) return;
+      const c = n.node.cloneNode(true);
+      c.removeAttribute("tabindex");
+      gGhosts.appendChild(c);
+      if (n.hdrNode) gTitleGhosts.appendChild(n.hdrNode.cloneNode(true));
+      any = true;
+    });
+    const kept = new Set(next.edges.map((e) => e.from + " " + e.to));
+    G.edges.forEach((e) => {
+      if (!e.g || kept.has(e.from + " " + e.to)) return;
+      const c = e.g.cloneNode(true);
+      gGhosts.appendChild(c);
+      any = true;
+    });
+    if (!any) { gGhosts.textContent = ""; gTitleGhosts.textContent = ""; }
+    return any;
+  }
+
+  function clearGhosts() {
+    gGhosts.textContent = "";
+    gGhosts.style.opacity = "";
+    gTitleGhosts.textContent = "";
+    gTitleGhosts.style.opacity = "";
+  }
+
+  function animateFrom(prev, shift) {
+    // The pan that holds the anchor still has to run in step with the nodes'
+    // glide, or the board would jump first and slide second.
+    viewTween = shift || null;
+    const settle = () => {
+      if (!shift || viewTween !== shift) return;
+      tf.x = shift.x1; tf.y = shift.y1;
+      applyTf();
+      viewTween = null;
+    };
+    if (anim) {
+      cancelAnimationFrame(anim);
+      anim = null;
+      G.nodes.forEach((n) => {
+        if (n.node) n.node.style.opacity = "";
+        if (n.hdrNode) n.hdrNode.style.opacity = "";
+      });
+    }
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || !prev || !prev.size) { clearGhosts(); settle(); return; }
+    const hasGhosts = gGhosts.childNodes.length > 0;
+
+    const moves = G.nodes.map((n) => {
+      const p = prev.get(n.uuid);
+      return { n: n, x0: p ? p.x : n.x, y0: p ? p.y : n.y, x1: n.x, y1: n.y, fresh: !p };
+    });
+    if (!moves.some((m) => m.fresh || m.x0 !== m.x1 || m.y0 !== m.y1) && !hasGhosts) { settle(); return; }
+
+    const DUR = 480;
+    const t0 = performance.now();
+    moves.forEach((m) => {
+      if (m.fresh) {
+        m.n.node.style.opacity = "0";
+        if (m.n.hdrNode) m.n.hdrNode.style.opacity = "0";
+      }
+    });
+
+    function step(now) {
+      const t = Math.min(1, (now - t0) / DUR);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;   // ease in-out cubic
+      moves.forEach((m) => {
+        m.n.x = m.x0 + (m.x1 - m.x0) * e;
+        m.n.y = m.y0 + (m.y1 - m.y0) * e;
+        const tr = "translate(" + m.n.x + "," + m.n.y + ")";
+        m.n.node.setAttribute("transform", tr);
+        if (m.n.hdrNode) m.n.hdrNode.setAttribute("transform", tr);
+        if (m.fresh) {
+          m.n.node.style.opacity = String(e);
+          if (m.n.hdrNode) m.n.hdrNode.style.opacity = String(e);
+        }
+      });
+      if (viewTween === shift && shift) {
+        tf.x = shift.x0 + (shift.x1 - shift.x0) * e;
+        tf.y = shift.y0 + (shift.y1 - shift.y0) * e;
+        applyTf();
+      }
+      redrawEdges();
+      // departing nodes fade out over the first half of the move
+      if (hasGhosts) {
+        const op = String(Math.max(0, 1 - t * 2));
+        gGhosts.style.opacity = op;
+        gTitleGhosts.style.opacity = op;
+      }
+      if (t < 1) { anim = requestAnimationFrame(step); return; }
+      anim = null;
+      moves.forEach((m) => {
+        m.n.x = m.x1;
+        m.n.y = m.y1;
+        const tr = "translate(" + m.x1 + "," + m.y1 + ")";
+        m.n.node.setAttribute("transform", tr);
+        m.n.node.style.opacity = "";
+        if (m.n.hdrNode) { m.n.hdrNode.setAttribute("transform", tr); m.n.hdrNode.style.opacity = ""; }
+      });
+      settle();
+      redrawEdges();
+      clearGhosts();
+    }
+    anim = requestAnimationFrame(step);
+  }
+
+  /* ---------- undo ---------- */
+
+  const history = [];
+
+  function pushHistory() {
+    try { history.push(serialize()); } catch (e) { return; }
+    if (history.length > 40) history.shift();
+  }
+
+  function undo() {
+    if (!history.length) { note("Nothing left to undo."); return; }
+    build(history.pop(), { keepView: true, keepFilter: true, animate: true });
+    setDirty(true);
+    note("Undid the last change.");
+  }
+
+  /* ---------- deleting a task ---------- */
+
+  let armedNode = null;   // uuid awaiting a confirming second click
+
+  function resetDeleteButton(n) {
+    armedNode = null;
+    const b = $("delNode");
+    b.textContent = "Delete task";
+    // Rejoining parents to children needs the links as drawn, so deleting is
+    // only offered for a task that's actually on the canvas.
+    const off = n && !onCanvas(n.uuid);
+    b.disabled = G.nodes.length < 2 || off;
+    b.title = off ? "Show this task first — deleting rejoins the tasks either side of it"
+                  : (b.disabled ? "A graph needs at least one task" : "");
+  }
+
+  // Removing a task shouldn't sever the chain it sits in: every parent is
+  // reconnected to every child, so the prerequisite order either side of it
+  // survives. (A shortcut past a node can never create a cycle in a DAG.)
+  function bridgesFor(n) {
+    const out = [];
+    n.in.forEach((p) => {
+      n.out.forEach((c) => {
+        if (p === c) return;
+        if (G.byId.get(p).out.indexOf(c) !== -1) return;   // already linked
+        out.push({ from: p, to: c });
+      });
+    });
+    return out;
+  }
+
+  function plural(k, word) { return k + " " + word + (k === 1 ? "" : "s"); }
+
+  function deleteNodeClicked() {
+    if (!selected) return;
+    const n = G.byId.get(selected);
+    if (!n || G.nodes.length < 2) return;   // off-canvas: no drawn links to rejoin
+    const links = n.in.length + n.out.length;
+    const bridges = bridgesFor(n);
+
+    if ((links || n.kids.length) && armedNode !== selected) {
+      armedNode = selected;
+      $("delNode").textContent = n.kids.length
+        ? "Delete, freeing " + plural(n.kids.length, "nested task") + " — click again"
+        : bridges.length
+        ? "Delete, rejoining " + plural(n.in.length, "parent") + " to "
+          + plural(n.out.length, "child").replace("childs", "children") + " — click again"
+        : "Delete task and " + plural(links, "link") + " — click again";
+      return;
+    }
+
+    const uuid = selected;
+    const label = short(uuid);
+    pushHistory();
+    const data = JSON.parse(serialize());
+    data.nodes = data.nodes.filter((x) => x.uuid !== uuid);
+    // whatever it held comes back out to the canvas rather than going with it
+    data.nodes.forEach((x) => { if (x.group === uuid) delete x.group; });
+    data.edges = data.edges.filter((e) => e.from !== uuid && e.to !== uuid);
+    bridges.forEach((b) => data.edges.push({ from: b.from, to: b.to }));
+    deselect();
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, animate: true }, "deleting a task")) return;
+    setDirty(true);
+    note("Deleted " + label
+         + (n.kids.length ? ", freed " + plural(n.kids.length, "nested task") : "")
+         + (links ? ", removed " + plural(links, "link") : "")
+         + (bridges.length ? ", added " + plural(bridges.length, "link") + " to bridge the gap" : "")
+         + " — Ctrl+Z to undo.");
+  }
+
+  /* ---------- duplicating a task ---------- */
+
+  // A copy of a task, and of everything nested inside it. The copies take the
+  // original's links so the duplicate sits in the same place in the flow, and
+  // they are all marked temporary — a duplicate is this job's variation on the
+  // checklist, so a reset for the next job clears it out again.
+  //
+  // `groups`, when given, is one or more box uuids: one full copy is made per
+  // box, nested there instead of wherever the original sits. Left out (or
+  // empty), a single copy is made in place, same as before groups existed.
+  function duplicateNode(groups) {
+    if (!selected) return;
+    const src = nodeOf(selected);
+    if (!src || src.synthetic) return;
+
+    const data = JSON.parse(serialize());
+    const row = data.nodes.find((x) => x.uuid === src.uuid);
+    if (!row) return;
+
+    const kids = data.nodes.filter((x) => x.group === src.uuid).map((x) => x.uuid);
+    const targets = (groups && groups.length) ? groups : [undefined];
+
+    const madeAll = [];
+    const linksAll = [];
+    let firstId = null;
+
+    targets.forEach((targetGroup) => {
+      const group = [src.uuid].concat(kids);
+      const fresh = new Map();
+      group.forEach((id) => fresh.set(id, newUuid()));
+
+      group.forEach((id) => {
+        const from = data.nodes.find((x) => x.uuid === id);
+        const c = Object.assign({}, from);
+        c.uuid = fresh.get(id);
+        c.projectSpecific = true;
+        delete c.done;                                 // a fresh copy is work still to do
+        if (id === src.uuid && targetGroup !== undefined) c.group = targetGroup;
+        else if (c.group) c.group = fresh.get(c.group) || c.group;
+        if (id === src.uuid) c.description = (from.description || "") + " (copy)";
+        madeAll.push(c);
+      });
+
+      // links either end of the group come along; links inside it point at the copies
+      const inGroup = new Set(group);
+      data.edges.forEach((e) => {
+        const f = inGroup.has(e.from), t = inGroup.has(e.to);
+        if (!f && !t) return;
+        const c = Object.assign({}, e);
+        if (f) c.from = fresh.get(e.from);
+        if (t) c.to = fresh.get(e.to);
+        linksAll.push(c);
+      });
+
+      if (firstId === null) firstId = fresh.get(src.uuid);
+    });
+
+    const label = short(src.uuid);      // before the rebuild moves the selection
+    pushHistory();
+    data.nodes = data.nodes.concat(madeAll);
+    data.edges = data.edges.concat(linksAll);
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: firstId, animate: true },
+                   "duplicating a task")) return;
+    setDirty(true);
+    if (G.byId.has(firstId)) centreOn(G.byId.get(firstId));
+
+    if (targets.length > 1) {
+      note("Copied " + label + " into " + plural(targets.length, "group") + " — marked temporary.");
+    } else if (targets[0] !== undefined) {
+      note("Copied " + label + " into " + short(targets[0]) + " — marked temporary.");
+    } else {
+      note("Copied " + label
+           + (kids.length ? " with " + plural(kids.length, "nested task") : "")
+           + (linksAll.length ? " and " + plural(linksAll.length, "link") : "")
+           + " — marked temporary.");
+    }
+  }
+
+  /* ---------- selecting and deleting a link ---------- */
+
+  let selEdge = null;
+
+  function selectEdge(e) {
+    if (selected) deselect();
+    selEdge = { from: e.from, to: e.to, bridged: !!e.bridged };
+    $("edgeFrom").textContent = G.byId.get(e.from).description;
+    $("edgeTo").textContent = G.byId.get(e.to).description;
+
+    const kind = $("edgeKind");
+    kind.textContent = "";
+    if (e.bridged) {
+      $("delEdge").disabled = true;
+      $("edgeNote").textContent = e.calc
+        ? "Calculated — it bridges finished work rather than existing in the file. "
+          + "Show the finished work to edit the real links."
+        : "Not a real link — it stands in for tasks inside a closed box. "
+          + "Reopen the box to edit the actual links.";
+    } else {
+      $("delEdge").disabled = false;
+      $("edgeNote").textContent = "";
+      const seg = document.createElement("span");
+      seg.className = "seg";
+      [["permanent", false], ["temporary", true]].forEach(([label, isTemp]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.temp = String(isTemp);
+        b.textContent = label;
+        b.setAttribute("aria-pressed", String(!!e.temp === isTemp));
+        b.title = isTemp ? "A stand-in link, drawn dotted" : "A real prerequisite";
+        b.addEventListener("click", () => setEdgeTemp(e.from, e.to, isTemp));
+        seg.appendChild(b);
+      });
+      kind.appendChild(seg);
+    }
+    $("edgeCard").classList.add("show");
+    paint();
+  }
+
+  function setEdgeTemp(from, to, value) {
+    const e = G.allEdges.filter((x) => x.from === from && x.to === to)[0];
+    if (!e || e.temp === value) return;
+    pushHistory();
+    e.temp = value;
+    safeBuild(serialize(), { keepView: true, keepFilter: true }, "changing a link");
+    setDirty(true);
+    const again = G.edges.filter((x) => x.from === from && x.to === to)[0];
+    if (again) selectEdge(again);
+    note(value ? "Link marked temporary." : "Link marked permanent.");
+  }
+
+  function clearEdge() {
+    selEdge = null;
+    $("edgeCard").classList.remove("show");
+    if (G) paint();
+  }
+
+  function realEdge(from, to) {
+    return G.allEdges.some((e) => e.from === from && e.to === to);
+  }
+
+  function removeEdge(from, to, keepSelected) {
+    if (!realEdge(from, to)) {
+      note("That link only stands in for hidden tasks — show hidden work to edit the real ones.");
+      return;
+    }
+    const gone = short(from) + " → " + short(to);
+    pushHistory();
+    const data = JSON.parse(serialize());
+    data.edges = data.edges.filter((x) => !(x.from === from && x.to === to));
+    safeBuild(JSON.stringify(data, null, 2),
+              { keepView: true, keepFilter: true, animate: true, select: keepSelected || null },
+              "deleting a link");
+    setDirty(true);
+    note("Deleted " + gone + " — Ctrl+Z to undo.");
+  }
+
+  function deleteEdge() {
+    if (!selEdge || selEdge.bridged) return;
+    const from = selEdge.from, to = selEdge.to;
+    selEdge = null;
+    $("edgeCard").classList.remove("show");
+    removeEdge(from, to);
+  }
+
+  /* ---------- completing tasks ---------- */
+
+  function setDone(uuid, value, stay) {
+    const n = nodeOf(uuid);
+    if (!n || n.doneSelf === value) return;
+    pushHistory();
+    n.doneSelf = value;
+    n.done = value;
+    // Ticking a node on the canvas lets it go; doing it from the details box
+    // keeps the box open on that task, off-canvas or not.
+    const keep = (hideInactive && value && !stay) ? null : uuid;
+    safeBuild(serialize(),
+      { keepView: true, keepFilter: true, select: keep, animate: true },
+      value ? "completing a task" : "reopening a task");
+    setDirty(true);
+  }
+
+  function refreshFilter() {
+    const b = $("hideFilter");
+    const n = G ? G.inactiveCount : 0;
+    b.hidden = n === 0;
+    b.textContent = (hideInactive ? "Finished work hidden (" : "Finished work shown (") + n + ")";
+    b.classList.toggle("on", hideInactive);
+    b.setAttribute("aria-pressed", String(hideInactive));
+  }
+
+  function toggleFilter() {
+    hideInactive = !hideInactive;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true },
+              "filtering finished and out-of-scope tasks");
+    if (G && G.filterOverridden) {
+      note("Everything is complete or out of scope — showing all of it.");
+    }
+  }
+
+  /* ---------- adding a task ---------- */
+
+  function newUuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+    else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [].map.call(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-"
+         + h.slice(16, 20) + "-" + h.slice(20);
+  }
+
+  function centreOn(n) {
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !n) return;
+    stopViewTween();
+    if (tf.k < 0.6) tf.k = 0.75;
+    tf.x = r.width / 2 - (n.fx + n.w / 2) * tf.k;
+    tf.y = r.height / 2 - (n.fy + n.h / 2) * tf.k;
+    applyTf();
+  }
+
+  function addNode() {
+    if (linking) cancelLink();
+    pushHistory();
+    const id = newUuid();
+    const fresh = { uuid: id, description: "New task" };
+    const data = JSON.parse(serialize());
+    data.nodes.push(fresh);
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id, animate: true },
+                   "adding a task")) return;
+    setDirty(true);
+    centreOn(G.byId.get(id));
+    const box = $("insTitle");
+    box.focus();
+    box.select();
+    note("Task added — type its name, Enter to save. Use the + handles to link it.");
+  }
+
+  /* ---------- linking ---------- */
+
+  let linking = null;    // { uuid, side: "in" | "out" }
+  let linkTemp = false;  // sticky: keeps applying until switched off
+
+  // everything that depends on `uuid`, transitively — the mirror of ancestors()
+  function descendants(uuid) {
+    const seen = new Set([uuid]);
+    const stack = [uuid];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const down of G.byId.get(cur).out) {
+        if (!seen.has(down)) { seen.add(down); stack.push(down); }
+      }
+    }
+    return seen;
+  }
+
+  // Returns null when the link is allowed, or the reason it isn't.
+  function linkProblem(other) {
+    if (!linking) return "not linking";
+    const anchor = linking.uuid;
+    if (other === anchor) return "a task can't depend on itself.";
+    const from = linking.side === "in" ? other : anchor;
+    const to   = linking.side === "in" ? anchor : other;
+    if (!G.allById.has(other)) return "that task isn't here any more.";
+    const a = G.allById.get(from), z = G.allById.get(to);
+    if (a.groupSelf === to || z.groupSelf === from) {
+      return "a box and the task inside it don't need a link between them.";
+    }
+    if (G.allEdges.some((e) => e.from === from && e.to === to)) return "that link already exists.";
+    if (docChain(from, "in").has(to)) {
+      return "that would make a loop: " + short(to) + " already comes before " + short(from) + ".";
+    }
+    return null;
+  }
+
+  // The node as drawn, or — for work the filter has taken off the canvas — the
+  // one in the document. The notes panel is a way into finished tasks, so every
+  // inspector action has to reach them.
+  function nodeOf(uuid) { return G.byId.get(uuid) || G.allById.get(uuid); }
+  function onCanvas(uuid) { return G.byId.has(uuid); }
+
+  function short(uuid) {
+    const n = nodeOf(uuid);
+    const d = n ? n.description : uuid;
+    return '"' + (d.length > 34 ? d.slice(0, 33) + "…" : d) + '"';
+  }
+
+  function linkPrompt(extra) {
+    const n = G.byId.get(linking.uuid);
+    const verb = linking.side === "in"
+      ? "Pick or name the task that comes <b>before</b> "
+      : "Pick or name the task that comes <b>after</b> ";
+    $("linkMsg").innerHTML = verb + esc(n.description)
+      + (extra ? ' <span class="why">— ' + esc(extra) + "</span>" : "");
+  }
+
+  function beginLink(uuid, side) {
+    if (selected) deselect();
+    if (duping) cancelDupe();
+    linking = { uuid: uuid, side: side };
+    svg.classList.add("linking");
+    $("linkbar").classList.add("show");
+    const n = G.byId.get(uuid);
+    n.node.classList.add("armed");
+    [...n.node.querySelectorAll(".port")].forEach((p) => {
+      p.classList.toggle("armed", p.classList.contains(side));
+    });
+    linkPrompt("");
+    setFocus(null);
+    $("ghost").classList.toggle("temp", linkTemp);
+    const box = $("linkNew");
+    box.placeholder = side === "in"
+      ? "Search for the task that comes before, or name a new one"
+      : "Search for the task that comes after, or name a new one";
+    box.value = "";
+    clearNestHits();
+    box.focus();
+  }
+
+  function previewTarget(uuid) {
+    if (!linking) return;
+    G.nodes.forEach((n) => n.node.classList.remove("target", "blocked"));
+    if (!uuid || uuid === linking.uuid) { linkPrompt(""); return; }
+    const why = linkProblem(uuid);
+    const on = G.byId.get(uuid);          // a search hit may be off the canvas
+    if (on) on.node.classList.add(why ? "blocked" : "target");
+    linkPrompt(why || "");
+  }
+
+  function cancelLink() {
+    if (!linking) return;
+    const n = G.byId.get(linking.uuid);
+    linking = null;
+    svg.classList.remove("linking");
+    $("linkbar").classList.remove("show");
+    $("ghost").removeAttribute("d");
+    if (n && n.node) n.node.classList.remove("armed");
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
+    [...svg.querySelectorAll(".port.armed")].forEach((p) => p.classList.remove("armed"));
+    clearNestHits();
+  }
+
+  // Create a task from the port you are dragging out of, so a new step can be
+  // added without breaking the flow to make the node first and link it after.
+  function createLinked() {
+    if (!linking) return;
+    const text = $("linkNew").value.replace(/\s+/g, " ").trim();
+    if (!text) return;
+    const anchor = linking.uuid;
+    const side = linking.side;
+    const from = G.byId.get(anchor);
+    cancelLink();
+
+    pushHistory();
+    const id = newUuid();
+    const fresh = { uuid: id, description: text };
+    if (from.groupSelf) fresh.group = from.groupSelf;
+    if (from.tgroup) fresh.tempGroup = from.tgroup;
+    if (from.pSpec) fresh.projectSpecific = true;
+
+    const data = JSON.parse(serialize());
+    data.nodes.push(fresh);
+    const edge = side === "in" ? { from: id, to: anchor } : { from: anchor, to: id };
+    if (linkTemp) edge.temp = true;
+    data.edges.push(edge);
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id, animate: true },
+                   "creating a linked task")) return;
+    setDirty(true);
+    centreOn(G.byId.get(id));
+    note("Added " + short(id) + (side === "in" ? " before " : " after ") + short(anchor)
+         + (linkTemp ? " (temporary link)." : "."));
+  }
+
+  function completeLink(other) {
+    const why = linkProblem(other);
+    if (why) { linkPrompt(why); return; }
+    const anchor = linking.uuid;
+    const from = linking.side === "in" ? other : anchor;
+    const to   = linking.side === "in" ? anchor : other;
+    cancelLink();
+    pushHistory();
+    const data = JSON.parse(serialize());
+    const edge = { from: from, to: to };
+    if (linkTemp) edge.temp = true;
+    data.edges.push(edge);
+    build(JSON.stringify(data, null, 2), { keepView: true, keepFilter: true, select: anchor, animate: true });
+    setDirty(true);
+    note("Linked " + short(from) + " → " + short(to) + (linkTemp ? " (temporary)." : "."));
+  }
+
+  // rubber band from the port to the cursor
+  svg.addEventListener("pointermove", (e) => {
+    if (!linking) return;
+    const n = G.byId.get(linking.uuid);
+    const r = svg.getBoundingClientRect();
+    const gx = (e.clientX - r.left - tf.x) / tf.k;
+    const gy = (e.clientY - r.top - tf.y) / tf.k;
+    const ax = linking.side === "in" ? n.x : n.x + n.w;
+    const ay = n.y + n.h / 2;
+    const bend = Math.max(30, Math.abs(gx - ax) * 0.4) * (linking.side === "in" ? -1 : 1);
+    $("ghost").setAttribute("d",
+      `M ${ax} ${ay} C ${ax + bend} ${ay}, ${gx - bend} ${gy}, ${gx} ${gy}`);
+  });
+
+  /* ---------- editing ---------- */
+
+  let editing = null;      // uuid whose description is in the inspector
+  let dirty = false;
+  let fileHandle = null;
+  const CAN_SAVE_FILES = typeof window.showSaveFilePicker === "function";
+
+  function serialize() {
+    const doc = Object.assign({}, G.source);   // keep any keys we don't model
+    delete doc.outOfScope;                    // tags and scope are gone; don't carry them
+    return JSON.stringify(Object.assign(doc, {
+      nodes: G.allNodes.filter((n) => !n.synthetic).map((n) => {
+        const out = Object.assign({}, n.raw, { uuid: n.uuid, description: n.description });
+        delete out.category;
+        delete out.tags;
+        if (n.difficulty) out.difficulty = n.difficulty;
+        else delete out.difficulty;
+        if (n.doneSelf) out.done = true;
+        else delete out.done;
+        if (n.gate) { out.gate = true; delete out.difficulty; delete out.done; }
+        else delete out.gate;
+        if (n.groupSelf) out.group = n.groupSelf;
+        else delete out.group;
+        delete out.parent;              // the old spelling of the group field
+        delete out.review;             // the old spelling of a temporary group
+        if (n.tgroup) out.tempGroup = n.tgroup;
+        else delete out.tempGroup;
+        if (n.pSpec) out.projectSpecific = true;
+        else delete out.projectSpecific;
+        delete out.outOfScope;
+        if (n.notes) out.notes = n.notes;
+        else delete out.notes;
+        if (n.details) out.details = n.details;
+        else delete out.details;
+        if (n.pinned) out.pinned = true;
+        else delete out.pinned;
+        return out;
+      }),
+      edges: G.allEdges.map((e) => {
+        const out = Object.assign({}, e.raw, { from: e.from, to: e.to });
+        if (e.temp) out.temp = true;
+        else delete out.temp;
+        return out;
+      })
+    }), null, 2);
+  }
+
+  /* --- remembering the linked file across reloads --------------------- */
+
+  const DB = "flowline", STORE = "handles", KEY = "graph";
+
+  function idb() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+
+  async function remember(handle) {
+    try {
+      const db = await idb();
+      await new Promise((res, rej) => {
+        const t = db.transaction(STORE, "readwrite");
+        t.objectStore(STORE).put(handle, KEY);
+        t.oncomplete = res;
+        t.onerror = () => rej(t.error);
+      });
+    } catch (e) { /* private mode or no IndexedDB — link lasts this session only */ }
+  }
+
+  async function recall() {
+    try {
+      const db = await idb();
+      return await new Promise((res, rej) => {
+        const t = db.transaction(STORE, "readonly");
+        const q = t.objectStore(STORE).get(KEY);
+        q.onsuccess = () => res(q.result || null);
+        q.onerror = () => rej(q.error);
+      });
+    } catch (e) { return null; }
+  }
+
+  async function canWrite(handle, ask) {
+    const opts = { mode: "readwrite" };
+    try {
+      if ((await handle.queryPermission(opts)) === "granted") return true;
+      return ask && (await handle.requestPermission(opts)) === "granted";
+    } catch (e) { return false; }
+  }
+
+  /* --- save state ------------------------------------------------------ */
+
+  let saveTimer = null, saving = false, queued = false;
+
+  function setState(kind, text) {
+    const el = $("dirty");
+    el.hidden = false;
+    el.className = "badge " + kind;
+    el.textContent = text;
+  }
+
+  function showState() {
+    if (!fileHandle) {
+      if (dirty) setState("warn", "unsaved — no file linked");
+      else { $("dirty").hidden = true; }
+      return;
+    }
+    if (saving) setState("busy", "saving…");
+    else if (dirty) setState("warn", "saving…");
+    else setState("ok", "saved");
+  }
+
+  function setDirty(v) {
+    dirty = v;
+    if (v) $("json").value = serialize();
+    $("save").disabled = !(v && CAN_SAVE_FILES);
+    showState();
+    if (v && fileHandle) scheduleSave();
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(runSave, 350);
+  }
+
+  async function runSave() {
+    if (!fileHandle || !dirty) return;
+    if (saving) { queued = true; return; }
+    saving = true;
+    showState();
+    try {
+      const w = await fileHandle.createWritable();
+      await w.write(serialize());
+      await w.close();
+      dirty = false;
+      saving = false;
+      showState();
+      $("save").disabled = true;
+    } catch (err) {
+      saving = false;
+      setState("bad", "save failed");
+      note("Could not write " + fileHandle.name + ": " + err.message + " — use Save as… instead.");
+      return;
+    }
+    if (queued) { queued = false; scheduleSave(); }
+  }
+
+  function note(text) { $("msg").textContent = text; }
+
+  function sizeBox(box) {
+    box.style.height = "auto";
+    box.style.height = Math.max(28, box.scrollHeight) + "px";
+  }
+
+  function setTempGroup(uuid, name) {
+    const n = nodeOf(uuid);
+    const want = name ? String(name).replace(/\s+/g, " ").trim() : null;
+    if (!n || (n.tgroup || null) === (want || null)) return;
+    pushHistory();
+    n.tgroup = want;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
+              "changing a temporary assignment");
+    setDirty(true);
+    note(want ? short(uuid) + " is in " + want + " — what comes before it is set aside."
+              : short(uuid) + " is back in the flow, with all its links.");
+  }
+
+  // Every group the file is currently using, so you can put a task with others
+  // without retyping the name. "Review" is always offered.
+  function tempGroups() {
+    const seen = new Set(["Review"]);
+    if (G) G.allNodes.forEach((n) => { if (n.tgroup) seen.add(n.tgroup); });
+    return [...seen].sort((a, b) => (a === "Review" ? -1 : b === "Review" ? 1 : a.localeCompare(b)));
+  }
+
+  function drawTemp(n) {
+    const box = $("insTemp");
+    box.textContent = "";
+    const why = n.gate ? "gates can't be parked"
+              : (n.kids.length ? "a box that holds tasks can't be parked" : null);
+    if (why) {
+      const s2 = document.createElement("span");
+      s2.className = "hint";
+      s2.textContent = why;
+      box.appendChild(s2);
+      return;
+    }
+
+    const stack = document.createElement("div");
+    stack.className = "tempstack";
+
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.textContent = "Reset";
+    reset.disabled = !n.tgroup;
+    reset.title = n.tgroup
+      ? "Take it out of " + n.tgroup + " and put every link back"
+      : "Nothing to reset — this task isn't in a group";
+    reset.addEventListener("click", () => setTempGroup(n.uuid, null));
+    stack.appendChild(reset);
+
+    tempGroups().forEach((name) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = name;
+      b.dataset.group = name;
+      b.setAttribute("aria-pressed", String(n.tgroup === name));
+      b.title = n.tgroup === name ? "Already in " + name : "Put it in " + name;
+      b.addEventListener("click", () => setTempGroup(n.uuid, n.tgroup === name ? null : name));
+      stack.appendChild(b);
+    });
+
+    const row = document.createElement("div");
+    row.className = "tempnew";
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.placeholder = "new group…";
+    inp.spellcheck = false;
+    inp.autocomplete = "off";
+    inp.setAttribute("aria-label", "New temporary group");
+    const go = document.createElement("button");
+    go.type = "button";
+    go.textContent = "Add";
+    go.title = "Put this task in a group of that name";
+    const submit = () => {
+      const t = inp.value.replace(/\s+/g, " ").trim();
+      if (!t) { inp.focus(); return; }
+      inp.value = "";
+      setTempGroup(n.uuid, t);
+    };
+    go.addEventListener("click", submit);
+    inp.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); submit(); }
+      else if (e.key === "Escape") { inp.value = ""; inp.blur(); }
+    });
+    row.appendChild(inp);
+    row.appendChild(go);
+    stack.appendChild(row);
+    box.appendChild(stack);
+
+    const say = document.createElement("div");
+    say.className = "hint";
+    say.style.marginTop = "5px";
+    say.textContent = n.tgroup
+      ? "drawn in the " + n.tgroup + " box, with nothing shown before it — what follows still is"
+      : "collects it with the rest of that group and drops what comes before it from the drawing";
+    box.appendChild(say);
+  }
+
+  function setProjectSpecific(uuid, value) {
+    const n = nodeOf(uuid);
+    if (!n || n.pSpec === value) return;
+    pushHistory();
+    n.pSpec = value;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: false },
+              "marking a task temporary");
+    setDirty(true);
+  }
+
+  function drawProjectSpecific(n) {
+    const box = $("insPSpec");
+    box.textContent = "";
+    const lab = document.createElement("label");
+    lab.className = "pinbox";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = n.pSpec;
+    cb.addEventListener("change", () => setProjectSpecific(n.uuid, cb.checked));
+    const txt = document.createElement("span");
+    txt.textContent = "temporary";
+    lab.appendChild(cb);
+    lab.appendChild(txt);
+    box.appendChild(lab);
+
+    const say = document.createElement("div");
+    say.className = "hint";
+    say.style.marginTop = "4px";
+    say.textContent = n.pSpec
+      ? "goes when this file is copied to the next job and reset, with its links"
+      : "belongs to this job only — dropped when the file is reset for a new one";
+    box.appendChild(say);
+  }
+
+  function drawDone(n) {
+    const box = $("insDone");
+    box.textContent = "";
+    if (n.gate) {
+      const s = document.createElement("span");
+      s.className = "hint";
+      s.textContent = "a gate clears itself once nothing it waits on is outstanding";
+      box.appendChild(s);
+      return;
+    }
+
+    const seg = document.createElement("span");
+    seg.className = "seg";
+    [["open", false], ["complete", true]].forEach(([label, val]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.done = String(val);
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(n.done === val));
+      b.disabled = n.groupDone;              // nothing to toggle: the contents decide
+      b.title = n.groupDone
+        ? "Finished because everything inside this box is"
+        : (val ? (n.kids.length ? "Mark complete and close the box" : "Mark this task complete")
+               : "Reopen this task");
+      b.addEventListener("click", () => setDone(n.uuid, val, true));
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+
+    const say = (text) => {
+      const d = document.createElement("div");
+      d.className = "hint";
+      d.style.marginTop = "4px";
+      d.textContent = text;
+      box.appendChild(d);
+    };
+    if (n.groupDone) say("everything inside this box is finished — reopen one of those to reopen this");
+    else if (n.kids.length && !n.done) say("marking this complete closes the box and hides what's inside");
+  }
+
+  function drawType(n) {
+    const box = $("insType");
+    box.textContent = "";
+    const seg = document.createElement("span");
+    seg.className = "seg";
+    [["task", false], ["gate", true]].forEach(([label, isGate]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.kind = label;
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(n.gate === isGate));
+      b.title = isGate ? "A milestone — drawn as a circle, carries no effort" : "Ordinary task";
+      b.addEventListener("click", () => setGate(n.uuid, isGate));
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+  }
+
+  function setMoreMenu(open) {
+    $("moreMenu").hidden = !open;
+    $("insMore").setAttribute("aria-expanded", String(!!open));
+  }
+
+  $("insMore").addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMoreMenu($("moreMenu").hidden);
+  });
+  $("moreMenu").addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => setMoreMenu(false));
+
+  $("moreDetails").addEventListener("click", () => {
+    setMoreMenu(false);
+    const n = selected && nodeOf(selected);
+    if (!n) return;
+    drawDetails(n, true);
+    const box = $("insDetails");
+    box.focus();
+    box.scrollIntoView({ block: "nearest" });
+  });
+
+  /* ---------- nesting ---------- */
+
+  let nesting = null;    // uuid of the task waiting to be dropped into a box
+
+  // Shared by the picker (nestProblem) and the card-drag gesture below —
+  // both ask "can `kid` go inside `box`?" against the same rules.
+  function dropProblem(kid, box) {
+    if (!kid) return "not nesting";
+    if (box === kid) return "a task can't hold itself.";
+    const b = G.allById.get(box);
+    const n = G.allById.get(kid);
+    if (!b || !n) return "that task isn't here any more.";
+    if (b.gate || n.gate) return "gates can't nest.";
+    if (b.groupSelf) return short(box) + " is already inside a box, and nesting only goes one level.";
+    if (n.kids.length) return short(kid) + " holds tasks of its own, and nesting only goes one level.";
+    return null;
+  }
+
+  function nestProblem(box) { return dropProblem(nesting, box); }
+
+  function beginNest(uuid) {
+    if (linking) cancelLink();
+    if (duping) cancelDupe();
+    nesting = uuid;
+    svg.classList.add("linking");
+    $("linkbar").classList.add("show");
+    $("linkTemp").hidden = true;
+    const box = $("linkNew");
+    box.placeholder = "Search for a box, or name a new one";
+    box.value = "";
+    clearNestHits();
+    $("linkMsg").innerHTML = "Pick the task that should <b>hold</b> "
+      + esc(G.allById.get(uuid).description);
+    const n = G.byId.get(uuid);
+    if (n && n.node) n.node.classList.add("armed");
+    box.focus();
+  }
+
+  function cancelNest() {
+    if (!nesting) return;
+    nesting = null;
+    svg.classList.remove("linking");
+    $("linkbar").classList.remove("show");
+    $("linkNew").placeholder = "…or type a new task name";
+    $("linkTemp").hidden = false;
+    clearNestHits();
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
+  }
+
+  /* ---------- drag to regroup ---------- */
+
+  // A lighter-weight sibling of the nesting picker above: same drop rules
+  // (dropProblem), same target/blocked highlight classes, but driven by the
+  // pointer instead of a click-to-arm, click-to-drop sequence.
+  let cardDrag = null;   // { uuid, startX, startY, baseX, baseY, moved, overNode, overValid }
+
+  function dragEligible(n) {
+    return !!n && !n.gate && !n.synthetic && !n.kids.length;
+  }
+
+  function beginCardDrag(uuid, e) {
+    const n = G.byId.get(uuid);
+    if (!n || !n.node) return;
+    cardDrag = {
+      uuid, startX: e.clientX, startY: e.clientY, baseX: n.x, baseY: n.y,
+      moved: false, overNode: null, overValid: false
+    };
+    window.addEventListener("pointermove", onCardDragMove);
+    window.addEventListener("pointerup", onCardDragUp);
+  }
+
+  function previewCardDrop(uuid) {
+    if (!cardDrag || !cardDrag.moved) return;
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked"));
+    cardDrag.overNode = uuid || null;
+    cardDrag.overValid = false;
+    if (!uuid || uuid === cardDrag.uuid) return;
+    const why = dropProblem(cardDrag.uuid, uuid);
+    const on = G.byId.get(uuid);
+    if (on) on.node.classList.add(why ? "blocked" : "target");
+    cardDrag.overValid = !why;
+  }
+
+  function onCardDragMove(e) {
+    if (!cardDrag) return;
+    const dx = e.clientX - cardDrag.startX, dy = e.clientY - cardDrag.startY;
+    if (!cardDrag.moved) {
+      if (Math.abs(dx) + Math.abs(dy) <= 4) return;
+      cardDrag.moved = true;
+      dragged = true;
+      svg.classList.add("carddrag");
+      const n = G.byId.get(cardDrag.uuid);
+      if (n && n.node) { n.node.classList.add("carddrag"); n.node.style.pointerEvents = "none"; }
+    }
+    const n = G.byId.get(cardDrag.uuid);
+    if (n && n.node) {
+      n.node.setAttribute("transform",
+        `translate(${cardDrag.baseX + dx / tf.k},${cardDrag.baseY + dy / tf.k})`);
+    }
+  }
+
+  // Puts the dragged card back exactly where it was and drops all the
+  // drag-only state; a caller that wants to keep the new group calls
+  // setGroup itself right after, so the structural-edit glide takes over
+  // from this reset position instead of from wherever the pointer let go.
+  function endCardDrag(uuid) {
+    window.removeEventListener("pointermove", onCardDragMove);
+    window.removeEventListener("pointerup", onCardDragUp);
+    svg.classList.remove("carddrag");
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked"));
+    const n = G.byId.get(uuid);
+    if (n && n.node) {
+      n.node.classList.remove("carddrag");
+      n.node.style.pointerEvents = "";
+      n.node.setAttribute("transform", `translate(${n.x},${n.y})`);
+    }
+  }
+
+  function cancelCardDrag() {
+    if (!cardDrag) return;
+    const uuid = cardDrag.uuid;
+    cardDrag = null;
+    endCardDrag(uuid);
+  }
+
+  function onCardDragUp() {
+    if (!cardDrag) return;
+    const { uuid, moved, overNode, overValid } = cardDrag;
+    cardDrag = null;
+    endCardDrag(uuid);
+    if (!moved) return;                        // a plain click — its own handler opens the flyout
+    if (!overNode) setGroup(uuid, null);        // dropped on empty canvas
+    else if (overValid) setGroup(uuid, overNode);
+    // else: dropped on a target that wouldn't accept it — leave it as it was
+  }
+
+  /* ---------- duplicating into groups ---------- */
+
+  let duping = null;      // uuid of the task waiting to be duplicated into a box
+  let dupePicks = [];     // uuids of the boxes picked so far, in pick order
+
+  // Only an existing box can be picked — this doesn't make a new one on the
+  // fly the way Nesting does.
+  function dupeProblem(box) {
+    if (!duping) return "not duplicating";
+    if (box === duping) return "a task can't duplicate into itself.";
+    const b = G.allById.get(box);
+    if (!b) return "that task isn't here any more.";
+    if (!b.kids.length) return "only an existing group can be picked here.";
+    if (dupePicks.includes(box)) return "already picked.";
+    return null;
+  }
+
+  function beginDupe(uuid) {
+    if (linking) cancelLink();
+    if (nesting) cancelNest();
+    duping = uuid;
+    dupePicks = [];
+    svg.classList.add("linking");
+    $("linkbar").classList.add("show");
+    $("linkTemp").hidden = true;
+    $("linkCreate").hidden = true;
+    $("dupeConfirm").hidden = false;
+    const box = $("linkNew");
+    box.placeholder = "Search for a group to duplicate into";
+    box.value = "";
+    clearNestHits();
+    drawDupePicks();
+    drawDupePrompt();
+    const n = G.byId.get(uuid);
+    if (n && n.node) n.node.classList.add("armed");
+    box.focus();
+  }
+
+  function cancelDupe() {
+    if (!duping) return;
+    const n = G.byId.get(duping);
+    duping = null;
+    dupePicks = [];
+    svg.classList.remove("linking");
+    $("linkbar").classList.remove("show");
+    $("linkNew").placeholder = "…or type a new task name";
+    $("linkTemp").hidden = false;
+    $("linkCreate").hidden = false;
+    $("dupeConfirm").hidden = true;
+    clearNestHits();
+    drawDupePicks();
+    if (n && n.node) n.node.classList.remove("armed");
+    G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
+  }
+
+  function drawDupePrompt(why) {
+    const who = esc(G.allById.get(duping).description);
+    const base = dupePicks.length
+      ? "Pick another group for " + who + ", or Duplicate to finish."
+      : "Pick a group to duplicate " + who + " into, or Duplicate to copy it in place.";
+    $("linkMsg").innerHTML = base + (why ? ' <span class="why">— ' + esc(why) + "</span>" : "");
+  }
+
+  function previewDupe(uuid) {
+    if (!duping) return;
+    G.nodes.forEach((n) => n.node.classList.remove("target", "blocked"));
+    if (!uuid) { drawDupePrompt(); return; }
+    const why = dupeProblem(uuid);
+    const on = G.byId.get(uuid);          // a search hit may be off the canvas
+    if (on) on.node.classList.add(why ? "blocked" : "target");
+    drawDupePrompt(why);
+  }
+
+  function drawDupePicks() {
+    const box = $("dupePicks");
+    box.textContent = "";
+    box.hidden = !duping;
+    if (!duping) return;
+    dupePicks.forEach((uuid) => {
+      const chip = document.createElement("span");
+      chip.className = "dupepick";
+      const nm = document.createElement("span");
+      nm.textContent = short(uuid);
+      chip.appendChild(nm);
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "cut";
+      x.textContent = "×";
+      x.title = "Remove this group";
+      x.setAttribute("aria-label", "Remove " + nm.textContent + " from the pick list");
+      x.addEventListener("click", () => removeDupePick(uuid));
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+    $("dupeConfirm").textContent = dupePicks.length
+      ? "Duplicate into " + plural(dupePicks.length, "group")
+      : "Duplicate";
+  }
+
+  function chooseDupe(uuid) {
+    const why = dupeProblem(uuid);
+    if (why) { drawDupePrompt(why); return; }
+    dupePicks.push(uuid);
+    $("linkNew").value = "";
+    drawNestHits();
+    drawDupePicks();
+    previewDupe(null);
+    $("linkNew").focus();
+  }
+
+  function removeDupePick(uuid) {
+    dupePicks = dupePicks.filter((x) => x !== uuid);
+    drawDupePicks();
+    drawNestHits();
+    $("linkNew").focus();
+  }
+
+  function confirmDupe() {
+    if (!duping) return;
+    const groups = dupePicks.slice();
+    cancelDupe();
+    duplicateNode(groups);
+  }
+
+  /* --- picking a task by name instead of hunting for it on the canvas ---
+     Shared by all three pick modes: nesting looks for the box to go inside,
+     linking looks for the task at the other end, duping looks for a box to
+     copy into. Only the eligibility test differs. --- */
+
+  const NEST_HITS = 12;
+  let nestHits = [];     // uuids currently listed
+  let nestPick = -1;     // keyboard highlight, -1 = none
+
+  const picking = () => (nesting ? "nest" : (linking ? "link" : (duping ? "dupe" : null)));
+  const pickProblem = (uuid) => (nesting ? nestProblem(uuid) : (linking ? linkProblem(uuid) : dupeProblem(uuid)));
+  const pickPreview = (uuid) => (nesting ? previewNest(uuid) : (linking ? previewTarget(uuid) : previewDupe(uuid)));
+  const pickChoose = (uuid) => (nesting ? completeNest(uuid) : (linking ? completeLink(uuid) : chooseDupe(uuid)));
+
+  function clearNestHits() {
+    nestHits = [];
+    nestPick = -1;
+    const box = $("linkHits");
+    box.textContent = "";
+    box.hidden = true;
+  }
+
+  // description with the matched run marked, so it's clear why a row is here
+  function markMatch(text, q) {
+    const frag = document.createDocumentFragment();
+    const at = text.toLowerCase().indexOf(q);
+    if (at === -1 || !q) { frag.appendChild(document.createTextNode(text)); return frag; }
+    frag.appendChild(document.createTextNode(text.slice(0, at)));
+    const hit = document.createElement("b");
+    hit.textContent = text.slice(at, at + q.length);
+    frag.appendChild(hit);
+    frag.appendChild(document.createTextNode(text.slice(at + q.length)));
+    return frag;
+  }
+
+  function drawNestHits() {
+    if (!picking()) { clearNestHits(); return; }
+    const box = $("linkHits");
+    const q = $("linkNew").value.trim().toLowerCase();
+    box.textContent = "";
+    nestHits = [];
+    nestPick = -1;
+    if (!q) { box.hidden = true; return; }
+    box.hidden = false;
+
+    const anchor = nesting || duping || (linking && linking.uuid);
+    let blocked = 0, over = 0;
+    const found = [];
+    G.allNodes.forEach((n) => {
+      if ((n.description || "").toLowerCase().indexOf(q) === -1) return;
+      if (n.uuid === anchor) return;
+      if (pickProblem(n.uuid)) { blocked++; return; }
+      if (found.length < NEST_HITS) found.push(n);
+      else over++;
+    });
+
+    if (!found.length) {
+      const li = document.createElement("li");
+      li.className = "none";
+      const q0 = "“" + $("linkNew").value.trim() + "”";
+      li.textContent = duping
+        ? (blocked ? "No group matching " + q0 + " is free to duplicate into."
+                   : "No group matches " + q0 + ".")
+        : blocked
+        ? (nesting ? "No task matching " + q0 + " can hold this one."
+                   : "Nothing matching " + q0 + " can be linked here — hover one on the "
+                     + "canvas to see why.")
+        : "Nothing matches " + q0 + " — Create makes a new "
+          + (nesting ? "box." : "task.");
+      box.appendChild(li);
+      return;
+    }
+
+    found.forEach((n) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.appendChild(markMatch(n.description || n.uuid, q));
+      li.appendChild(nm);
+
+      const marks = [];
+      if ((nesting || duping) && n.kids.length) marks.push("holds " + n.kids.length);
+      if (linking && n.gate) marks.push("gate");
+      if (n.done) marks.push("done");
+      if (!onCanvas(n.uuid)) marks.push("hidden");
+      if (marks.length) {
+        const m = document.createElement("span");
+        m.className = "meta";
+        m.textContent = marks.join(" · ");
+        li.appendChild(m);
+      }
+
+      li.addEventListener("mousedown", (ev) => ev.preventDefault());   // keep focus in the field
+      li.addEventListener("click", () => pickChoose(n.uuid));
+      li.addEventListener("mouseenter", () => pickPreview(n.uuid));
+      box.appendChild(li);
+      nestHits.push(n.uuid);
+    });
+
+    if (over) {
+      const li = document.createElement("li");
+      li.className = "none";
+      li.textContent = over + " more match — keep typing to narrow it down.";
+      box.appendChild(li);
+    }
+  }
+
+  function moveNestPick(step) {
+    if (!nestHits.length) return;
+    nestPick = nestPick < 0
+      ? (step > 0 ? 0 : nestHits.length - 1)
+      : (nestPick + step + nestHits.length) % nestHits.length;
+    const rows = [...$("linkHits").querySelectorAll('li[role="option"]')];
+    rows.forEach((li, i) => li.setAttribute("aria-selected", String(i === nestPick)));
+    if (rows[nestPick]) rows[nestPick].scrollIntoView({ block: "nearest" });
+    pickPreview(nestHits[nestPick]);
+  }
+
+  function previewNest(uuid) {
+    if (!nesting) return;
+    G.nodes.forEach((n) => n.node.classList.remove("target", "blocked"));
+    const who = esc(G.allById.get(nesting).description);
+    if (!uuid || uuid === nesting) {
+      $("linkMsg").innerHTML = "Pick the task that should <b>hold</b> " + who;
+      return;
+    }
+    const why = nestProblem(uuid);
+    const on = G.byId.get(uuid);          // a search hit may be off the canvas
+    if (on) on.node.classList.add(why ? "blocked" : "target");
+    $("linkMsg").innerHTML = "Pick the task that should <b>hold</b> " + who
+      + (why ? ' <span class="why">— ' + esc(why) + "</span>" : "");
+  }
+
+  // Naming a task while picking a box makes the box: the commonest reason to
+  // want one is that it doesn't exist yet.
+  function createBoxFor() {
+    const text = $("linkNew").value.replace(/\s+/g, " ").trim();
+    if (!text) { $("linkNew").focus(); return; }
+    const kid = nesting;
+    const n = G.allById.get(kid);
+    if (!n) { cancelNest(); return; }
+    if (n.kids.length) {
+      $("linkMsg").innerHTML = '<span class="why">'
+        + esc(short(kid) + " holds tasks of its own, and nesting only goes one level.")
+        + "</span>";
+      return;
+    }
+    cancelNest();
+    pushHistory();
+    const id = newUuid();
+    const fresh = { uuid: id, description: text };
+
+    const data = JSON.parse(serialize());
+    data.nodes.push(fresh);
+    const moved = data.nodes.find((x) => x.uuid === kid);
+    if (moved) moved.group = id;
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id, animate: true },
+                   "making a box")) return;
+    setDirty(true);
+    if (G.byId.has(id)) centreOn(G.byId.get(id));
+    note("Made " + short(id) + " and put " + short(kid) + " inside it.");
+  }
+
+  // The link bar serves all three pick modes; the name field means whichever
+  // is live. Duplicating into groups only offers existing boxes, so there is
+  // nothing to name.
+  function createNamed() {
+    if (duping) return;
+    if (nesting) { createBoxFor(); return; }
+    createLinked();
+  }
+
+  function completeNest(box) {
+    const why = nestProblem(box);
+    if (why) { $("linkMsg").innerHTML = '<span class="why">' + esc(why) + "</span>"; return; }
+    const kid = nesting;
+    cancelNest();
+    setGroup(kid, box);
+  }
+
+  function setGroup(uuid, group) {
+    const n = G.allById.get(uuid);
+    if (!n || n.groupSelf === group) return;
+    pushHistory();
+    n.groupSelf = group;
+    if (!safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
+                   group ? "nesting a task" : "moving a task out")) return;
+    setDirty(true);
+    note(group ? "Put " + short(uuid) + " inside " + short(group) + "."
+                : "Moved " + short(uuid) + " out of its box.");
+  }
+
+  // Make a task straight into a box, the way a port makes one on a link.
+  function addNested(box) {
+    const text = ($("nestNew").value || "").replace(/\s+/g, " ").trim();
+    if (!text) { $("nestNew").focus(); return; }
+    const b = G.allById.get(box);
+    if (!b) return;
+    pushHistory();
+    const id = newUuid();
+    const fresh = { uuid: id, description: text, group: box };
+    const data = JSON.parse(serialize());
+    data.nodes.push(fresh);
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id, animate: true },
+                   "adding a nested task")) return;
+    setDirty(true);
+    note("Added " + short(id) + " inside " + short(box) + ".");
+  }
+
+  function drawNest(n) {
+    const box = $("insNest");
+    box.textContent = "";
+    if (n.gate) {
+      const s = document.createElement("span");
+      s.className = "hint";
+      s.textContent = "gates don't nest";
+      box.appendChild(s);
+      return;
+    }
+
+    const row = document.createElement("div");
+    row.className = "row wrap";
+    const btn = (label, title, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.title = title;
+      b.addEventListener("click", fn);
+      row.appendChild(b);
+      return b;
+    };
+
+    if (n.groupSelf) {
+      const groupName = (G.allById.get(n.groupSelf) || {}).description;
+      const who = document.createElement("div");
+      who.className = "hint";
+      who.style.marginBottom = "5px";
+      who.appendChild(document.createTextNode("inside " + groupName));
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "cut";
+      rm.textContent = "×";
+      rm.title = "Take this task out of the box holding it";
+      rm.setAttribute("aria-label", "Remove from " + groupName);
+      rm.addEventListener("click", () => setGroup(n.uuid, null));
+      who.appendChild(rm);
+      if (n.tgroup) who.appendChild(document.createTextNode(" — drawn under " + n.tgroup + " for now"));
+      box.appendChild(who);
+      btn("Reassign…", "Put this task inside a different box — click, then pick the box",
+          () => beginNest(n.uuid));
+    } else if (n.kids.length) {
+      const who = document.createElement("div");
+      who.className = "hint";
+      who.style.marginBottom = "5px";
+      who.textContent = "holds " + plural(n.kids.length, "task")
+        + (n.collapsed ? " — closed" : "");
+      box.appendChild(who);
+    } else {
+      btn("Nest inside…", "Put this task inside another one — click, then pick the box",
+          () => beginNest(n.uuid));
+    }
+
+    if (!n.group) {
+      const add = document.createElement("span");
+      add.className = "nestadd";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.id = "nestNew";
+      inp.placeholder = "name a task to put inside";
+      inp.spellcheck = false;
+      inp.autocomplete = "off";
+      inp.addEventListener("keydown", (ev) => {
+        ev.stopPropagation();
+        if (ev.key === "Enter") { ev.preventDefault(); addNested(n.uuid); }
+      });
+      add.appendChild(inp);
+      const go = document.createElement("button");
+      go.type = "button";
+      go.textContent = "Add";
+      go.title = "Create this task inside the box";
+      go.addEventListener("click", () => addNested(n.uuid));
+      add.appendChild(go);
+      row.appendChild(add);
+    }
+    box.appendChild(row);
+  }
+
+  function setGate(uuid, value) {
+    const n = nodeOf(uuid);
+    if (!n || n.gate === value) return;
+    pushHistory();
+    n.gate = value;
+    if (value) { n.difficulty = null; n.done = n.doneSelf = false; }   // gates carry neither
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
+              "changing task type");
+    setDirty(true);
+  }
+
+  function drawDifficulty(n) {
+    const box = $("insDiff");
+    box.textContent = "";
+    if (n.gate) {
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      hint.textContent = "not used for gates";
+      box.appendChild(hint);
+      return;
+    }
+    const seg = document.createElement("span");
+    seg.className = "seg";
+    LEVELS.forEach((level) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.level = level;
+      b.textContent = level;
+      const on = n.difficulty === level;
+      b.setAttribute("aria-pressed", String(on));
+      b.title = on ? "click again to clear" : "set to " + level;
+      b.addEventListener("click", () => setDifficulty(n.uuid, on ? null : level));
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+  }
+
+  function setDifficulty(uuid, level) {
+    const n = nodeOf(uuid);
+    if (!n || n.difficulty === level) return;
+    if (level !== null && LEVELS.indexOf(level) === -1) return;
+    pushHistory();
+    n.difficulty = level;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid }, "setting difficulty");
+    setDirty(true);
+  }
+
+  let notesFor = null;    // uuid whose notes are in the box
+
+  function drawNotes(n) {
+    notesFor = n.uuid;
+    const box = $("insNotes");
+    box.value = n.notes || "";
+    sizeNotes();
+    $("notesHint").textContent = "";
+    const pin = $("insPin");
+    pin.checked = !!n.pinned;
+    pin.disabled = !n.notes;                 // nothing to list yet
+    pin.title = n.notes ? "" : "Write a note first";
+  }
+
+  function setPinned(uuid, value) {
+    const n = G.allById.get(uuid);
+    if (!n || n.pinned === value) return;
+    pushHistory();
+    n.pinned = value;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid }, "listing a note");
+    setDirty(true);
+  }
+
+  function buildNotesList() {
+    const list = $("notesList");
+    const empty = $("notesEmpty");
+    list.textContent = "";
+    const rows = G.allNodes.filter((n) => n.pinned && n.notes);
+    $("notesCount").textContent = rows.length ? rows.length : "";
+    $("notesToggle").hidden = rows.length === 0 && !$("notesPanel").classList.contains("open");
+    $("notesToggle").firstChild.textContent = "Notes";
+
+    empty.hidden = rows.length > 0;
+    if (!rows.length) {
+      empty.textContent = "Nothing listed yet. Tick “list in notes panel” under a task's notes "
+        + "to collect it here.";
+      return;
+    }
+    rows.forEach((n) => {
+      const li = document.createElement("li");
+      const who = document.createElement("div");
+      who.className = "who";
+      who.textContent = n.description || n.uuid;
+      const body = document.createElement("div");
+      body.className = "body";
+      body.textContent = n.notes;
+      li.appendChild(who);
+      li.appendChild(body);
+
+      // Collecting notes from finished work is the point of this list, so being
+      // off the canvas isn't worth saying when we've already said why.
+      const marks = [];
+      if (n.done) marks.push("complete");
+      if (!marks.length && !G.byId.has(n.uuid)) marks.push("hidden from view");
+      if (marks.length) {
+        const f = document.createElement("div");
+        f.className = "flags";
+        f.textContent = marks.join(" · ");
+        li.appendChild(f);
+      }
+
+      li.addEventListener("click", () => {
+        openDetails(n.uuid);
+        if (G.byId.has(n.uuid)) centreOn(G.byId.get(n.uuid));
+      });
+      list.appendChild(li);
+    });
+  }
+
+  function openDetailsAndCentre(uuid) {
+    openDetails(uuid);
+    if (G.byId.has(uuid)) centreOn(G.byId.get(uuid));
+  }
+
+  function nowTaskRow(n) {
+    const li = document.createElement("li");
+    li.className = "nowTask" + (n.done ? " done" : "");
+    const row = document.createElement("span");
+    row.className = "nowRow";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !!n.done;
+    box.title = n.done ? "Completed — click to reopen" : "Mark complete";
+    box.addEventListener("click", (ev) => ev.stopPropagation());
+    box.addEventListener("change", () => setDone(n.uuid, box.checked));
+    const desc = document.createElement("span");
+    desc.className = "nowDesc";
+    desc.textContent = n.description || n.uuid;
+    desc.addEventListener("click", () => openDetailsAndCentre(n.uuid));
+    row.appendChild(box);
+    row.appendChild(desc);
+    li.appendChild(row);
+    return li;
+  }
+
+  // Up Next Summary lists the Next Up Band: the left-most column holding an
+  // incomplete task. A box never lands there itself (it isn't laid out, its
+  // members are), so it's picked out by looking for its members instead —
+  // one every visible task with a group already points at.
+  function buildNowColumn() {
+    const list = $("nowList");
+    const empty = $("nowEmpty");
+    list.textContent = "";
+
+    const leaves = G.nodes.filter((n) => !n.gate && !(n.openKids && n.openKids.length));
+    const incomplete = leaves.filter((n) => !n.done);
+    const first = incomplete.length ? Math.min(...incomplete.map((n) => n.layer)) : -1;
+    const tasks = leaves.filter((n) => n.layer === first);
+
+    const groups = new Map();     // box uuid -> { box, kids: [tasks] }
+    const standalone = [];
+    tasks.forEach((n) => {
+      const box = n.group ? G.byId.get(n.group) : null;
+      if (!box) { standalone.push(n); return; }
+      if (!groups.has(box.uuid)) groups.set(box.uuid, { box: box, kids: [] });
+      groups.get(box.uuid).kids.push(n);
+    });
+
+    const label = (n) => n.description || n.uuid;
+    const top = standalone.map((n) => ({ task: n, key: label(n) }))
+      .concat([...groups.values()].map((g2) => ({ group: g2, key: label(g2.box) })));
+    top.sort((a, b) => a.key.localeCompare(b.key));
+
+    empty.hidden = top.length > 0;
+    if (!top.length) {
+      empty.textContent = "Nothing to start — everything is either underway or waiting on "
+        + "something else.";
+      return;
+    }
+
+    top.forEach((entry) => {
+      if (entry.task) { list.appendChild(nowTaskRow(entry.task)); return; }
+      const box = entry.group.box;
+      const li = document.createElement("li");
+      li.className = "nowGroup";
+      const head = document.createElement("div");
+      head.className = "nowGroupHead";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = !!box.done;
+      chk.disabled = true;
+      chk.title = "Everything inside this box is finished";
+      const desc = document.createElement("span");
+      desc.className = "nowDesc";
+      desc.textContent = label(box);
+      desc.addEventListener("click", () => openDetailsAndCentre(box.uuid));
+      head.appendChild(chk);
+      head.appendChild(desc);
+      li.appendChild(head);
+      const sub = document.createElement("ul");
+      sub.className = "nowSubList";
+      entry.group.kids.sort((a, b) => a.y - b.y).forEach((n) => sub.appendChild(nowTaskRow(n)));
+      li.appendChild(sub);
+      list.appendChild(li);
+    });
+  }
+
+  // Details are what the task is, kept from one job to the next; notes are what
+  // happened on this one and get cleared by Reset. Same box, different lifetime.
+  let detailsFor = null;
+
+  // The box stays out of the way until the task actually has a permanent note,
+  // or you ask for one from the menu.
+  function drawDetails(n, reveal) {
+    detailsFor = n.uuid;
+    const box = $("insDetails");
+    box.value = n.details || "";
+    const show = reveal || !!n.details;
+    $("detailsWrap").hidden = !show;
+    $("moreDetails").textContent = n.details ? "Edit permanent note" : "Add permanent note";
+    if (show) sizeDetails();
+    $("detailsHint").textContent = "";
+  }
+
+  function sizeDetails() {
+    const box = $("insDetails");
+    box.style.height = "auto";
+    box.style.height = Math.min(220, Math.max(52, box.scrollHeight + 2)) + "px";
+  }
+
+  function commitDetails() {
+    if (!detailsFor || !nodeOf(detailsFor)) return;
+    const n = nodeOf(detailsFor);
+    const next = $("insDetails").value.replace(/\s+$/, "");
+    if (next === n.details) return;
+    pushHistory();
+    n.details = next;
+    const keep = detailsFor;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep }, "saving details");
+    setDirty(true);
+    $("detailsHint").textContent = next ? "saved" : "details cleared";
+  }
+
+  function sizeNotes() {
+    const box = $("insNotes");
+    box.style.height = "auto";
+    box.style.height = Math.min(220, Math.max(52, box.scrollHeight + 2)) + "px";
+  }
+
+  function commitNotes() {
+    if (!notesFor || !nodeOf(notesFor)) return;
+    const n = nodeOf(notesFor);
+    const next = $("insNotes").value.replace(/\s+$/, "");   // trailing blank lines add nothing
+    if (next === n.notes) return;
+    pushHistory();
+    n.notes = next;
+    if (!next) n.pinned = false;      // nothing left to list
+    const keep = notesFor;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep }, "saving notes");
+    setDirty(true);
+    $("notesHint").textContent = next ? "saved" : "notes cleared";
+  }
+
+  function commitEdit() {
+    if (!editing || !nodeOf(editing)) return;
+    const box = $("insTitle");
+    const next = box.value.replace(/\s+/g, " ").trim();
+    const n = nodeOf(editing);
+    if (!next) { box.value = n.description; sizeBox(box); return; }
+    if (next === n.description) return;
+    pushHistory();
+    n.description = next;
+    if (n.raw) n.raw.description = next;
+    const keep = editing;
+    setDirty(true);
+    build(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true });
+    $("insHint").textContent = fileHandle ? "" : "edited — link a file to save";
+  }
+
+  /* --- linking a file -------------------------------------------------- */
+
+  function linkedTo(handle) {
+    fileHandle = handle;
+    $("openFile").textContent = "Change file…";
+    $("relink").hidden = true;
+    showFileName("Auto-saving to " + handle.name);
+    setFileTag(handle.name);
+    showState();
+  }
+
+  async function adopt(handle, load) {
+    if (load) {
+      const text = await (await handle.getFile()).text();
+      if (!safeBuild(text, null, "reading " + handle.name)) return;
+      dirty = false;
+    }
+    linkedTo(handle);
+    remember(handle);
+    if (dirty) scheduleSave();
+  }
+
+  async function openFile() {
+    try {
+      const [h] = await window.showOpenFilePicker({
+        types: [{ description: "Graph JSON", accept: { "application/json": [".json"] } }]
+      });
+      if (!(await canWrite(h, true))) {
+        note("Write access denied — edits can't be saved to that file.");
+        return;
+      }
+      await adopt(h, true);
+      note("Linked. Edits now save automatically.");
+    } catch (err) {
+      if (err && err.name !== "AbortError") note(err.message);
+    }
+  }
+
+  async function saveAs() {
+    if (!CAN_SAVE_FILES) return downloadJson();
+    try {
+      const h = await window.showSaveFilePicker({
+        suggestedName: fileHandle ? fileHandle.name : "bid_checklist_graph.json",
+        types: [{ description: "Graph JSON", accept: { "application/json": [".json"] } }]
+      });
+      await adopt(h, false);
+      dirty = true;
+      await runSave();
+    } catch (err) {
+      if (err && err.name !== "AbortError") note(err.message);
+    }
+  }
+
+  function downloadJson() {
+    const url = URL.createObjectURL(new Blob([serialize()], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "bid_checklist_graph.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    setDirty(false);
+    note("Downloaded — overwrite your file with it.");
+  }
+
+  // On load: if a file was linked before, reconnect silently when the browser
+  // still holds the permission, otherwise offer a one-click relink (granting
+  // write access always needs a gesture).
+  async function restoreLink() {
+    if (!CAN_SAVE_FILES) return;
+    const h = await recall();
+    if (!h) return;
+    if (await canWrite(h, false)) {
+      try { await adopt(h, true); note("Reconnected to " + h.name + "."); } catch (e) { /* file moved */ }
+      return;
+    }
+    const btn = $("relink");
+    btn.hidden = false;
+    btn.textContent = "Relink " + h.name;
+    setFileTag(h.name);                 // name it, but keep it marked as not linked yet
+    $("fileTag").classList.add("nofile");
+    $("fileTag").title = "Not linked yet — open Data and click Relink " + h.name;
+    btn.onclick = async () => {
+      if (await canWrite(h, true)) {
+        try {
+          await adopt(h, true);
+          note("Reconnected to " + h.name + ".");
+        } catch (e) { note("Could not reopen " + h.name + " — it may have moved."); }
+      } else {
+        note("Write access denied.");
+      }
+    };
+  }
+
+  // Everything up or downstream of a task in the whole document, not just the
+  // part currently drawn — the only honest answer for a task that's off-canvas.
+  let chainCache = null;      // document adjacency, rebuilt with the graph
+
+  function chainStep(dir) {
+    if (!chainCache) chainCache = {};
+    if (!chainCache[dir]) {
+      const m = new Map();
+      G.allEdges.forEach((e) => {
+        const k = dir === "in" ? e.to : e.from, v = dir === "in" ? e.from : e.to;
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(v);
+      });
+      chainCache[dir] = m;
+    }
+    return chainCache[dir];
+  }
+
+  function docChain(uuid, dir) {
+    const step = chainStep(dir);
+    const seen = new Set([uuid]);
+    const stack = [uuid];
+    while (stack.length) {
+      (step.get(stack.pop()) || []).forEach((x) => {
+        if (!seen.has(x)) { seen.add(x); stack.push(x); }
+      });
+    }
+    return seen;
+  }
+
+  function select(uuid) {
+    if (selected === uuid) { deselect(); return; }
+    openDetails(uuid);
+  }
+
+  // Show a task's details. Works for tasks the filter has taken off the canvas,
+  // so the notes panel can lead to finished work without disturbing the view.
+  function openDetails(uuid) {
+    const n = nodeOf(uuid);
+    if (!n) return;
+    if (duping) cancelDupe();
+    if (selEdge) clearEdge();
+    setPanel(false);           // shares the right edge with node details
+    // Show it first: a hidden textarea reports a scrollHeight of 0, so sizing
+    // the description or the notes to their content has to happen on screen or
+    // they collapse to a single line.
+    $("inspector").classList.add("show");
+    const here = onCanvas(uuid);
+    selected = uuid;
+    setFocus(here ? uuid : null);
+    G.nodes.forEach((x) => {
+      x.node.classList.toggle("sel", x.uuid === uuid);
+      if (x.hdrNode) x.hdrNode.classList.toggle("sel", x.uuid === uuid);
+    });
+
+    const kind = here
+      ? (n.in.length === 0 ? "Source node" : (n.out.length === 0 ? "Sink node" : "Node"))
+      : "Node · off canvas";
+    $("insKind").textContent = kind;
+    editing = uuid;
+    const box = $("insTitle");
+    box.value = n.description;
+    sizeBox(box);
+    $("insHint").textContent = "";
+    $("insUuid").textContent = n.uuid;
+    drawDone(n);
+    drawTemp(n);
+    drawProjectSpecific(n);
+    drawType(n);
+    drawNest(n);
+    setMoreMenu(false);
+    drawDetails(n);
+    drawNotes(n);
+    drawDifficulty(n);
+    resetDeleteButton(n);
+    drawWhereabouts(uuid, here);
+
+    neighbours($("insIn"), "in", uuid);
+    neighbours($("insOut"), "out", uuid);
+  }
+
+  // Say when a task isn't drawn, and offer the one click that puts it back.
+  function drawWhereabouts(uuid, here) {
+    const box = $("insWhere");
+    box.textContent = "";
+    box.hidden = here;
+    if (here) return;
+    const say = document.createElement("span");
+    say.textContent = "Not on the canvas — finished work is hidden.";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Show it";
+    btn.title = "Show finished work and jump to this task";
+    btn.addEventListener("click", () => {
+      toggleFilter();
+      if (onCanvas(uuid)) { openDetails(uuid); centreOn(G.byId.get(uuid)); }
+    });
+    box.appendChild(say);
+    box.appendChild(btn);
+  }
+
+
+  // Lists the links that actually exist in the document — including links to
+  // tasks currently hidden — and never the bridges drawn across hidden work.
+  function neighbours(box, dir, uuid) {
+    box.textContent = "";
+    const rows = G.allEdges
+      .filter((e) => (dir === "in" ? e.to === uuid : e.from === uuid))
+      .map((e) => ({ other: dir === "in" ? e.from : e.to, temp: e.temp, edge: e }));
+    if (!rows.length) { box.textContent = "—"; return; }
+
+    const ul = document.createElement("ul");
+    rows.forEach((r) => {
+      const node = G.allById.get(r.other);
+      const from = dir === "in" ? r.other : uuid;
+      const to = dir === "in" ? uuid : r.other;
+      const li = document.createElement("li");
+      li.className = "edgerow";
+      const nm = document.createElement("span");
+      nm.textContent = (node && node.description) || r.other;
+      if (!G.byId.has(r.other)) {          // linked task is filtered out of view
+        li.classList.add("offscreen");
+        nm.title = "currently hidden";
+      }
+      if (r.temp) {
+        li.classList.add("temprow");
+        nm.title = (nm.title ? nm.title + " · " : "") + "temporary link";
+      }
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "cut";
+      x.textContent = "×";
+      x.title = "Delete this link";
+      x.setAttribute("aria-label", "Delete link to " + nm.textContent);
+      x.addEventListener("click", () => removeEdge(from, to, uuid));
+      li.appendChild(nm);
+      li.appendChild(x);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+
+  function deselect() {
+    if (duping) cancelDupe();
+    selected = null;
+    editing = null;
+    setFocus(null);
+    G.nodes.forEach((n) => {
+      n.node.classList.remove("sel");
+      if (n.hdrNode) n.hdrNode.classList.remove("sel");
+    });
+    $("inspector").classList.remove("show");
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+
+  /* ---------- pan + zoom ---------- */
+
+  // A group's own label holds its on-screen size as the board zooms out —
+  // rather than shrinking away with everything else — with nothing capping
+  // how far it grows. The box it sits in never resizes for this: the label
+  // simply spills past the box's edges once it needs more room than the box
+  // has. A multi-line label gets its own line spacing scaled up to match, so
+  // its lines don't run into each other. Zooming in past 100% is left alone;
+  // the label just scales with the board.
+  function updateGroupLabelFonts() {
+    if (tf.k === labelZoomK) return;
+    labelZoomK = tf.k;
+    const k = tf.k;
+    const size = k >= 1 ? LABEL_BASE : LABEL_BASE / k;
+    const curLineH = LINE_H * (size / LABEL_BASE);
+    groupLabelEls.forEach((label) => {
+      label.style.fontSize = size.toFixed(2) + "px";
+      [...label.children].forEach((ts, i) => { if (i) ts.setAttribute("dy", curLineH); });
+    });
+  }
+
+  function applyTf() {
+    view.setAttribute("transform", `translate(${tf.x},${tf.y}) scale(${tf.k})`);
+    updateGroupLabelFonts();
+  }
+
+  function frame(list) {
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !list.length) return;
+    stopViewTween();
+    const pad = 48;
+    const x0 = Math.min(...list.map((n) => n.x));
+    const x1 = Math.max(...list.map((n) => n.x + n.w));
+    const y0 = Math.min(...list.map((n) => n.y)) - 10;
+    const y1 = Math.max(...list.map((n) => n.y + n.h));
+    const k = Math.min((r.width - pad * 2) / (x1 - x0), (r.height - pad * 2) / (y1 - y0), 1.35);
+    tf.k = Math.max(0.1, k);
+    tf.x = (r.width - (x1 - x0) * tf.k) / 2 - x0 * tf.k;
+    tf.y = (r.height - (y1 - y0) * tf.k) / 2 - y0 * tf.k;
+    applyTf();
+  }
+
+  function fit() {
+    if (!G) return;
+    frame(G.nodes);
+  }
+
+  function fitNextUp() {
+    if (!G || !G.band) return;
+    frame([{ x: G.band.x, y: G.band.top, w: G.band.w, h: G.band.h }]);
+  }
+
+  function updateFitNextUp() {
+    const off = !G || !G.band;
+    const title = off ? "Nothing is outstanding — no Next Up Band to fit to"
+                       : "Fit the Next Up Band to view";
+    [$("fitNextUp"), $("nowFit")].forEach((b) => { b.disabled = off; b.title = title; });
+  }
+
+  // a whole-graph fit can be too small to read; open near the sources instead
+  function openingView() {
+    const r = svg.getBoundingClientRect();
+    if (!G || !r.width) return;
+    fit();
+    if (tf.k >= 0.5) return;
+    tf.k = 0.8;
+    tf.x = 48;
+    const roots = G.nodes.filter((n) => n.in.length === 0);
+    const cy = roots.length
+      ? roots.reduce((a, n) => a + n.y + n.h / 2, 0) / roots.length
+      : G.height / 2;
+    tf.y = r.height / 2 - cy * tf.k;
+    applyTf();
+  }
+
+  function zoomAt(cx, cy, factor) {
+    stopViewTween();
+    const k = Math.min(3, Math.max(0.12, tf.k * factor));
+    const s = k / tf.k;
+    tf.x = cx - (cx - tf.x) * s;
+    tf.y = cy - (cy - tf.y) * s;
+    tf.k = k;
+    applyTf();
+  }
+
+  let drag = null;
+  let dragged = false;
+
+  function onMove(e) {
+    if (!drag) return;
+    stopViewTween();
+    tf.x = drag.ox + (e.clientX - drag.x);
+    tf.y = drag.oy + (e.clientY - drag.y);
+    if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) dragged = true;
+    applyTf();
+  }
+
+  function onUp() {
+    drag = null;
+    svg.classList.remove("dragging");
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+  }
+
+  // Edges, ports and tickboxes stop the press reaching the card-drag handler
+  // above, so the "was that a drag?" flag has to be cleared where nothing can
+  // stop it: otherwise one drag left it stuck on and every later edge or node
+  // click was ignored.
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.button === 0) dragged = false;
+  }, true);
+
+  function startPan(e) {
+    drag = { x: e.clientX, y: e.clientY, ox: tf.x, oy: tf.y };
+    svg.classList.add("dragging");
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  // The left button pans too, but only when the press starts on empty
+  // canvas — e.target is the svg element itself there, never a card, gate,
+  // group box, port, edge or tickbox, each of which swallows the press for
+  // its own gesture first (section 6, "Drag to regroup").
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target !== svg) return;
+    startPan(e);
+  });
+
+  // The middle button pans from anywhere — over a task, an edge, a port, the
+  // lot. It has to run in the capture phase because all of those swallow the
+  // press on the way up, and the browser's own middle-click behaviour (the
+  // autoscroll cursor, or a paste on Linux) has to be called off in the same
+  // breath: preventing pointerdown doesn't stop the mousedown that follows it.
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    startPan(e);
+  }, true);
+  svg.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }, true);
+  svg.addEventListener("auxclick", (e) => { if (e.button === 1) e.preventDefault(); }, true);
+
+  $("linkbar").addEventListener("pointerdown", (e) => e.stopPropagation());
+  svg.addEventListener("click", (e) => {
+    if (e.target !== svg || dragged) return;
+    if (linking) cancelLink();
+    else if (selEdge) clearEdge();
+    else deselect();
+  });
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
+  }, { passive: false });
+
+  const searchBox = $("search");
+  searchBox.addEventListener("input", () => runSearch(searchBox.value));
+  $("clearSearch").addEventListener("click", () => {
+    searchBox.value = "";
+    runSearch("");
+    searchBox.focus();
+  });
+  searchBox.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); stepSearch(e.shiftKey ? -1 : 1); }
+    else if (e.key === "Escape") { e.stopPropagation(); searchBox.value = ""; runSearch(""); searchBox.blur(); }
+  });
+
+  // "/" jumps to the search box, as it does in most tools
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
+    if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      searchBox.focus();
+      searchBox.select();
+    }
+  });
+
+  $("hideFilter").addEventListener("click", toggleFilter);
+  $("linkCreate").addEventListener("click", createNamed);
+  $("linkTemp").addEventListener("click", () => {
+    linkTemp = !linkTemp;
+    $("linkTemp").setAttribute("aria-pressed", String(linkTemp));
+    $("ghost").classList.toggle("temp", linkTemp);
+    $("linkNew").focus();
+  });
+  $("linkNew").addEventListener("input", () => { if (picking()) drawNestHits(); });
+  $("linkNew").addEventListener("keydown", (e) => {
+    if (picking() && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      moveNestPick(e.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      // a row picked with the arrow keys wins; otherwise the text names a new box
+      if (picking() && nestPick >= 0) pickChoose(nestHits[nestPick]);
+      else createNamed();
+      return;
+    }
+    if (e.key === "Escape") { e.stopPropagation(); cancelLink(); cancelNest(); cancelDupe(); }
+  });
+  $("dupeConfirm").addEventListener("click", confirmDupe);
+  $("addNode").addEventListener("click", addNode);
+  $("fit").addEventListener("click", fit);
+  $("fitNextUp").addEventListener("click", fitNextUp);
+  $("nowFit").addEventListener("click", fitNextUp);
+  $("zin").addEventListener("click", () => {
+    const r = svg.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, 1.2);
+  });
+  $("zout").addEventListener("click", () => {
+    const r = svg.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, 1 / 1.2);
+  });
+
+  // Highlighting is no help if the ring is off screen, so a click goes to it.
+  $("warn").addEventListener("click", () => {
+    if (!G) return;
+    const on = G.nodes.filter((n) => n.loop);
+    if (!on.length) return;
+    showLoop(true);
+    frame(on);
+  });
+  $("warn").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("warn").click(); }
+  });
+
+  $("calcEdges").addEventListener("change", () => {
+    showCalc = $("calcEdges").checked;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true },
+              "showing calculated links");
+    note(showCalc
+      ? "Calculated links shown — dashed arrows stand in for finished work, and can't be edited."
+      : "Calculated links hidden.");
+  });
+
+  $("warn").addEventListener("mouseenter", () => showLoop(true));
+  $("warn").addEventListener("mouseleave", () => showLoop(false));
+  $("warn").addEventListener("focus", () => showLoop(true));
+  $("warn").addEventListener("blur", () => showLoop(false));
+
+  $("closeInspector").addEventListener("click", deselect);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (document.activeElement === $("insTitle")) return;
+    if (document.activeElement === $("insNotes")) return;
+    if (document.activeElement === $("insDetails")) return;
+    if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
+    if (cardDrag) { cancelCardDrag(); return; }
+    if (linking) { cancelLink(); return; }
+    if (nesting) { cancelNest(); return; }
+    if (duping) { cancelDupe(); return; }
+    if (selEdge) { clearEdge(); return; }
+    if (selected) { deselect(); return; }
+    if (query) { $("search").value = ""; runSearch(""); return; }
+  });
+  window.addEventListener("resize", () => fit());
+
+  /* ---------- data panel ---------- */
+
+  const panel = $("data");
+  function setPanel(open) {
+    if (open) deselect();     // shares the right edge with node details
+    if (!open) resetBulk();   // don't leave a button armed behind a closed panel
+    panel.classList.toggle("open", open);
+    $("toggleData").classList.toggle("on", open);
+    $("toggleData").setAttribute("aria-expanded", String(open));
+  }
+  $("toggleData").addEventListener("click", () => setPanel(!panel.classList.contains("open")));
+  $("closeData").addEventListener("click", () => setPanel(false));
+
+  $("load").addEventListener("click", () => {
+    try {
+      build($("json").value);
+      setDirty(true);
+      note("Loaded — save to write it to a file.");
+      setPanel(false);
+    } catch (err) {
+      note(err.message);
+    }
+  });
+
+  let armedRevert = false;
+  $("reset").addEventListener("click", () => {
+    if (dirty && !armedRevert) {
+      armedRevert = true;
+      $("reset").textContent = "Revert — click again to discard edits";
+      return;
+    }
+    armedRevert = false;
+    $("reset").textContent = "Revert";
+    $("json").value = JSON.stringify(SEED, null, 2);
+    build($("json").value);
+    setDirty(false);
+    note("Reverted to the copy built into this page.");
+  });
+
+  /* --- starting a fresh bid: one sweep over the whole document -------- */
+
+  // It wipes work across every task, so it asks for a second click.
+  let armedReset = false;
+  function resetBulk() {
+    if (!armedReset) return;
+    $("resetBid").textContent = "Reset";
+    armedReset = false;
+  }
+
+  $("resetBid").addEventListener("click", () => {
+    const live = G.allNodes.filter((n) => !n.synthetic);
+    const temp = live.filter((n) => n.pSpec);
+    const gone = new Set(temp.map((n) => n.uuid));
+    const stays = (n) => !gone.has(n.uuid);
+    const done = live.filter((n) => n.doneSelf && stays(n));
+    const notes = live.filter((n) => n.notes && stays(n));
+    const flagged = live.filter((n) => n.tgroup && stays(n));
+    const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
+    const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
+
+    if (!gone.size && !done.length && !notes.length && !flagged.length) {
+      resetBulk();
+      note("Nothing to reset — the file is already clear.");
+      return;
+    }
+    if (gone.size && gone.size >= live.length) {
+      resetBulk();
+      note("Every task is marked temporary — leaving the file alone.");
+      return;
+    }
+
+    // Say exactly what is about to go, then make them click again to mean it.
+    const parts = [];
+    if (done.length) parts.push("reopen " + plural(done.length, "task"));
+    if (temp.length) parts.push("remove " + plural(temp.length, "temporary task")
+                               + " and " + plural(cut, "link"));
+    if (notes.length) parts.push("clear " + plural(notes.length, "note"));
+    if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
+
+    if (!armedReset) {
+      armedReset = true;
+      $("resetBid").textContent = "Reset — click again";
+      note("Reset will " + parts.join(", ") + ". Click Reset again to confirm.");
+      return;
+    }
+    resetBulk();
+
+    pushHistory();
+    const data = JSON.parse(serialize());
+    data.nodes = data.nodes.filter((x) => !gone.has(x.uuid));
+    data.nodes.forEach((x) => {
+      // whatever a removed box held comes back out rather than going with it
+      if (x.group && gone.has(x.group)) delete x.group;
+      delete x.done;                 // every task reopens
+      delete x.notes;                // pinned, and details, are deliberately left alone
+      delete x.review;               // the old spelling
+      delete x.tempGroup;            // nothing stays parked in a group
+    });
+    data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, animate: true },
+                   "resetting the file for a new bid")) return;
+    setDirty(true);
+    note("Reset: " + parts.join(", ")
+         + (freed ? ", freed " + plural(freed, "nested task") : "")
+         + " — the notes-panel ticks are still set. Ctrl+Z to undo.");
+  });
+
+  $("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(serialize());
+      note("JSON copied to the clipboard.");
+    } catch (err) {
+      $("json").select();
+      note("Press Ctrl+C to copy the selected text.");
+    }
+  });
+
+  $("unlink").addEventListener("click", async () => {
+    fileHandle = null;
+    try {
+      const db = await idb();
+      await new Promise((res) => {
+        const t = db.transaction(STORE, "readwrite");
+        t.objectStore(STORE).delete(KEY);
+        t.oncomplete = res;
+        t.onerror = res;
+      });
+    } catch (e) { /* nothing stored */ }
+    $("openFile").textContent = "Link JSON file…";
+    $("relink").hidden = true;
+    showFileName("No file linked — edits live in the page only.");
+    setFileTag(null);
+    $("oops").classList.remove("show");
+    safeBuild(JSON.stringify(SEED, null, 2), null, "loading the built-in copy");
+    setDirty(false);
+    note("Unlinked. Showing the copy built into this page.");
+  });
+
+  $("openFile").addEventListener("click", openFile);
+  $("save").addEventListener("click", () => (fileHandle ? runSave() : saveAs()));
+  $("saveAs").addEventListener("click", saveAs);
+
+  if (!CAN_SAVE_FILES) {
+    $("openFile").hidden = true;
+    $("save").hidden = true;
+    $("relink").hidden = true;
+    $("saveAs").textContent = "Download JSON";
+    showFileName("This browser can't write files directly — use Download, then overwrite your file.");
+    $("dataHelp").textContent = "Click a node to edit its description, then download the JSON and overwrite your file. Chrome and Edge save automatically instead.";
+  }
+
+  $("insPin").addEventListener("change", () => {
+    if (notesFor) setPinned(notesFor, $("insPin").checked);
+  });
+
+  const notesPanel = $("notesPanel");
+  function setNotesPanel(open) {
+    if (open) setNowPanel(false);         // the two flyouts share the same corner
+    notesPanel.classList.toggle("open", open);
+    document.querySelector("main").classList.toggle("notes-open", open);
+    $("notesToggle").classList.toggle("on", open);
+    $("notesToggle").setAttribute("aria-expanded", String(open));
+    if (!open) buildNotesList();          // may need to hide the button again
+  }
+  $("notesToggle").addEventListener("click", () => setNotesPanel(!notesPanel.classList.contains("open")));
+  $("closeNotes").addEventListener("click", () => setNotesPanel(false));
+
+  const nowPanel = $("nowPanel");
+  function setNowPanel(open) {
+    if (open) setNotesPanel(false);       // the two flyouts share the same corner
+    nowPanel.classList.toggle("open", open);
+    document.querySelector("main").classList.toggle("now-open", open);
+    $("nowToggle").classList.toggle("on", open);
+    $("nowToggle").setAttribute("aria-expanded", String(open));
+  }
+  $("nowToggle").addEventListener("click", () => setNowPanel(!nowPanel.classList.contains("open")));
+  $("closeNow").addEventListener("click", () => setNowPanel(false));
+
+  const detailsBox = $("insDetails");
+  detailsBox.addEventListener("input", () => { sizeDetails(); $("detailsHint").textContent = "unsaved"; });
+  detailsBox.addEventListener("blur", commitDetails);
+  detailsBox.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      if (detailsFor && nodeOf(detailsFor)) detailsBox.value = nodeOf(detailsFor).details || "";
+      sizeDetails();
+      detailsBox.blur();
+    } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      commitDetails();
+      detailsBox.blur();
+    }
+  });
+
+  const notesBox = $("insNotes");
+  notesBox.addEventListener("input", () => { sizeNotes(); $("notesHint").textContent = "unsaved"; });
+  notesBox.addEventListener("blur", commitNotes);
+  notesBox.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      if (notesFor && nodeOf(notesFor)) notesBox.value = nodeOf(notesFor).notes || "";
+      sizeNotes();
+      notesBox.blur();
+    } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      commitNotes();
+      notesBox.blur();
+    }
+  });
+
+  // description editing
+  const titleBox = $("insTitle");
+  titleBox.addEventListener("blur", commitEdit);
+  titleBox.addEventListener("input", () => sizeBox(titleBox));
+  titleBox.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      commitEdit();
+      titleBox.blur();
+    } else if (e.key === "Escape") {
+      e.stopPropagation();
+      if (editing && nodeOf(editing)) titleBox.value = nodeOf(editing).description;
+      sizeBox(titleBox);
+      titleBox.blur();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      if (dirty) (fileHandle ? runSave() : saveAs());
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !typing) {
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && !typing && selEdge) {
+      e.preventDefault();
+      deleteEdge();
+    }
+  });
+
+  $("dupNode").addEventListener("click", () => {
+    setMoreMenu(false);
+    if (!selected) return;
+    const src = nodeOf(selected);
+    if (!src || src.synthetic) return;
+    if (src.gate || src.kids.length) { duplicateNode(); return; }
+    beginDupe(src.uuid);
+  });
+  $("delNode").addEventListener("click", deleteNodeClicked);
+  $("delEdge").addEventListener("click", deleteEdge);
+  $("closeEdge").addEventListener("click", clearEdge);
+
+  window.addEventListener("beforeunload", (e) => {
+    if (!dirty) return;
+    if (fileHandle) { try { runSave(); } catch (err) { /* best effort */ } }
+    e.preventDefault();
+    e.returnValue = "";
+  });
+
+  /* ---------- boot ---------- */
+
+  // The header carries no counts — only the two things that mean the file
+  // isn't what it looks like.
+  function stats(g) {
+    const bad = [];
+    if (g.cyclic) bad.push("contains a loop");
+    if (g.dropped) bad.push("dropped " + plural(g.dropped, "bad link"));
+    const box = $("warn");
+    box.textContent = bad.join(" · ");
+    box.hidden = bad.length === 0;
+    const drawn = g.edges.some((e) => e.loop);
+    box.classList.toggle("live", drawn);
+    box.title = drawn
+      ? "Hover to light up the loop, click to zoom to it. One of the links in red has to go."
+      : (g.cyclic ? "The loop is in work that isn't drawn — show finished work to see it." : "");
+    if (!drawn) showLoop(false);
+  }
+
+  // Paint the ring on hover. The arrowheads follow from CSS, so there is nothing
+  // to swap back afterwards.
+  function showLoop(on) {
+    svg.classList.toggle("showloop", !!on);
+  }
+
+  // Whatever the header should say about where edits are going.
+  function showFileName(text) {
+    $("fileName").textContent = text;
+  }
+
+  function setFileTag(name) {
+    const tag = $("fileTag");
+    tag.textContent = name || "no file linked";
+    tag.classList.toggle("nofile", !name);
+    tag.title = name ? "Edits save straight to " + name : "Edits live in the page only";
+  }
+
+  let lastGood = null;
+
+  // Never let a failed render leave an empty canvas: say what went wrong and
+  // put the last graph that worked back on screen.
+  function safeBuild(raw, opts, what) {
+    try {
+      build(raw, opts);
+      return true;
+    } catch (err) {
+      console.error("Flowline: " + (what || "render") + " failed", err);
+      const box = $("oops");
+      box.innerHTML = "Couldn't draw the graph (" + esc(what || "render") + "): <code>"
+        + esc(err && err.message ? err.message : String(err)) + "</code>";
+      box.classList.add("show");
+      if (lastGood && lastGood !== raw) {
+        try { build(lastGood); } catch (e2) { /* nothing more we can do */ }
+      }
+      return false;
+    }
+  }
+
+  function build(raw, opts) {
+    opts = opts || {};
+    const before = opts.animate ? positionsNow() : null;
+    const anchor = opts.keepView ? anchorNow(opts.select || selected) : null;
+    if (linking) {
+      linking = null;
+      svg.classList.remove("linking");
+      $("linkbar").classList.remove("show");
+      $("ghost").removeAttribute("d");
+    }
+    const g = layout(parse(raw));
+    if (before) captureGhosts(g); else clearGhosts();
+    G = g;
+    chainCache = null;
+    selected = null;
+    focus = null;
+    editing = null;
+    selEdge = null;
+    $("edgeCard").classList.remove("show");
+    $("inspector").classList.remove("show");
+    render(g);
+    stats(g);
+    refreshFilter();
+    buildNotesList();
+    buildNowColumn();
+    updateFitNextUp();
+    runSearch(query, true);
+    let shift = null;
+    if (opts.keepView) {
+      const was = { x: tf.x, y: tf.y };
+      if (holdAnchor(anchor) && (tf.x !== was.x || tf.y !== was.y) && before) {
+        shift = { x0: was.x, y0: was.y, x1: tf.x, y1: tf.y };
+        tf.x = was.x; tf.y = was.y;      // animateFrom walks it across
+      }
+      applyTf();
+    } else openingView();
+    if (opts.select && g.allById.has(opts.select)) openDetails(opts.select);
+    if (before) animateFrom(before, shift);
+    else if (shift) { tf.x = shift.x1; tf.y = shift.y1; applyTf(); }
+    if (!gNodes.childNodes.length && !gGroups.childNodes.length && g.nodes.length) {
+      throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
+    }
+    lastGood = raw;
+    $("oops").classList.remove("show");
+  }
+
+  $("json").value = JSON.stringify(SEED, null, 2);
+  build($("json").value);
+  restoreLink();
+  // Re-wrap labels once the webfonts land, since text measurement changes.
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      const src = lastGood || $("json").value;
+      safeBuild(src, { keepView: true, keepFilter: true }, "re-measuring after fonts loaded");
+    });
+  }
+})();
