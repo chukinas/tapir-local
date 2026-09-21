@@ -188,6 +188,26 @@ header {
 
 .tools { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 
+/* the save-state badge and the Data toggle read as one grouped control */
+.datagroup { display: flex; align-items: center; }
+
+.datagroup .badge {
+  cursor: default;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: normal;
+  text-transform: none;
+  padding: 5px 11px;
+  border-radius: 5px 0 0 5px;
+}
+
+.datagroup button {
+  border-radius: 0 5px 5px 0;
+  margin-left: -1px;
+}
+
+.datagroup .badge[hidden] + button { border-radius: 5px; }
+
 .find { position: relative; display: inline-flex; align-items: center; }
 
 .find input {

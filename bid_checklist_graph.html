@@ -37,11 +37,13 @@
         <span class="hits" id="hits"></span>
         <button id="clearSearch" class="clear" hidden aria-label="Clear search" title="Clear search">×</button>
       </span>
-      <span class="badge" id="dirty" hidden>unsaved</span>
       <button id="hideFilter" aria-pressed="false"
               title="Show or hide completed tasks, out-of-scope work and passed gates"></button>
       <button id="addNode" title="Add a new task">+ Task</button>
-      <button id="toggleData" aria-expanded="false">Data</button>
+      <div class="datagroup">
+        <span class="badge" id="dirty" hidden>unsaved</span>
+        <button id="toggleData" aria-expanded="false">Data</button>
+      </div>
     </div>
   </header>
 
