@@ -419,8 +419,8 @@ marked temporary, it says so and changes nothing.
   unsaved badge appears when there is anything pending. The badge sits directly to
   the left of the Data toggle, the two forming a single button group sized and
   set in the same type as an ordinary button; the badge is never clickable.
-- **Save as**, **Unlink**, **Copy** (to clipboard), **Load pasted JSON**, and
-  **Revert** to the copy built into the page.
+- **Save as**, **Unlink**, **Load pasted JSON**, and **Revert** to the copy
+  built into the page.
 - A failed render never leaves an empty canvas: the last graph that worked is put
   back and the error is shown.
 
@@ -541,11 +541,11 @@ not
 - Search dims non-matching tasks too much (section 6, "Search"). Ease the dim
   so a non-matching task stays easily readable, not just present.
 - Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
-  linked-file control, Save as, Unlink, Copy, Load pasted JSON, Revert). Needs
+  linked-file control, Save as, Unlink, Load pasted JSON, Revert). Needs
   a pass to decide what stays, what goes, and what gets tucked behind a menu
   before this is actionable. One concrete idea floated: rename "Change
   file…" to "Open", or better, move the file actions (Open, Save as, Unlink,
-  Copy, Load pasted JSON, Revert) behind a single "Menu" dropdown, the way
+  Load pasted JSON, Revert) behind a single "Menu" dropdown, the way
   Acrobat's hamburger menu groups its file actions.
 - "Revert" (section 8 — reverts to the copy built into the page) is easily
   confused with "Reset" (section 7 — clears project-specific stuff from the

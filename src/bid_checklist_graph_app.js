@@ -3935,16 +3935,6 @@
          + " — the notes-panel ticks are still set. Ctrl+Z to undo.");
   });
 
-  $("copy").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(serialize());
-      note("JSON copied to the clipboard.");
-    } catch (err) {
-      $("json").select();
-      note("Press Ctrl+C to copy the selected text.");
-    }
-  });
-
   $("unlink").addEventListener("click", async () => {
     fileHandle = null;
     try {
