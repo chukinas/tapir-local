@@ -320,14 +320,15 @@ or merge across every task carrying it.
 
 ### Notes panel
 
-A tab on the left edge opens a flyout listing every note ticked for it. Clicking
-a row opens that task, whether or not it is currently drawn. The flyout never
-covers the node details panel.
+A **Notes** tab in the nav (section 9, "View controls") opens a flyout listing
+every note ticked for it. Clicking a row opens that task, whether or not it
+is currently drawn. The flyout never covers the node details panel.
 
 ### Up Next Summary
 
-A second tab on the left edge, alongside the Notes tab, opens a flyout titled
-**Up Next Summary** listing the Next Up Band — minimized by default. It reads
+An **Up Next** tab in the nav, grouped alongside the Notes tab (section 9,
+"View controls"), opens a flyout titled **Up Next Summary** listing the Next
+Up Band — minimized by default. It reads
 as a bullet list, not a copy of the board:
 
 - Each task is a bullet holding its description and a checkbox, wired to the
@@ -434,9 +435,11 @@ marked temporary, it says so and changes nothing.
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
-Fit, Fit Next Up, + and − sit together as one horizontal button group at the
-left side of the nav, ahead of the title. The title reads closer to the
-header's center as a result, rather than flush against the left edge.
+The **Up Next** and **Notes** tabs (section 6, "Notes panel" and "Up Next
+Summary") sit together as their own button group at the left edge of the
+nav. Fit, Fit Next Up, + and − follow immediately after, sitting together as
+a second horizontal button group. The title reads closer to the header's
+center as a result, rather than flush against the left edge.
 
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
@@ -570,10 +573,10 @@ not
   time. This replaces the existing "mark temporary in one step while creating
   it" option on the add-link feature (section 6, "Links") — that per-link
   toggle goes away once the nav-level mode exists.
-- Rename the left-edge **Now** tab's label to **Active Tasks** (section 6,
-  "Up Next Summary" — the tab that opens that flyout). Also stop giving that
-  tab the accent (red/orange) highlight while its flyout is open — the open
-  flyout already makes that obvious, so the highlight is redundant.
+- Stop giving the **Up Next** tab the accent (red/orange) highlight while
+  its flyout is open (section 6, "Up Next Summary" — the tab that opens that
+  flyout) — the open flyout already makes that obvious, so the highlight is
+  redundant.
 - Let a temporary group have predecessors. Section 6, "Temporary groups"
   currently drops a parked task's prerequisites from the drawing entirely
   (only its downstream links are kept); this would keep incoming links to
@@ -600,10 +603,10 @@ not
   past the line limit (section 10, "Presentation" — applies to both the
   permanent note and the per-job note). Accept that this makes cards with
   notes taller.
-- Move the **Now**/**Active Tasks** and **Notes** tabs (section 6, "Notes
-  panel" and "Up Next Summary") from the left edge into the nav — as
-  positioned today, the tab covers part of the flyout it opens.
 - The **Notes** field's "list in Notes panel" tick (section 6, "Node Details
   Flyout", `pinned`) is greyed out/disabled until per-job note text is
   entered. It should always be available to check, regardless of whether
   there's note text yet.
+- New feature: let the **Status** field in the Node Details Flyout (section
+  6) mark a task complete/open directly, the same way the card's tick box on
+  the board does, instead of requiring the tick box itself.
