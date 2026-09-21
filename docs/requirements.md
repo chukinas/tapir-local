@@ -530,9 +530,12 @@ not
   one (section 6, "Node Details Flyout" says only one should ever be open).
 - Search dims non-matching tasks too much (section 6, "Search"). Ease the dim
   so a non-matching task stays easily readable, not just present.
-- Remove the **Fit** button from the nav (section 9, "View controls").
-- Remove the **+ / −** zoom buttons from the nav (section 9, "View controls");
-  wheel zoom stays.
+- New feature: reformat the zoom/pan controls (Fit, Fit Next Up, +, −;
+  section 9, "View controls") into one horizontal button group, and move that
+  group to the left side of the nav — sliding the title toward the center.
+  This supersedes the two earlier TODOs about removing Fit and removing the
+  +/− buttons; those are dropped now that the plan is to keep and regroup
+  them instead.
 - Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
   linked-file control, Save as, Unlink, Copy, Load pasted JSON, Revert). Needs
   a pass to decide what stays, what goes, and what gets tucked behind a menu
@@ -595,3 +598,7 @@ not
   to support at least: the active/first column, the second column, and a
   column ahead of the active one (i.e. a "-1" position, left of the Next Up
   Band).
+- Show a card's note text in full instead of cutting it off with an ellipsis
+  past the line limit (section 10, "Presentation" — applies to both the
+  permanent note and the per-job note). Accept that this makes cards with
+  notes taller.

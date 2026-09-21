@@ -339,93 +339,21 @@
       n.collapsed = n.kids.length > 0 && n.openKids.length === 0;
     });
 
-    // A closed box speaks for the tasks inside it: a link that pointed at one of
-    // them now points at the box.
-    const repOf = (id) => {
-      const n = byId.get(id);
-      if (!n || !n.group || !hidden.has(id)) return id;
-      return hidden.has(n.group) ? id : n.group;
-    };
-
-    // A link with a hidden end is simply not drawn — hiding finished work leaves
-    // a gap in the chain rather than inventing a link across it. The one thing
-    // that still stands in for something is a closed box, above.
+    // A link with a hidden end is simply not drawn — hiding finished work
+    // leaves a gap in the chain rather than inventing a link across it.
     const visibleById = new Map(shown.map((n) => [n.uuid, n]));
     const edges = [];
-    const made = new Set();
-    const real = new Set(expEdges.map((e) => e.from + " " + e.to));
-    const lands = (e) => visibleById.has(e.from) && visibleById.has(e.to);
-    // real links first, so one that also happens to be a box's stand-in keeps
-    // its own identity and stays editable
-    expEdges.filter(lands).concat(expEdges.filter((e) => !lands(e))).forEach((e) => {
+    expEdges.forEach((e) => {
       const head = byId.get(e.to);
       if (head && head.tgroup) return;      // parked: nothing comes before it
-      const f = repOf(e.from), t = repOf(e.to);
-      if (f === t) return;
-      if (!visibleById.has(f) || !visibleById.has(t)) return;
-      // A box never points at what it holds. This bites when a finished task
-      // inside a box fed a sibling: standing the box in for it would draw an
-      // arrow from the box into its own contents, which says nothing.
-      if (byId.get(f).group === t || byId.get(t).group === f) return;
-      const key = f + " " + t;
-      if (made.has(key)) return;
-      // A box standing in for a finished task it holds is a calculated link like
-      // any other: the box gets an arrow to whatever that task fed, which isn't
-      // a link the file has. It only shows when calculated links are asked for.
-      const own = f === e.from && t === e.to;
-      if (!own && !showCalc) return;
-      made.add(key);
-      edges.push({ from: f, to: t, raw: own ? e.raw : null,
-                   temp: own && e.temp === true, bridged: !real.has(key),
+      if (!visibleById.has(e.from) || !visibleById.has(e.to)) return;
+      // A box never points at what it holds.
+      if (byId.get(e.from).group === e.to || byId.get(e.to).group === e.from) return;
+      edges.push({ from: e.from, to: e.to, raw: e.raw, temp: e.temp === true,
                    tagSrc: e.tagSrc || null });
-      visibleById.get(f).out.push(t);
-      visibleById.get(t).in.push(f);
+      visibleById.get(e.from).out.push(e.to);
+      visibleById.get(e.to).in.push(e.from);
     });
-
-    // Off by default: a link with a hidden end simply isn't drawn, which leaves
-    // an honest gap in the chain. Turn it on and the gap is bridged instead —
-    // the chain reads end to end, at the cost of arrows that aren't in the file.
-    if (showCalc) {
-      const fwd = new Map();
-      allNodes.forEach((n) => fwd.set(n.uuid, []));
-      expEdges.forEach((e) => { if (fwd.has(e.from)) fwd.get(e.from).push(e.to); });
-
-      // Where a hidden task's chain comes back into view. Memoised, and it walks
-      // through hidden work only, so a run of finished tasks costs one pass.
-      const ahead = new Map();
-      const beyond = (id, seen) => {
-        if (ahead.has(id)) return ahead.get(id);
-        if (seen.has(id)) return [];              // a loop through hidden work
-        seen.add(id);
-        const out = new Set();
-        fwd.get(id).forEach((t) => {
-          const r = repOf(t);
-          if (visibleById.has(r)) out.add(r);
-          else if (!visibleById.has(t)) beyond(t, seen).forEach((x) => out.add(x));
-        });
-        const list = [...out];
-        ahead.set(id, list);
-        return list;
-      };
-
-      expEdges.forEach((e) => {
-        const f = repOf(e.from);
-        if (!visibleById.has(f)) return;          // the tail has to be on screen
-        if (visibleById.has(repOf(e.to))) return; // already a drawn link
-        beyond(e.to, new Set()).forEach((t) => {
-          if (f === t) return;
-          const head = byId.get(t);
-          if (head && head.tgroup) return;        // parked: nothing comes before it
-          if (byId.get(f).group === t || byId.get(t).group === f) return;
-          const key = f + " " + t;
-          if (made.has(key)) return;
-          made.add(key);
-          edges.push({ from: f, to: t, raw: null, temp: false, bridged: true, calc: true });
-          visibleById.get(f).out.push(t);
-          visibleById.get(t).in.push(f);
-        });
-      });
-    }
 
     // A gate is a milestone on a chain, not work of its own. Once the filter has
     // taken away everything on both sides of it, it marks nothing — so it goes
@@ -950,7 +878,7 @@
       const d = edgePath(a, b);
       const over = nested(e.from) || nested(e.to);
       const grp = el("g", { class: "edgeg" + (e.temp ? " temp" : "") + (over ? " over" : "")
-                            + (e.loop ? " loop" : "") + (e.bridged ? " calc" : "")
+                            + (e.loop ? " loop" : "")
                             + (e.tagSrc ? " tagged" : "") },
                      over ? gEdgesTop : gEdges);
       const p = el("path", {
@@ -962,7 +890,6 @@
       const t = el("title", {}, grp);
       t.textContent = a.description + " → " + b.description
         + (e.temp ? "  (temporary)" : "")
-        + (e.bridged ? "  (calculated — not a link in the file)" : "")
         + (e.tagSrc ? "  (tag: " + e.tagSrc.fromTag + ")" : "")
         + "  (click to select)";
       hit.addEventListener("click", (ev) => {
@@ -1190,7 +1117,6 @@
   }
 
   let hideInactive = true;    // hides finished work; on by default
-  let showCalc = false;       // bridge the chain across hidden work; off by default
   let focus = null;
   let query = "";
   let matches = new Set();
@@ -1280,6 +1206,7 @@
     hits.textContent = query ? (hitList.length ? hitList.length + " found" : "none") : "";
     hits.classList.toggle("none", !!query && !hitList.length);
     $("clearSearch").hidden = !query;
+    $("search").classList.toggle("on", !!query);
     paint();
   }
 
@@ -1642,20 +1569,13 @@
 
   function selectEdge(e) {
     if (selected) deselect();
-    selEdge = { from: e.from, to: e.to, bridged: !!e.bridged, tagLink: !!e.tagSrc };
+    selEdge = { from: e.from, to: e.to, tagLink: !!e.tagSrc };
     $("edgeFrom").textContent = G.byId.get(e.from).description;
     $("edgeTo").textContent = G.byId.get(e.to).description;
 
     const kind = $("edgeKind");
     kind.textContent = "";
-    if (e.bridged) {
-      $("delEdge").disabled = true;
-      $("edgeNote").textContent = e.calc
-        ? "Calculated — it bridges finished work rather than existing in the file. "
-          + "Show the finished work to edit the real links."
-        : "Not a real link — it stands in for tasks inside a closed box. "
-          + "Reopen the box to edit the actual links.";
-    } else if (e.tagSrc) {
+    if (e.tagSrc) {
       $("delEdge").disabled = true;
       $("edgeNote").textContent = "Stands for the tag-link “" + e.tagSrc.fromTag
         + "” — every task carrying that tag feeds " + short(e.to) + ". Edit the tag on "
@@ -1699,15 +1619,7 @@
     if (G) paint();
   }
 
-  function realEdge(from, to) {
-    return G.allEdges.some((e) => e.from === from && e.to === to);
-  }
-
   function removeEdge(from, to, keepSelected) {
-    if (!realEdge(from, to)) {
-      note("That link only stands in for hidden tasks — show hidden work to edit the real ones.");
-      return;
-    }
     const gone = short(from) + " → " + short(to);
     pushHistory();
     const data = JSON.parse(serialize());
@@ -1720,7 +1632,7 @@
   }
 
   function deleteEdge() {
-    if (!selEdge || selEdge.bridged || selEdge.tagLink) return;
+    if (!selEdge || selEdge.tagLink) return;
     const from = selEdge.from, to = selEdge.to;
     selEdge = null;
     $("edgeCard").classList.remove("show");
@@ -1748,9 +1660,9 @@
     const b = $("hideFilter");
     const n = G ? G.inactiveCount : 0;
     b.hidden = n === 0;
-    b.textContent = (hideInactive ? "Finished work hidden (" : "Finished work shown (") + n + ")";
-    b.classList.toggle("on", hideInactive);
-    b.setAttribute("aria-pressed", String(hideInactive));
+    b.textContent = hideInactive ? "Completed tasks hidden" : "Completed tasks shown";
+    b.classList.toggle("on", !hideInactive);
+    b.setAttribute("aria-pressed", String(!hideInactive));
   }
 
   function toggleFilter() {
@@ -3891,15 +3803,6 @@
   });
   $("warn").addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("warn").click(); }
-  });
-
-  $("calcEdges").addEventListener("change", () => {
-    showCalc = $("calcEdges").checked;
-    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true },
-              "showing calculated links");
-    note(showCalc
-      ? "Calculated links shown — dashed arrows stand in for finished work, and can't be edited."
-      : "Calculated links hidden.");
   });
 
   $("warn").addEventListener("mouseenter", () => showLoop(true));
