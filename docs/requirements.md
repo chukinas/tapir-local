@@ -32,6 +32,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Successor**     | A task on the `to` end of a link out of this one                                    |
 | **Next Up Band**  | The left-most column holding an incomplete task, read left to right — tinted on the board |
 | **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
+| **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
 
 ---
 
@@ -55,6 +56,7 @@ survive a save untouched.
 | `details`         | string                 | Permanent note, carried job to job. Reset keeps it |
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
+| `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -67,15 +69,19 @@ next save.
 | Key          | Type           | Meaning                                           |
 | ------------ | -------------- | ------------------------------------------------- |
 | `from`, `to` | uuid, required | Direction of dependency: `from` must finish first |
+| `fromTag`    | string         | Names a tag instead of one task; stands in for `from` — see section 6, "Tag-based links" |
 | `temp`       | true           | A link that belongs to this job only              |
 
 ### Rules on load
 
 - A node with no `uuid` is an error; a duplicate `uuid` is an error.
+- An edge names either `from` or `fromTag`, never both; one of the two, plus `to`, is
+  required, and `to` must still name a node that's there.
 - An edge naming a node that isn't there is dropped, and the header says so.
 - A gate can neither hold nested tasks nor sit inside a box.
 - Nesting is one level deep. A task inside a box cannot itself hold tasks.
-- Self-links and duplicate links are dropped.
+- Self-links and duplicate links — including a duplicate tag-link naming the same tag
+  and `to` — are dropped.
 
 ---
 
@@ -89,7 +95,10 @@ clicked off directly.
 
 **A gate is cleared** when it has at least one prerequisite and every one of them
 is complete (a cleared gate counts as complete for the gate behind it). A gate
-with no prerequisites is never cleared.
+with no prerequisites is never cleared. A tag-link contributes one
+prerequisite per task currently carrying its tag; naming a tag nothing
+currently carries contributes none, the same as having no prerequisites at
+all (section 6, "Tag-based links").
 
 **A gate is spent** — and only then may the filter hide it — when it is cleared
 *and* everything it touches on both sides is complete. A cleared gate that still
@@ -115,6 +124,8 @@ nothing, and it is never removed from the file.
 - Columns are as wide as their widest member, and each column's contents are
   centred within it.
 - A task parked in a temporary group is held out of the first column.
+- A task or gate fed by a tag-link sits one column right of the latest task
+  currently carrying that tag — the same rule an ordinary prerequisite earns it.
 
 ### Loops
 
@@ -146,6 +157,10 @@ tints evenly.
   the box wall, so a link going into a box can't be mistaken for one passing by.
 - A link running right to left is drawn as a loop-around.
 - Temporary links are dotted.
+- A tag-link is drawn as one line per task currently carrying its tag, fanned
+  into whatever it feeds, in a dash pattern of its own — distinct from an
+  ordinary link, a temporary link's dots, and a calculated link's dashes. See
+  section 6, "Tag-based links."
 - **A box's own title always draws above everything else on the board** — no
   link and no task card ever covers it, even a link riding over the box wall
   or a task that happens to land on top of it. The rest of the box (its body,
@@ -201,6 +216,8 @@ It holds:
   task shows the box's name with an × to take it out, and a Reassign button
   reopening that same search to put it in a different one
 - **Difficulty** — easy / medium / hard
+- **Tags** — a button per tag already used elsewhere in the file, then a field
+  to add a new one; each tag already on the task shows as a removable chip
 - **In** and **Out** — the real links, each removable
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
 - **Notes** — per-job, with a tick to list it in the Notes panel
@@ -234,7 +251,7 @@ feature existed. Confirming with one or more groups picked makes one full copy
 per group picked, nested inside that group instead of wherever the original
 sits. Every copy — in place or into a group — is built the same way: fresh
 uuid, marked temporary, reopened, description suffixed " (copy)", and the
-original's links copied onto it. Picking the task's own current group is
+original's links and tags copied onto it. Picking the task's own current group is
 allowed; it makes the same in-place duplicate that confirming with nothing
 picked makes.
 
@@ -249,9 +266,13 @@ duplicates in place immediately, as Duplicate always has.
 - A task named this way inherits three things from the task it's linked from:
   its Task group (`group`), its Temporary group (`tempGroup`), and its
   Temporary flag (`projectSpecific`). Everything else starts fresh — open,
-  no difficulty marker, no notes, no permanent note.
+  no difficulty marker, no notes, no permanent note, no tags.
 - A link can be marked temporary in one step while creating it.
 - A box never links to a task it holds.
+- On a task or gate's In side, the search bar also offers matching tags
+  alongside matching tasks; picking one adds a tag-link naming that tag
+  instead of naming a single task. Tags aren't offered on the Out side. See
+  "Tag-based links" below.
 
 #### Selecting a link
 
@@ -278,6 +299,38 @@ toggle for whether the link is temporary. Delete is disabled on a calculated
 link. Escape or clicking the canvas clears the selection; the Delete key removes
 the selected link.
 
+### Tag-based links
+
+A task carries zero or more free-text **tags**, added in its Node Details
+Flyout (see above); gates can't carry tags. A tag isn't a node in its own
+right — it exists only as long as some task carries it, and drops out of
+every picker the moment the last task carrying it loses it.
+
+A **tag-link** takes the place of an ordinary In-link on any task or gate.
+Add one the same way as an ordinary link, through the in/out search bar,
+which offers matching tags alongside matching tasks; picking a tag adds a
+tag-link naming it instead of naming one task. Naming a tag nothing currently
+carries is allowed — the link just contributes nothing until some task picks
+that tag up. Tags aren't offered on the Out side; a tag-link only ever feeds
+prerequisites in.
+
+On the board, a tag-link is drawn as one line per task currently carrying its
+tag, fanned into whatever it feeds (section 5, "Links"), and it earns that
+target a column the same way an ordinary prerequisite would (section 5,
+"Layout"). A gate fed by a tag-link is cleared only once every task currently
+carrying that tag is complete — one prerequisite per matching task, the same
+rule as an ordinary gate prerequisite (section 4).
+
+Only the tag-link itself is stored in the file, as one edge naming the tag;
+none of the fanned lines are. In the fed task or gate's own In list, it shows
+as a single row naming the tag and how many tasks currently match, removable
+as a unit — not one row per matching task. Selecting a fanned line on the
+board explains that it stands for a tag-link and points to where the real
+thing lives: the tag on the task's Tags field, or the tag-link itself in the
+fed node's In list.
+
+A tag is only ever edited task by task, on the Tags field — there's no rename
+or merge across every task carrying it.
 
 ### Notes panel
 
@@ -445,8 +498,6 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 
 ## 11. Deliberately not features
 
-- **Tags / systems** and **out-of-scope** were removed. Both keys are stripped
-  from a file on save.
 - **Upstream / Downstream** counts were removed from the node panel; the real In
   and Out link lists stayed.
 - Transitive links across finished work are not shown unless asked for.
@@ -478,11 +529,6 @@ not
 
 ## TODO
 
-- New feature: a link that names a tag instead of one task, wired to every
-  task carrying that tag as prereqs — e.g. a gate "Quotes received" with a
-  prereq link to tag `send-quote` instead of one link per quote task. Distinct
-  from the old tags/systems feature removed in section 11; this is a new
-  tagging concept scoped to linking, not display.
 - Flip the finished-work filter button's highlight: on (the default, hiding
   completed work) should read as normal, not red; red should mark the
   non-default state, where completed work is showing.
