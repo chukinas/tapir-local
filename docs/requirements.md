@@ -159,27 +159,12 @@ tints evenly.
 - Temporary links are dotted.
 - A tag-link is drawn as one line per task currently carrying its tag, fanned
   into whatever it feeds, in a dash pattern of its own — distinct from an
-  ordinary link, a temporary link's dots, and a calculated link's dashes. See
-  section 6, "Tag-based links."
+  ordinary link and a temporary link's dots. See section 6, "Tag-based links."
 - **A box's own title always draws above everything else on the board** — no
   link and no task card ever covers it, even a link riding over the box wall
   or a task that happens to land on top of it. The rest of the box (its body,
   its ports) keeps its normal place in the stacking order; only the title
   itself is held to the front.
-
-### Calculated links
-
-Off by default, behind the **Calculated edges** checkbox in the nav.
-
-A link with a hidden end is normally not drawn — hiding finished work leaves an
-honest gap in the chain. With the box ticked, two kinds of stand-in appear,
-dashed and at half opacity:
-
-- a box standing in for a finished task it holds, and
-- a bridge across a run of finished work, from the last visible task to the next.
-
-Neither is in the file. Both are un-deletable, and selecting one explains which
-kind it is and where to go to edit the real links.
 
 ---
 
@@ -194,9 +179,11 @@ kind it is and where to go to edit the real links.
 
 ### The finished-work filter
 
-One button in the nav, on by default, showing how many tasks it is holding back.
-It hides completed work and spent gates. It is a view, never an edit: the whole
-document stays in memory and is what gets saved.
+One button in the nav. By default it reads "Completed tasks hidden" and
+carries no highlight, hiding completed work and spent gates. Clicking it
+shows that work instead: it then reads "Completed tasks shown" and takes the
+red/orange accent highlight. It is a view, never an edit: the whole document
+stays in memory and is what gets saved.
 
 ### Node Details Flyout
 
@@ -288,16 +275,15 @@ whatever the zoom, so it stays clickable on a board that's zoomed well out.
 Accent is the app's rust orange — `#b1552a` in light, `#e0854c` in dark. So a
 click both colours the link and thickens it, head included, and hovering previews
 the same colour a step thinner. Dashes are kept: a right-to-left link stays dashed
-when selected, as do temporary and calculated links.
+when selected, as does a temporary link.
 
 The head follows the line from CSS rather than from an attribute, so it tracks
 hover on its own and can't be left stale by the chain highlight. A link on a loop
 ring keeps its red head even while hovered.
 
 Selecting a link opens a panel naming both ends, with a Delete button and a
-toggle for whether the link is temporary. Delete is disabled on a calculated
-link. Escape or clicking the canvas clears the selection; the Delete key removes
-the selected link.
+toggle for whether the link is temporary. Escape or clicking the canvas clears
+the selection; the Delete key removes the selected link.
 
 ### Tag-based links
 
@@ -402,7 +388,9 @@ does nothing. Left-drag starting on empty canvas pans the board instead
 ### Search
 
 `/` or the search box. Matches description, notes and permanent note. Enter steps
-through hits; matches are highlighted and the rest of the board dims.
+through hits; matches are highlighted and the rest of the board dims. While a
+search is active, the search box itself takes the red/orange accent styling
+used elsewhere for an active toggle.
 
 ---
 
@@ -500,7 +488,7 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 
 - **Upstream / Downstream** counts were removed from the node panel; the real In
   and Out link lists stayed.
-- Transitive links across finished work are not shown unless asked for.
+- Transitive links across finished work are not shown.
 - The app never deletes a file, and never writes anywhere but the linked JSON.
 
 ---
@@ -529,9 +517,6 @@ not
 
 ## TODO
 
-- Flip the finished-work filter button's highlight: on (the default, hiding
-  completed work) should read as normal, not red; red should mark the
-  non-default state, where completed work is showing.
 - Drop the uuid / in / out / "holds N" metadata line from a task-group or
   temporary-group box's own header — it's meant for task cards (section 10),
   not the group box itself.
@@ -592,8 +577,6 @@ not
   currently drops a parked task's prerequisites from the drawing entirely
   (only its downstream links are kept); this would keep incoming links to
   the temp-group box instead of dropping them.
-- New feature: highlight the search box in red/accent styling while a search
-  is active (section 6, "Search").
 - New feature: a way to put a new temporary task straight into a temporary
   group at creation, rather than only via inheriting the linked-from task's
   group (section 6, "Links") or moving it in afterward through the flyout's
@@ -607,3 +590,8 @@ not
   name (section 1) — target name not decided yet.
 - Set up a remote for this repo and push it there — no remote is configured
   yet (`git remote -v` is empty).
+- New feature: let a temporary group's column be set explicitly, rather than
+  it always being held out of the first column (section 5, "Layout"). Needs
+  to support at least: the active/first column, the second column, and a
+  column ahead of the active one (i.e. a "-1" position, left of the Next Up
+  Band).
