@@ -112,6 +112,20 @@
     return typeof n.parent === "string" && n.parent ? n.parent : null;
   }
 
+  // Free-text labels a task carries, matched by a tag-link elsewhere in the
+  // file. Not valid on a gate. Trimmed and deduplicated on load.
+  function tagsOf(n) {
+    if (n.gate === true || !Array.isArray(n.tags)) return [];
+    const seen = new Set();
+    const out = [];
+    n.tags.forEach((t) => {
+      if (typeof t !== "string") return;
+      const v = t.trim();
+      if (v && !seen.has(v)) { seen.add(v); out.push(v); }
+    });
+    return out;
+  }
+
   function parse(raw) {
     let data;
     try {
@@ -144,6 +158,7 @@
         group: groupOf(n),
         tgroup: tempGroupOf(n),
         pSpec: n.projectSpecific === true,
+        tags: tagsOf(n),
         kids: [],
         raw: n,                       // kept so unknown fields survive a save
         in: [], out: [], layer: 0
@@ -181,6 +196,7 @@
         uuid: id, description: name, difficulty: null,
         doneSelf: false, done: false, gate: false,
         notes: "", details: "", pinned: false, groupSelf: null, group: null, tgroup: null, pSpec: false,
+        tags: [],
         kids: [], raw: null, synthetic: true, in: [], out: [], layer: 0
       };
       byId.set(id, box);
@@ -193,15 +209,46 @@
     const allNodes = nodes;
     const allEdges = [];
     const seen = new Set();
+    const seenTag = new Set();
     let dropped = 0;
     data.edges.forEach((e, i) => {
       if (!e || typeof e !== "object") throw new Error("edges[" + i + "] is not an object.");
-      const f = e.from, t = e.to;
-      if (!byId.has(f) || !byId.has(t)) { dropped++; return; }
-      const key = f + " " + t;
-      if (seen.has(key) || f === t) { dropped++; return; }
-      seen.add(key);
-      allEdges.push({ from: f, to: t, raw: e, temp: e.temp === true });
+      const hasFrom = typeof e.from === "string" && e.from !== "";
+      const hasTag = typeof e.fromTag === "string" && e.fromTag.trim() !== "";
+      const t = e.to;
+      if (hasFrom === hasTag) { dropped++; return; }   // exactly one of from/fromTag required
+      if (!byId.has(t)) { dropped++; return; }
+      if (hasFrom) {
+        const f = e.from;
+        if (!byId.has(f)) { dropped++; return; }
+        const key = f + " " + t;
+        if (seen.has(key) || f === t) { dropped++; return; }
+        seen.add(key);
+        allEdges.push({ from: f, to: t, raw: e, temp: e.temp === true });
+      } else {
+        const tag = e.fromTag.trim();
+        const key = tag + " " + t;
+        if (seenTag.has(key)) { dropped++; return; }
+        seenTag.add(key);
+        allEdges.push({ fromTag: tag, to: t, raw: e, temp: e.temp === true });
+      }
+    });
+
+    // A tag-link stands for one prerequisite per task currently carrying its
+    // tag. Everything downstream (gate clearance, layout, drawing) works off
+    // this expanded list; only allEdges — the literal, one-edge-per-tag-link
+    // set — gets saved back to the file.
+    const byTag = new Map();
+    nodes.forEach((n) => { n.tags.forEach((t) => {
+      if (!byTag.has(t)) byTag.set(t, []);
+      byTag.get(t).push(n.uuid);
+    }); });
+    const expEdges = [];
+    allEdges.forEach((e) => {
+      if (e.fromTag === undefined) { expEdges.push(e); return; }
+      (byTag.get(e.fromTag) || []).forEach((uuid) => {
+        expEdges.push({ from: uuid, to: e.to, raw: e.raw, temp: e.temp, tagSrc: e });
+      });
     });
 
     // Hiding finished work is a view, never an edit: the whole document stays in
@@ -224,7 +271,7 @@
     const kids = new Map();
     const indeg = new Map();
     allNodes.forEach((n) => { parentsOf.set(n.uuid, []); kids.set(n.uuid, []); indeg.set(n.uuid, 0); });
-    allEdges.forEach((e) => {
+    expEdges.forEach((e) => {
       parentsOf.get(e.to).push(e.from);
       kids.get(e.from).push(e.to);
       indeg.set(e.to, indeg.get(e.to) + 1);
@@ -306,11 +353,11 @@
     const visibleById = new Map(shown.map((n) => [n.uuid, n]));
     const edges = [];
     const made = new Set();
-    const real = new Set(allEdges.map((e) => e.from + " " + e.to));
+    const real = new Set(expEdges.map((e) => e.from + " " + e.to));
     const lands = (e) => visibleById.has(e.from) && visibleById.has(e.to);
     // real links first, so one that also happens to be a box's stand-in keeps
     // its own identity and stays editable
-    allEdges.filter(lands).concat(allEdges.filter((e) => !lands(e))).forEach((e) => {
+    expEdges.filter(lands).concat(expEdges.filter((e) => !lands(e))).forEach((e) => {
       const head = byId.get(e.to);
       if (head && head.tgroup) return;      // parked: nothing comes before it
       const f = repOf(e.from), t = repOf(e.to);
@@ -329,7 +376,8 @@
       if (!own && !showCalc) return;
       made.add(key);
       edges.push({ from: f, to: t, raw: own ? e.raw : null,
-                   temp: own && e.temp === true, bridged: !real.has(key) });
+                   temp: own && e.temp === true, bridged: !real.has(key),
+                   tagSrc: e.tagSrc || null });
       visibleById.get(f).out.push(t);
       visibleById.get(t).in.push(f);
     });
@@ -340,7 +388,7 @@
     if (showCalc) {
       const fwd = new Map();
       allNodes.forEach((n) => fwd.set(n.uuid, []));
-      allEdges.forEach((e) => { if (fwd.has(e.from)) fwd.get(e.from).push(e.to); });
+      expEdges.forEach((e) => { if (fwd.has(e.from)) fwd.get(e.from).push(e.to); });
 
       // Where a hidden task's chain comes back into view. Memoised, and it walks
       // through hidden work only, so a run of finished tasks costs one pass.
@@ -360,7 +408,7 @@
         return list;
       };
 
-      allEdges.forEach((e) => {
+      expEdges.forEach((e) => {
         const f = repOf(e.from);
         if (!visibleById.has(f)) return;          // the tail has to be on screen
         if (visibleById.has(repOf(e.to))) return; // already a drawn link
@@ -902,7 +950,8 @@
       const d = edgePath(a, b);
       const over = nested(e.from) || nested(e.to);
       const grp = el("g", { class: "edgeg" + (e.temp ? " temp" : "") + (over ? " over" : "")
-                            + (e.loop ? " loop" : "") + (e.bridged ? " calc" : "") },
+                            + (e.loop ? " loop" : "") + (e.bridged ? " calc" : "")
+                            + (e.tagSrc ? " tagged" : "") },
                      over ? gEdgesTop : gEdges);
       const p = el("path", {
         d: d,
@@ -914,6 +963,7 @@
       t.textContent = a.description + " → " + b.description
         + (e.temp ? "  (temporary)" : "")
         + (e.bridged ? "  (calculated — not a link in the file)" : "")
+        + (e.tagSrc ? "  (tag: " + e.tagSrc.fromTag + ")" : "")
         + "  (click to select)";
       hit.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -1592,7 +1642,7 @@
 
   function selectEdge(e) {
     if (selected) deselect();
-    selEdge = { from: e.from, to: e.to, bridged: !!e.bridged };
+    selEdge = { from: e.from, to: e.to, bridged: !!e.bridged, tagLink: !!e.tagSrc };
     $("edgeFrom").textContent = G.byId.get(e.from).description;
     $("edgeTo").textContent = G.byId.get(e.to).description;
 
@@ -1605,6 +1655,11 @@
           + "Show the finished work to edit the real links."
         : "Not a real link — it stands in for tasks inside a closed box. "
           + "Reopen the box to edit the actual links.";
+    } else if (e.tagSrc) {
+      $("delEdge").disabled = true;
+      $("edgeNote").textContent = "Stands for the tag-link “" + e.tagSrc.fromTag
+        + "” — every task carrying that tag feeds " + short(e.to) + ". Edit the tag on "
+        + short(e.from) + ", or remove the tag prerequisite from " + short(e.to) + "'s In list.";
     } else {
       $("delEdge").disabled = false;
       $("edgeNote").textContent = "";
@@ -1665,7 +1720,7 @@
   }
 
   function deleteEdge() {
-    if (!selEdge || selEdge.bridged) return;
+    if (!selEdge || selEdge.bridged || selEdge.tagLink) return;
     const from = selEdge.from, to = selEdge.to;
     selEdge = null;
     $("edgeCard").classList.remove("show");
@@ -1823,7 +1878,7 @@
     $("ghost").classList.toggle("temp", linkTemp);
     const box = $("linkNew");
     box.placeholder = side === "in"
-      ? "Search for the task that comes before, or name a new one"
+      ? "Search for a task or tag that comes before, or name a new task"
       : "Search for the task that comes after, or name a new one";
     box.value = "";
     clearNestHits();
@@ -1925,12 +1980,13 @@
 
   function serialize() {
     const doc = Object.assign({}, G.source);   // keep any keys we don't model
-    delete doc.outOfScope;                    // tags and scope are gone; don't carry them
+    delete doc.outOfScope;                    // out-of-scope styling is gone; don't carry it
     return JSON.stringify(Object.assign(doc, {
       nodes: G.allNodes.filter((n) => !n.synthetic).map((n) => {
         const out = Object.assign({}, n.raw, { uuid: n.uuid, description: n.description });
         delete out.category;
-        delete out.tags;
+        if (n.tags && n.tags.length) out.tags = n.tags.slice();
+        else delete out.tags;
         if (n.difficulty) out.difficulty = n.difficulty;
         else delete out.difficulty;
         if (n.doneSelf) out.done = true;
@@ -1955,7 +2011,10 @@
         return out;
       }),
       edges: G.allEdges.map((e) => {
-        const out = Object.assign({}, e.raw, { from: e.from, to: e.to });
+        const out = Object.assign({}, e.raw);
+        if (e.fromTag !== undefined) { out.fromTag = e.fromTag; delete out.from; }
+        else { out.from = e.from; delete out.fromTag; }
+        out.to = e.to;
         if (e.temp) out.temp = true;
         else delete out.temp;
         return out;
@@ -2548,13 +2607,93 @@
      copy into. Only the eligibility test differs. --- */
 
   const NEST_HITS = 12;
-  let nestHits = [];     // uuids currently listed
+  let nestHits = [];     // hit descriptors currently listed: {kind:"task",uuid} or {kind:"tag",tag}
   let nestPick = -1;     // keyboard highlight, -1 = none
 
   const picking = () => (nesting ? "nest" : (linking ? "link" : (duping ? "dupe" : null)));
   const pickProblem = (uuid) => (nesting ? nestProblem(uuid) : (linking ? linkProblem(uuid) : dupeProblem(uuid)));
-  const pickPreview = (uuid) => (nesting ? previewNest(uuid) : (linking ? previewTarget(uuid) : previewDupe(uuid)));
-  const pickChoose = (uuid) => (nesting ? completeNest(uuid) : (linking ? completeLink(uuid) : chooseDupe(uuid)));
+
+  // A picker hit is either a task ({kind:"task", uuid}) or — only when
+  // linking a task or gate's In side — a tag ({kind:"tag", tag, count}).
+  const pickPreview = (hit) => {
+    if (!hit) {
+      if (nesting) previewNest(null);
+      else if (linking) previewTarget(null);
+      else if (duping) previewDupe(null);
+      return;
+    }
+    if (hit.kind === "tag") { previewTagHit(hit); return; }
+    if (nesting) previewNest(hit.uuid);
+    else if (linking) previewTarget(hit.uuid);
+    else previewDupe(hit.uuid);
+  };
+  const pickChoose = (hit) => {
+    if (hit.kind === "tag") { chooseTagLink(hit.tag); return; }
+    if (nesting) completeNest(hit.uuid);
+    else if (linking) completeLink(hit.uuid);
+    else chooseDupe(hit.uuid);
+  };
+
+  // Tags currently linked into `uuid` (lower-cased, for case-insensitive
+  // duplicate checks) — a tag already picked isn't offered again.
+  function linkedTagsInto(uuid) {
+    const set = new Set();
+    G.allEdges.forEach((e) => { if (e.fromTag !== undefined && e.to === uuid) set.add(e.fromTag.toLowerCase()); });
+    return set;
+  }
+
+  function tagCountAll(tag) {
+    return G.allNodes.filter((n) => (n.tags || []).includes(tag)).length;
+  }
+
+  const TAG_HITS = 8;
+
+  // Matching tags for the in/out search bar — only offered on a task or
+  // gate's In side (section 6, "Tag-based links"). Existing tags that match
+  // the query come first; typing text that names no existing tag offers
+  // creating a new one, the same way an unmatched task name offers Create.
+  function tagHitsFor(q) {
+    if (!linking || linking.side !== "in") return [];
+    const already = linkedTagsInto(linking.uuid);
+    const catalog = tagCatalog();
+    const matches = catalog.filter((t) => !already.has(t.toLowerCase()) && t.toLowerCase().indexOf(q) !== -1)
+      .slice(0, TAG_HITS)
+      .map((t) => ({ kind: "tag", tag: t, count: tagCountAll(t) }));
+    const raw = $("linkNew").value.trim();
+    const exact = catalog.some((t) => t.toLowerCase() === q);
+    if (raw && !exact && !already.has(raw.toLowerCase())) {
+      matches.push({ kind: "tag", tag: raw, count: tagCountAll(raw), isNew: true });
+    }
+    return matches;
+  }
+
+  function previewTagHit(hit) {
+    G.nodes.forEach((n) => n.node.classList.remove("target", "blocked"));
+    const tagged = new Set(G.allNodes.filter((n) => (n.tags || []).includes(hit.tag)).map((n) => n.uuid));
+    G.nodes.forEach((n) => { if (tagged.has(n.uuid)) n.node.classList.add("target"); });
+    const who = esc(G.byId.get(linking.uuid).description);
+    const extra = hit.isNew
+      ? "no task carries this tag yet — it applies once one does"
+      : plural(hit.count, "task") + " carry it now";
+    $("linkMsg").innerHTML = "Add every task tagged <b>" + esc(hit.tag) + "</b> as a prerequisite of "
+      + who + ' <span class="why">— ' + extra + "</span>";
+  }
+
+  function chooseTagLink(tag) {
+    if (!linking || linking.side !== "in") return;
+    const to = linking.uuid;
+    const dup = G.allEdges.some((e) => e.fromTag && e.fromTag.toLowerCase() === tag.toLowerCase() && e.to === to);
+    if (dup) { $("linkMsg").innerHTML = '<span class="why">That tag-link already exists.</span>'; return; }
+    cancelLink();
+    pushHistory();
+    const data = JSON.parse(serialize());
+    const edge = { fromTag: tag, to: to };
+    if (linkTemp) edge.temp = true;
+    data.edges.push(edge);
+    build(JSON.stringify(data, null, 2), { keepView: true, keepFilter: true, select: to, animate: true });
+    setDirty(true);
+    note("Linked tag “" + tag + "” → " + short(to) + (linkTemp ? " (temporary)." : "."));
+  }
 
   function clearNestHits() {
     nestHits = [];
@@ -2597,8 +2736,9 @@
       if (found.length < NEST_HITS) found.push(n);
       else over++;
     });
+    const tagHits = tagHitsFor(q);
 
-    if (!found.length) {
+    if (!found.length && !tagHits.length) {
       const li = document.createElement("li");
       li.className = "none";
       const q0 = "“" + $("linkNew").value.trim() + "”";
@@ -2636,11 +2776,12 @@
         li.appendChild(m);
       }
 
+      const hit = { kind: "task", uuid: n.uuid };
       li.addEventListener("mousedown", (ev) => ev.preventDefault());   // keep focus in the field
-      li.addEventListener("click", () => pickChoose(n.uuid));
-      li.addEventListener("mouseenter", () => pickPreview(n.uuid));
+      li.addEventListener("click", () => pickChoose(hit));
+      li.addEventListener("mouseenter", () => pickPreview(hit));
       box.appendChild(li);
-      nestHits.push(n.uuid);
+      nestHits.push(hit);
     });
 
     if (over) {
@@ -2649,6 +2790,30 @@
       li.textContent = over + " more match — keep typing to narrow it down.";
       box.appendChild(li);
     }
+
+    tagHits.forEach((hit) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.className = "tagoption";
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      const lbl = document.createElement("b");
+      lbl.textContent = "Tag: ";
+      nm.appendChild(lbl);
+      nm.appendChild(markMatch(hit.tag, hit.isNew ? "" : q));
+      li.appendChild(nm);
+      const m = document.createElement("span");
+      m.className = "meta";
+      m.textContent = hit.isNew ? "new tag" : plural(hit.count, "task");
+      li.appendChild(m);
+
+      li.addEventListener("mousedown", (ev) => ev.preventDefault());
+      li.addEventListener("click", () => pickChoose(hit));
+      li.addEventListener("mouseenter", () => pickPreview(hit));
+      box.appendChild(li);
+      nestHits.push(hit);
+    });
   }
 
   function moveNestPick(step) {
@@ -2878,6 +3043,117 @@
     n.difficulty = level;
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid }, "setting difficulty");
     setDirty(true);
+  }
+
+  // Every tag any task in the file currently carries, so a task can pick up
+  // one already in use without retyping it.
+  function tagCatalog() {
+    const seen = new Set();
+    const out = [];
+    if (G) G.allNodes.forEach((n) => (n.tags || []).forEach((t) => {
+      if (!seen.has(t)) { seen.add(t); out.push(t); }
+    }));
+    return out.sort((a, b) => a.localeCompare(b));
+  }
+
+  function setTags(uuid, tags) {
+    const n = nodeOf(uuid);
+    if (!n) return;
+    pushHistory();
+    n.tags = tags;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid }, "changing tags");
+    setDirty(true);
+  }
+
+  function addTag(uuid, tag) {
+    const n = nodeOf(uuid);
+    if (!n) return;
+    const t = String(tag).replace(/\s+/g, " ").trim();
+    if (!t || n.tags.includes(t)) return;
+    setTags(uuid, n.tags.concat([t]));
+  }
+
+  function removeTag(uuid, tag) {
+    const n = nodeOf(uuid);
+    if (!n) return;
+    setTags(uuid, n.tags.filter((t) => t !== tag));
+  }
+
+  function drawTags(n) {
+    const box = $("insTags");
+    box.textContent = "";
+    if (n.gate) {
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      hint.textContent = "not used for gates";
+      box.appendChild(hint);
+      return;
+    }
+
+    if (n.tags.length) {
+      const chips = document.createElement("div");
+      chips.className = "tagchips";
+      n.tags.forEach((t) => {
+        const chip = document.createElement("span");
+        chip.className = "tagchip";
+        const nm = document.createElement("span");
+        nm.textContent = t;
+        chip.appendChild(nm);
+        const x = document.createElement("button");
+        x.type = "button";
+        x.className = "cut";
+        x.textContent = "×";
+        x.title = "Remove this tag";
+        x.setAttribute("aria-label", "Remove tag " + t);
+        x.addEventListener("click", () => removeTag(n.uuid, t));
+        chip.appendChild(x);
+        chips.appendChild(chip);
+      });
+      box.appendChild(chips);
+    }
+
+    const inUse = tagCatalog().filter((t) => !n.tags.includes(t));
+    if (inUse.length) {
+      const stack = document.createElement("div");
+      stack.className = "tempstack";
+      inUse.forEach((t) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = t;
+        b.title = "Add this tag";
+        b.addEventListener("click", () => addTag(n.uuid, t));
+        stack.appendChild(b);
+      });
+      box.appendChild(stack);
+    }
+
+    const row = document.createElement("div");
+    row.className = "tempnew";
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.placeholder = "new tag…";
+    inp.spellcheck = false;
+    inp.autocomplete = "off";
+    inp.setAttribute("aria-label", "New tag");
+    const go = document.createElement("button");
+    go.type = "button";
+    go.textContent = "Add";
+    go.title = "Add this tag to the task";
+    const submit = () => {
+      const t = inp.value.trim();
+      if (!t) { inp.focus(); return; }
+      inp.value = "";
+      addTag(n.uuid, t);
+    };
+    go.addEventListener("click", submit);
+    inp.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); submit(); }
+      else if (e.key === "Escape") { inp.value = ""; inp.blur(); }
+    });
+    row.appendChild(inp);
+    row.appendChild(go);
+    box.appendChild(row);
   }
 
   let notesFor = null;    // uuid whose notes are in the box
@@ -3276,6 +3552,7 @@
     drawDetails(n);
     drawNotes(n);
     drawDifficulty(n);
+    drawTags(n);
     resetDeleteButton(n);
     drawWhereabouts(uuid, here);
 
@@ -3304,27 +3581,51 @@
   }
 
 
+  function removeTagEdge(tag, to) {
+    const gone = "tag “" + tag + "” → " + short(to);
+    pushHistory();
+    const data = JSON.parse(serialize());
+    data.edges = data.edges.filter((x) => !(x.fromTag === tag && x.to === to));
+    safeBuild(JSON.stringify(data, null, 2),
+              { keepView: true, keepFilter: true, animate: true, select: to },
+              "deleting a tag prerequisite");
+    setDirty(true);
+    note("Deleted " + gone + " — Ctrl+Z to undo.");
+  }
+
   // Lists the links that actually exist in the document — including links to
   // tasks currently hidden — and never the bridges drawn across hidden work.
+  // A tag-link is one edge in the file no matter how many tasks it currently
+  // matches, so it gets one row here too, not one per matching task.
   function neighbours(box, dir, uuid) {
     box.textContent = "";
-    const rows = G.allEdges
-      .filter((e) => (dir === "in" ? e.to === uuid : e.from === uuid))
-      .map((e) => ({ other: dir === "in" ? e.from : e.to, temp: e.temp, edge: e }));
+    const taskRows = G.allEdges
+      .filter((e) => e.fromTag === undefined && (dir === "in" ? e.to === uuid : e.from === uuid))
+      .map((e) => ({ kind: "task", other: dir === "in" ? e.from : e.to, temp: e.temp }));
+    const tagRows = dir === "in"
+      ? G.allEdges.filter((e) => e.fromTag !== undefined && e.to === uuid).map((e) => ({
+          kind: "tag", tag: e.fromTag, temp: e.temp,
+          count: G.allNodes.filter((n) => (n.tags || []).includes(e.fromTag)).length
+        }))
+      : [];
+    const rows = taskRows.concat(tagRows);
     if (!rows.length) { box.textContent = "—"; return; }
 
     const ul = document.createElement("ul");
     rows.forEach((r) => {
-      const node = G.allById.get(r.other);
-      const from = dir === "in" ? r.other : uuid;
-      const to = dir === "in" ? uuid : r.other;
       const li = document.createElement("li");
       li.className = "edgerow";
       const nm = document.createElement("span");
-      nm.textContent = (node && node.description) || r.other;
-      if (!G.byId.has(r.other)) {          // linked task is filtered out of view
-        li.classList.add("offscreen");
-        nm.title = "currently hidden";
+      if (r.kind === "tag") {
+        nm.textContent = "tag: " + r.tag + " — " + plural(r.count, "task");
+        if (!r.count) { li.classList.add("offscreen"); nm.title = "no task carries this tag yet"; }
+      } else {
+        const node = G.allById.get(r.other);
+        nm.textContent = (node && node.description) || r.other;
+        if (!G.byId.has(r.other)) {        // linked task is filtered out of view
+          li.classList.add("offscreen");
+          nm.title = "currently hidden";
+        }
       }
       if (r.temp) {
         li.classList.add("temprow");
@@ -3334,9 +3635,15 @@
       x.type = "button";
       x.className = "cut";
       x.textContent = "×";
-      x.title = "Delete this link";
-      x.setAttribute("aria-label", "Delete link to " + nm.textContent);
-      x.addEventListener("click", () => removeEdge(from, to, uuid));
+      x.title = r.kind === "tag" ? "Delete this tag prerequisite" : "Delete this link";
+      x.setAttribute("aria-label", r.kind === "tag" ? "Delete tag-link " + r.tag
+                                                      : "Delete link to " + nm.textContent);
+      x.addEventListener("click", () => {
+        if (r.kind === "tag") { removeTagEdge(r.tag, uuid); return; }
+        const from = dir === "in" ? r.other : uuid;
+        const to = dir === "in" ? uuid : r.other;
+        removeEdge(from, to, uuid);
+      });
       li.appendChild(nm);
       li.appendChild(x);
       ul.appendChild(li);

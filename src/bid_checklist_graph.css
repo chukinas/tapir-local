@@ -297,6 +297,11 @@ svg#canvas.dragging { cursor: move; }
 /* Not in the file — worked out from links the filter has taken away. */
 .edgeg.calc .edge { stroke-dasharray: 7 5; opacity: .5; }
 
+/* A tag-link's fan-out: one line per task currently carrying the tag. Real,
+   not calculated, so full opacity — a dash-dot of its own tells it apart
+   from an ordinary link, a temporary link's dots and a calculated dash. */
+.edgeg.tagged .edge { stroke-dasharray: 6 3 1.5 3; }
+
 .navbox {
   display: inline-flex;
   align-items: center;
@@ -581,6 +586,26 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--surface-2);
+}
+
+/* a task's own tags, in the Node Details Flyout */
+.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.tagchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 10px;
+  font-size: 12.5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+/* a tag offered alongside tasks in the in/out search results */
+#linkHits li.tagoption { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+#linkHits li.tagoption:hover,
+#linkHits li.tagoption[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 #ghost.temp { stroke-dasharray: 1.5 5; stroke-linecap: round; }
