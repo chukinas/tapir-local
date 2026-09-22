@@ -484,8 +484,6 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 - Selecting a task colours its upstream and downstream chain. It never dims the
   rest of the board — only a search does that.
 - Completed work is struck through and dashed; out-of-scope styling is gone.
-- Every card shows its short uuid, its in/out counts, and a marker for a
-  permanent note or a temporary task.
 - A card carrying a permanent note shows the note's own text, italicised,
   wrapped and cut off with an ellipsis past the same line limit a per-job
   note is held to, under its own separator line. A card carrying both shows

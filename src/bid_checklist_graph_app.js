@@ -1018,16 +1018,12 @@
         const id = el("text", { class: "id", x: PAD_X + RAIL_W, y: hh - PAD_TOP + 2 }, hdr);
         id.textContent = n.synthetic
           ? plural(n.kids.length, "task") + " set aside here"
-          : n.uuid.slice(0, 8) + " · in " + n.in.length + " · out " + n.out.length
-            + (n.kids.length ? " · holds " + n.kids.length : "")
-            + (n.details ? " · details" : "")
-            + (n.pSpec ? " · temporary" : "");
+          : (n.details ? "details" : "");
       }
 
       const title = el("title", {}, grp);
       title.textContent = n.description
-        + (n.difficulty ? "\n" + n.difficulty : "")
-        + "\n" + n.uuid;
+        + (n.difficulty ? "\n" + n.difficulty : "");
       if (hdrGrp) {
         const title2 = el("title", {}, hdrGrp);
         title2.textContent = title.textContent;
