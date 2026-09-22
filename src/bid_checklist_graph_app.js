@@ -967,6 +967,29 @@
       });
       }
 
+      // A temporary group is display-only, so it carries no tick — this is
+      // its one header control, in the same top-right spot the tick would
+      // otherwise sit.
+      if (n.synthetic) {
+      const addBtn = el("g", {
+        class: "addTemp",
+        transform: `translate(${n.w - 24},9)`,
+        tabindex: "0",
+        role: "button",
+        "aria-label": "Add a task to " + n.description
+      }, hdr);
+      el("rect", { class: "addTempBox", x: 0, y: 0, width: 15, height: 15, rx: 3.5 }, addBtn);
+      el("path", { class: "addTempMark", d: "M 7.5 3.5 V 11.5 M 3.5 7.5 H 11.5" }, addBtn);
+      const at = el("title", {}, addBtn);
+      at.textContent = "Add a task to “" + n.description + "”";
+      const go = (ev) => { ev.stopPropagation(); ev.preventDefault(); addTaskToTempGroup(n.description); };
+      addBtn.addEventListener("click", go);
+      addBtn.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+      addBtn.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") go(ev);
+      });
+      }
+
       if (n.gate) {
         const cx = n.w / 2;
         const top = n.h / 2 - ((n.lines.length - 1) * LINE_H) / 2 + 5;
@@ -1713,6 +1736,26 @@
     box.focus({ preventScroll: true });
     box.select();
     note("Task added — type its name, Enter to save. Use the + handles to link it.");
+  }
+
+  // Same as addNode(), but parked straight into a temporary group instead of
+  // landing standalone — the box's own + control, not the nav's.
+  function addTaskToTempGroup(name) {
+    if (linking) cancelLink();
+    pushHistory();
+    const id = newUuid();
+    const fresh = { uuid: id, description: "New task", tempGroup: name };
+    const data = JSON.parse(serialize());
+    data.nodes.push(fresh);
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id, animate: true },
+                   "adding a task")) return;
+    setDirty(true);
+    centreOn(G.byId.get(id));
+    const box = $("insTitle");
+    box.focus({ preventScroll: true });
+    box.select();
+    note("Task added to “" + name + "” — type its name, Enter to save.");
   }
 
   /* ---------- linking ---------- */
