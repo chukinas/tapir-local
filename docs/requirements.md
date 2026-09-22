@@ -223,6 +223,12 @@ into a drawn-only box named for it, its prerequisites are dropped from the
 drawing, and its downstream links are kept. The box is never saved. **Reset**
 takes the task back out with all its original links intact.
 
+A **+** control in the box's header adds a new task directly into that
+group — blank description, no difficulty marker, no notes, no permanent
+note, no tags, marked **Temporary** — with the group already assigned, and
+opens its Node Details Flyout (see above) right away so the description can
+be typed in.
+
 ### Duplicating into groups
 
 For a task that neither holds nested tasks nor is a gate — a group can't
@@ -582,10 +588,6 @@ not
   currently drops a parked task's prerequisites from the drawing entirely
   (only its downstream links are kept); this would keep incoming links to
   the temp-group box instead of dropping them.
-- New feature: a way to put a new temporary task straight into a temporary
-  group at creation, rather than only via inheriting the linked-from task's
-  group (section 6, "Links") or moving it in afterward through the flyout's
-  Temporary assignment field (section 6, "Node Details Flyout").
 - Replace the starter checklist in `bid_checklist_graph_seed.js` (section 1)
   with a smaller example that still shows off every feature: completed
   tasks, task groups, gates, a loop, a temporary group, temporary tasks and
