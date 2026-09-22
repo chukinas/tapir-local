@@ -1711,7 +1711,10 @@
     setDirty(true);
     centreOn(G.byId.get(id));
     const box = $("insTitle");
-    box.focus();
+    // preventScroll: focusing mid-flyout-transition would otherwise make the
+    // browser scroll the panel edge into view and drag the just-closed data
+    // panel back into a partial view along with it.
+    box.focus({ preventScroll: true });
     box.select();
     note("Task added — type its name, Enter to save. Use the + handles to link it.");
   }
