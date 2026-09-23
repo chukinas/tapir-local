@@ -558,11 +558,19 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   boxes can be landmarks at once. A landmark hidden by the finished-work
   filter isn't drawn; shown, it keeps its halo alongside the completed
   styling. The halo never dims or recolours anything else on the board.
-- A card carrying a permanent note shows the note's own text, italicised,
-  wrapped and cut off with an ellipsis past the same line limit a per-job
-  note is held to, under its own separator line. A card carrying both shows
-  the permanent note first, then the per-job note below it under a second
-  separator.
+- A card carrying a permanent note shows the note's whole text, wrapped, under
+  its own separator line — no line limit and no ellipsis, the card growing as
+  tall as the note needs. A per-job note is cut off with an ellipsis past its
+  line limit. A card carrying both shows the permanent note
+  first, then the per-job note below it under a second separator.
+- The two kinds of note are styled apart on a card: a permanent note is
+  upright (not italic), regular weight, in the card's full-strength text
+  colour, and indented slightly (10px) from the left edge a per-job note
+  starts at, its wrap width narrowed to match; a per-job note is flush left
+  in the lighter secondary text colour. Both use the same monospace face,
+  size and weight, so neither competes with the task's title. On completed
+  work both fade to the same muted colour, the permanent note keeping its
+  indent.
 
 ---
 
@@ -670,10 +678,9 @@ not
   to support at least: the active/first column, the second column, and a
   column ahead of the active one (i.e. a "-1" position, left of the Next Up
   Band).
-- Show a card's note text in full instead of cutting it off with an ellipsis
-  past the line limit (section 10, "Presentation" — applies to both the
-  permanent note and the per-job note). Accept that this makes cards with
-  notes taller.
+- Show a card's per-job note text in full instead of cutting it off with an
+  ellipsis past the line limit (section 10, "Presentation"). Accept that this
+  makes cards with notes taller.
 - The **Notes** field's "list in Notes panel" tick (section 6, "Node Details
   Flyout", `pinned`) is greyed out/disabled until per-job note text is
   entered. It should always be available to check, regardless of whether
