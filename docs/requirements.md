@@ -428,7 +428,8 @@ marked temporary, it says so and changes nothing.
 - **Whenever the header names a file that isn't linked** (a file remembered
   from before whose write access the browser needs re-granted), a **Relink**
   button sits directly to the right of the file name. Relink asks the browser
-  for write access and, once granted, reconnects to that file. This header
+  for write access and, once granted, reconnects to that file and fits the
+  board to the screen (section 9). This header
   button is the only Relink control; the Data panel has none. Relink forms a single
   button group with an **…** (ellipsis) button on its right, sized and set in
   the same type as an ordinary button; the ellipsis opens the Data panel.
@@ -489,6 +490,12 @@ in step with the nodes' animation. If that task disappears, the nearest survivin
 task to the middle of the view is held instead. A deliberate view move — Fit,
 centring on a new task, a zoom, your own pan — calls the hold off rather than
 fighting it.
+
+**A freshly opened board is fitted to the screen.** Opening the page,
+reconnecting with Relink, and linking a JSON file each frame the whole board
+exactly as the Fit button does, however far that has to zoom out. The fit
+lands after the webfonts finish loading, so the final framing matches the
+board as it is actually drawn.
 
 Nodes glide to their new places on a structural edit; anything leaving fades out.
 
@@ -632,3 +639,8 @@ not
   relates to the existing step-through-hits behavior Enter has today — e.g.
   fit-all on the first Enter, then step through on subsequent presses, or fit
   is a separate trigger entirely.
+- New feature: a per-gate option, "Hide when no predecessors" (section 3,
+  node fields). A gate with no prerequisites is never cleared (section 4) and
+  today just sits on the board indefinitely; with this set, that gate is
+  dropped from the view instead, the same as a gate with no visible link on
+  either side already is.
