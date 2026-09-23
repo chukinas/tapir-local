@@ -155,6 +155,7 @@
         details: typeof n.details === "string" ? n.details : "",
         pinned: n.pinned === true,
         landmark: n.gate !== true && n.landmark === true,
+        hideCleared: n.gate === true && n.hideWhenCleared === true,
         groupSelf: groupOf(n),
         group: groupOf(n),
         tgroup: tempGroupOf(n),
@@ -306,11 +307,12 @@
     // Clearing a gate's prerequisites doesn't retire it. A milestone earns its
     // place as long as anything either side of it is still outstanding — the
     // work waiting on the far side still wants the marker in front of it. Only
-    // when everything it touches is finished does it go.
+    // when everything it touches is finished does it go. A gate flagged
+    // hide-when-cleared opts out of that: it goes the moment it clears.
     const done = (id) => { const q = byId.get(id); return q.done || (q.gate && q.passed); };
     allNodes.forEach((n) => {
       n.spent = n.gate && n.passed
-             && parentsOf.get(n.uuid).concat(kids.get(n.uuid)).every(done);
+             && (n.hideCleared || parentsOf.get(n.uuid).concat(kids.get(n.uuid)).every(done));
     });
 
     const inactive = (n) => n.done || n.spent;
@@ -1973,6 +1975,8 @@
         else delete out.pinned;
         if (n.landmark && !n.gate) out.landmark = true;
         else delete out.landmark;
+        if (n.hideCleared && n.gate) out.hideWhenCleared = true;
+        else delete out.hideWhenCleared;
         return out;
       }),
       edges: G.allEdges.map((e) => {
@@ -2228,6 +2232,41 @@
     n.landmark = value;
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: false },
               "marking a landmark");
+    setDirty(true);
+  }
+
+  // Gates only: the row isn't shown for a task at all.
+  function drawHideCleared(n) {
+    const box = $("insHideCleared");
+    box.textContent = "";
+    box.hidden = $("insHideClearedLabel").hidden = !n.gate;
+    if (!n.gate) return;
+    const lab = document.createElement("label");
+    lab.className = "pinbox";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = n.hideCleared;
+    cb.addEventListener("change", () => setHideCleared(n.uuid, cb.checked));
+    const txt = document.createElement("span");
+    txt.textContent = "hide when cleared";
+    lab.appendChild(cb);
+    lab.appendChild(txt);
+    box.appendChild(lab);
+
+    const say = document.createElement("div");
+    say.className = "hint";
+    say.style.marginTop = "4px";
+    say.textContent = "hidden once every prerequisite is complete, even with work still waiting behind it";
+    box.appendChild(say);
+  }
+
+  function setHideCleared(uuid, value) {
+    const n = nodeOf(uuid);
+    if (!n || !n.gate || n.hideCleared === value) return;
+    pushHistory();
+    n.hideCleared = value;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
+              "changing when a gate hides");
     setDirty(true);
   }
 
@@ -3607,6 +3646,7 @@
     drawNotes(n);
     drawDifficulty(n);
     drawLandmark(n);
+    drawHideCleared(n);
     drawTags(n);
     resetDeleteButton(n);
     drawWhereabouts(uuid, here);
