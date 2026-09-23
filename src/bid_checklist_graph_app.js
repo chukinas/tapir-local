@@ -1744,7 +1744,7 @@
     if (linking) cancelLink();
     pushHistory();
     const id = newUuid();
-    const fresh = { uuid: id, description: "New task", tempGroup: name };
+    const fresh = { uuid: id, description: "New task", tempGroup: name, projectSpecific: true };
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
     if (!safeBuild(JSON.stringify(data, null, 2),
