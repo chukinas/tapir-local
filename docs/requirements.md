@@ -203,8 +203,9 @@ It holds:
   task shows the box's name with an × to take it out, and a Reassign button
   reopening that same search to put it in a different one
 - **Difficulty** — easy / medium / hard
-- **Tags** — a button per tag already used elsewhere in the file, then a field
-  to add a new one; each tag already on the task shows as a removable chip
+- **Tags** — only the tags this task carries, each as a removable chip,
+  followed by a **+** button that opens the tag picker (see below). Tags the
+  task doesn't carry never appear in the flyout itself
 - **In** and **Out** — the real links, each removable
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
 - **Notes** — per-job, with a tick to list it in the Notes panel
@@ -215,6 +216,24 @@ The **⋯ menu** holds *Add permanent note*, *Duplicate* (see below), and the
 
 Deleting a task rejoins its parents to its children so the chain isn't broken.
 Deleting a box frees what it held rather than deleting it.
+
+#### Tag picker
+
+The Tags row's **+** button opens a modal over the board listing every tag
+any task in the file currently carries, sorted alphabetically, each shown as
+selected or not for this task. Clicking a tag toggles it on or off for the
+task. A field at the bottom takes a new tag name; entering it adds that tag
+to the task and to the list, selected. Each change applies to the task the
+moment it's made — there's no separate save or cancel — and the flyout's
+Tags row updates to match while the modal is open. A tag toggled off stays
+listed until the modal closes, even when no task carries it any more, so it
+can be toggled straight back on.
+
+The modal closes three ways: its **Close** button, a click anywhere outside
+it, or Escape. Closing keeps every change made.
+
+Gates can't carry tags, so a gate's Tags row shows a short "not used for
+gates" note and no **+** button.
 
 ### Temporary groups
 
@@ -293,8 +312,8 @@ the selection; the Delete key removes the selected link.
 
 ### Tag-based links
 
-A task carries zero or more free-text **tags**, added in its Node Details
-Flyout (see above); gates can't carry tags. A tag isn't a node in its own
+A task carries zero or more free-text **tags**, added through the tag picker
+in its Node Details Flyout (see above); gates can't carry tags. A tag isn't a node in its own
 right — it exists only as long as some task carries it, and drops out of
 every picker the moment the last task carrying it loses it.
 
@@ -644,3 +663,8 @@ not
   today just sits on the board indefinitely; with this set, that gate is
   dropped from the view instead, the same as a gate with no visible link on
   either side already is.
+- New feature: let a task or group be flagged as a visual anchor on the
+  board — a halo or a thicker/darker border, something that reads at a
+  glance — so re-opening the board after time away gives an immediate place
+  to re-orient from. Name still undecided ("in focus" was floated but felt
+  ambiguous); pick a clearer term before drafting this.
