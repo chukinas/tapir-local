@@ -425,6 +425,16 @@ marked temporary, it says so and changes nothing.
   unsaved badge appears when there is anything pending. The badge sits directly to
   the left of the Data toggle, the two forming a single button group sized and
   set in the same type as an ordinary button; the badge is never clickable.
+- **Whenever the header names a file that isn't linked** (a file remembered
+  from before whose write access the browser needs re-granted), a **Relink**
+  button sits directly to the right of the file name. Relink asks the browser
+  for write access and, once granted, reconnects to that file. This header
+  button is the only Relink control; the Data panel has none. Relink forms a single
+  button group with an **…** (ellipsis) button on its right, sized and set in
+  the same type as an ordinary button; the ellipsis opens the Data panel.
+  Relink's red border runs unbroken on all four sides, including the edge
+  it shares with the ellipsis. The
+  group is gone whenever the file is linked, or when no file is named at all.
 - **Save as**, **Unlink**, **Load pasted JSON**, and **Revert** to the copy
   built into the page.
 - A failed render never leaves an empty canvas: the last graph that worked is put
@@ -613,3 +623,12 @@ not
 - New feature: let the **Status** field in the Node Details Flyout (section
   6) mark a task complete/open directly, the same way the card's tick box on
   the board does, instead of requiring the tick box itself.
+- Bug: the Next Up Band (section 5) should only ever land on a column because
+  of an incomplete task, never because of a gate. An outstanding gate sitting
+  alone in what would otherwise be the left-most column shouldn't anchor or
+  extend the band there.
+- New feature: pressing Enter after a search (section 6, "Search") should
+  pan/zoom the board to fit every match in view. Needs a decision on how this
+  relates to the existing step-through-hits behavior Enter has today — e.g.
+  fit-all on the first Enter, then step through on subsequent presses, or fit
+  is a separate trigger entirely.
