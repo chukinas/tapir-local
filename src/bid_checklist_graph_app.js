@@ -3781,6 +3781,21 @@
     [$("fitNextUp"), $("nowFit")].forEach((b) => { b.disabled = off; b.title = title; });
   }
 
+  // only the landmarks actually drawn — one the filter has hidden isn't framed
+  function drawnLandmarks() {
+    return G ? G.nodes.filter((n) => n.landmark) : [];
+  }
+
+  function fitLandmarks() {
+    frame(drawnLandmarks());
+  }
+
+  function updateFitLandmarks() {
+    const b = $("fitLandmarks");
+    b.disabled = !drawnLandmarks().length;
+    b.title = b.disabled ? "No landmark on the board to fit to" : "Fit every landmark to view";
+  }
+
   // a whole-graph fit can be too small to read; open near the sources instead
   // A freshly opened board — page load, Relink, a newly linked file — is
   // framed whole, exactly as Fit would. Remember where that left the view so
@@ -3922,6 +3937,7 @@
   $("addNode").addEventListener("click", addNode);
   $("fit").addEventListener("click", fit);
   $("fitNextUp").addEventListener("click", fitNextUp);
+  $("fitLandmarks").addEventListener("click", fitLandmarks);
   $("nowFit").addEventListener("click", fitNextUp);
   $("zin").addEventListener("click", () => {
     const r = svg.getBoundingClientRect();
@@ -4310,6 +4326,7 @@
     buildNotesList();
     buildNowColumn();
     updateFitNextUp();
+    updateFitLandmarks();
     runSearch(query, true);
     let shift = null;
     if (opts.keepView) {
