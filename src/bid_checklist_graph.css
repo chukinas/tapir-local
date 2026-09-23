@@ -21,6 +21,7 @@
   --done-fill: #6d7d8c;
   --gate: #2f7d4f;
   --loop: #c0392b;
+  --landmark: #7b4fc9;
   --gate-tint: 10%;
   --diff-tint: 8%;
   --dim: 0.16;
@@ -52,6 +53,7 @@
     --gate: #5cbd85;
   --loop: #ef6a5a;
     --loop: #ef6a5a;
+    --landmark: #b394f0;
     --gate-tint: 16%;
     --diff-tint: 14%;
     --dim: 0.14;
@@ -81,6 +83,7 @@
   --down-soft: #1d3546;
   --done-fill: #6a7c8b;
   --gate: #5cbd85;
+  --landmark: #b394f0;
   --gate-tint: 16%;
   --diff-tint: 14%;
   --dim: 0.14;
@@ -365,6 +368,19 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
   stroke-width: 1.25;
   rx: 7;
 }
+
+/* a landmark's halo: a wide stroke on the box's outline, behind the box, so
+   only its outer half shows; non-scaling keeps it the same on screen at any zoom */
+.node .halo {
+  fill: none;
+  stroke: var(--landmark);
+  stroke-opacity: .55;
+  stroke-width: 14;
+  vector-effect: non-scaling-stroke;
+  rx: 7;
+  pointer-events: none;
+}
+.node.group .halo { rx: 11; }
 
 .node .rail { fill: var(--line-strong); }
 .node .box { fill: var(--node-bg); }

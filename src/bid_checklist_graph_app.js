@@ -154,6 +154,7 @@
         notes: typeof n.notes === "string" ? n.notes : "",
         details: typeof n.details === "string" ? n.details : "",
         pinned: n.pinned === true,
+        landmark: n.gate !== true && n.landmark === true,
         groupSelf: groupOf(n),
         group: groupOf(n),
         tgroup: tempGroupOf(n),
@@ -195,7 +196,8 @@
       const box = {
         uuid: id, description: name, difficulty: null,
         doneSelf: false, done: false, gate: false,
-        notes: "", details: "", pinned: false, groupSelf: null, group: null, tgroup: null, pSpec: false,
+        notes: "", details: "", pinned: false, landmark: false,
+        groupSelf: null, group: null, tgroup: null, pSpec: false,
         tags: [],
         kids: [], raw: null, synthetic: true, in: [], out: [], layer: 0
       };
@@ -912,7 +914,8 @@
                + (n.kids.length && !holds ? " closed" : "")
                + (n.difficulty && !n.gate ? " diff-" + n.difficulty : "")
                + (n.done ? " done" : "") + (n.passed ? " passed" : "")
-               + (n.loop ? " loop" : "");
+               + (n.loop ? " loop" : "")
+               + (n.landmark ? " landmark" : "");
       const grp = el("g", {
         class: cls,
         transform: `translate(${n.x},${n.y})`,
@@ -931,6 +934,10 @@
       if (n.gate) {
         el("circle", { class: "box", cx: n.w / 2, cy: n.h / 2, r: n.w / 2 - 1 }, grp);
       } else {
+        // A landmark's halo is a wide stroke on the box's own outline, drawn
+        // behind it: the box covers the inner half, the outer half shows as
+        // a ring, and a non-scaling stroke keeps it the same on screen at any zoom.
+        if (n.landmark) el("rect", { class: "halo", x: 0, y: 0, width: n.w, height: n.h }, grp);
         el("rect", { class: "box", x: 0, y: 0, width: n.w, height: n.h }, grp);
         el("rect", { class: "rail", x: 1.5, y: 8, width: RAIL_W, height: hh - 16, rx: 2 }, hdr);
         if (holds) el("line", { class: "grouprule", x1: 1, y1: hh, x2: n.w - 1, y2: hh }, hdr);
@@ -1046,7 +1053,8 @@
 
       const title = el("title", {}, grp);
       title.textContent = n.description
-        + (n.difficulty ? "\n" + n.difficulty : "");
+        + (n.difficulty ? "\n" + n.difficulty : "")
+        + (n.landmark ? "\nlandmark" : "");
       if (hdrGrp) {
         const title2 = el("title", {}, hdrGrp);
         title2.textContent = title.textContent;
@@ -1540,6 +1548,7 @@
         c.uuid = fresh.get(id);
         c.projectSpecific = true;
         delete c.done;                                 // a fresh copy is work still to do
+        delete c.landmark;                             // the original stays the one to re-orient from
         if (id === src.uuid && targetGroup !== undefined) c.group = targetGroup;
         else if (c.group) c.group = fresh.get(c.group) || c.group;
         if (id === src.uuid) c.description = (from.description || "") + " (copy)";
@@ -1962,6 +1971,8 @@
         else delete out.details;
         if (n.pinned) out.pinned = true;
         else delete out.pinned;
+        if (n.landmark && !n.gate) out.landmark = true;
+        else delete out.landmark;
         return out;
       }),
       edges: G.allEdges.map((e) => {
@@ -2179,6 +2190,45 @@
       ? "drawn in the " + n.tgroup + " box, with nothing shown before it — what follows still is"
       : "collects it with the rest of that group and drops what comes before it from the drawing";
     box.appendChild(say);
+  }
+
+  function drawLandmark(n) {
+    const box = $("insLandmark");
+    box.textContent = "";
+    if (n.gate) {
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      hint.textContent = "not used for gates";
+      box.appendChild(hint);
+      return;
+    }
+    const lab = document.createElement("label");
+    lab.className = "pinbox";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = n.landmark;
+    cb.addEventListener("change", () => setLandmark(n.uuid, cb.checked));
+    const txt = document.createElement("span");
+    txt.textContent = "landmark";
+    lab.appendChild(cb);
+    lab.appendChild(txt);
+    box.appendChild(lab);
+
+    const say = document.createElement("div");
+    say.className = "hint";
+    say.style.marginTop = "4px";
+    say.textContent = "haloed on the board, as a place to re-orient from — cleared by Reset";
+    box.appendChild(say);
+  }
+
+  function setLandmark(uuid, value) {
+    const n = nodeOf(uuid);
+    if (!n || n.gate || n.landmark === value) return;
+    pushHistory();
+    n.landmark = value;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: false },
+              "marking a landmark");
+    setDirty(true);
   }
 
   function setProjectSpecific(uuid, value) {
@@ -2957,7 +3007,7 @@
     if (!n || n.gate === value) return;
     pushHistory();
     n.gate = value;
-    if (value) { n.difficulty = null; n.done = n.doneSelf = false; }   // gates carry neither
+    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.landmark = false; }   // gates carry none of these
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing task type");
     setDirty(true);
@@ -3556,6 +3606,7 @@
     drawDetails(n);
     drawNotes(n);
     drawDifficulty(n);
+    drawLandmark(n);
     drawTags(n);
     resetDeleteButton(n);
     drawWhereabouts(uuid, here);
@@ -3974,10 +4025,11 @@
     const done = live.filter((n) => n.doneSelf && stays(n));
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
+    const marks = live.filter((n) => n.landmark && stays(n));
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
-    if (!gone.size && !done.length && !notes.length && !flagged.length) {
+    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length) {
       resetBulk();
       note("Nothing to reset — the file is already clear.");
       return;
@@ -3995,6 +4047,7 @@
                                + " and " + plural(cut, "link"));
     if (notes.length) parts.push("clear " + plural(notes.length, "note"));
     if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
+    if (marks.length) parts.push("clear " + plural(marks.length, "landmark"));
 
     if (!armedReset) {
       armedReset = true;
@@ -4014,6 +4067,7 @@
       delete x.notes;                // pinned, and details, are deliberately left alone
       delete x.review;               // the old spelling
       delete x.tempGroup;            // nothing stays parked in a group
+      delete x.landmark;             // landmarks are for this job only
     });
     data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
     if (!safeBuild(JSON.stringify(data, null, 2),
