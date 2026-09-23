@@ -544,7 +544,7 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
   white-space: pre;
 }
 
-.node text.pnote { font-style: italic; }
+.node text.pnote { fill: var(--ink); }
 
 .notesep { stroke: var(--line); stroke-width: 1; }
 .node.done text.note { fill: var(--ink-3); }

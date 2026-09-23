@@ -12,6 +12,7 @@
   const GATE_TEXT_W = 116;
   const NOTE_LINE_H = 13;
   const NOTE_MAX_LINES = 3;
+  const PNOTE_INDENT = 10;    // a permanent note sits this far in from a per-job one
   const NOTE_FONT = '400 10.5px "IBM Plex Mono", ui-monospace, Menlo, monospace';
   const H_GAP = 88;
   const V_GAP = 22;
@@ -64,15 +65,15 @@
     return lines.length ? lines : [""];
   }
 
-  function noteLines(text, maxWidth) {
+  function noteLines(text, maxWidth, maxLines = NOTE_MAX_LINES) {
     meas.font = NOTE_FONT;
     const out = [];
     const src = String(text).split("\n");
-    for (let i = 0; i < src.length && out.length < NOTE_MAX_LINES; i++) {
+    for (let i = 0; i < src.length && out.length < maxLines; i++) {
       let line = src[i].replace(/\t/g, "    ");
       if (!line.trim()) { out.push(""); continue; }
       const indent = (line.match(/^ */) || [""])[0];
-      while (line.length && out.length < NOTE_MAX_LINES) {
+      while (line.length && out.length < maxLines) {
         if (meas.measureText(line).width <= maxWidth) { out.push(line); break; }
         let cut = line.length;
         while (cut > 1 && meas.measureText(line.slice(0, cut)).width > maxWidth) cut--;
@@ -82,8 +83,9 @@
         line = indent + line.slice(brk).replace(/^ +/, "");
       }
     }
-    const more = src.join("\n").split("\n").length > out.length
-      || out.join("\n").length < String(text).replace(/\t/g, "    ").length;
+    const more = out.length >= maxLines
+      && (src.join("\n").split("\n").length > out.length
+          || out.join("\n").length < String(text).replace(/\t/g, "    ").length);
     if (more && out.length) {
       const last = out[out.length - 1];
       meas.font = NOTE_FONT;
@@ -651,7 +653,7 @@
     const labelFont = '500 14px Archivo, sans-serif';
     const textW = width - PAD_X * 2 - RAIL_W;
     n.lines = wrap(n.description || n.uuid, textW - 22, labelFont);
-    n.pnoteLines = n.details ? noteLines(n.details, textW) : [];
+    n.pnoteLines = n.details ? noteLines(n.details, textW - PNOTE_INDENT, Infinity) : [];
     n.noteLines = n.notes ? noteLines(n.notes, textW) : [];
     n.head = headMetrics(n, LINE_H).head;
   }
@@ -1023,10 +1025,10 @@
             x2: n.w - PAD_X, y2: top - 9
           }, hdr);
           const pnote = el("text", {
-            class: "note pnote", x: PAD_X + RAIL_W, y: top + 2, "xml:space": "preserve"
+            class: "note pnote", x: PAD_X + RAIL_W + PNOTE_INDENT, y: top + 2, "xml:space": "preserve"
           }, hdr);
           n.pnoteLines.forEach((ln, i) => {
-            const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? NOTE_LINE_H : 0,
+            const ts = el("tspan", { x: PAD_X + RAIL_W + PNOTE_INDENT, dy: i ? NOTE_LINE_H : 0,
                                      "xml:space": "preserve" }, pnote);
             ts.textContent = ln || " ";
           });
