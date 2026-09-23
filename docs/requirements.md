@@ -59,6 +59,7 @@ survive a save untouched.
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 | `landmark`        | true                   | Flagged as a landmark (section 10). Not valid on a gate. Reset clears it |
+| `hideWhenCleared` | true                   | Gate only: the filter hides the gate as soon as it is cleared (section 4). Reset keeps it |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -105,7 +106,10 @@ all (section 6, "Tag-based links").
 **A gate is spent** — and only then may the filter hide it — when it is cleared
 *and* everything it touches on both sides is complete. A cleared gate that still
 feeds outstanding work stays on the board, drawn faded, because the work waiting
-behind it still wants the marker.
+behind it still wants the marker — unless the gate is flagged
+`hideWhenCleared`, in which case it is spent the moment it is cleared, whatever
+it feeds. Shown by the filter, such a gate is drawn faded like any other
+cleared gate.
 
 **A gate with no visible link on either side is dropped** from the view. It marks
 nothing, and it is never removed from the file.
@@ -207,6 +211,10 @@ It holds:
 - **Difficulty** — easy / medium / hard
 - **Landmark** — a tick to flag the task, or the box, as a landmark (section
   10). A gate has no Landmark row
+- **Hide when cleared** — gates only: a tick that sets `hideWhenCleared`
+  (section 4), letting the filter hide the gate as soon as every prerequisite
+  is complete, even while work behind it is still outstanding. A task has no
+  Hide when cleared row
 - **Tags** — only the tags this task carries, each as a removable chip,
   followed by a **+** button that opens the tag picker (see below). Tags the
   task doesn't carry never appear in the flyout itself
@@ -437,7 +445,8 @@ exactly what it is about to do. In one pass it:
 4. releases every task from its temporary group, and
 5. clears every landmark.
 
-Permanent notes and the "list in notes panel" ticks are left alone. Ctrl+Z undoes
+Permanent notes, the "list in notes panel" ticks and each gate's "hide when
+cleared" tick are left alone. Ctrl+Z undoes
 the whole thing in one step. If there is nothing to reset, or if every task is
 marked temporary, it says so and changes nothing.
 
@@ -681,8 +690,3 @@ not
   relates to the existing step-through-hits behavior Enter has today — e.g.
   fit-all on the first Enter, then step through on subsequent presses, or fit
   is a separate trigger entirely.
-- New feature: a per-gate option, "Hide when no predecessors" (section 3,
-  node fields). A gate with no prerequisites is never cleared (section 4) and
-  today just sits on the board indefinitely; with this set, that gate is
-  dropped from the view instead, the same as a gate with no visible link on
-  either side already is.
