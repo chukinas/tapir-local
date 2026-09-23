@@ -3680,19 +3680,15 @@
   }
 
   // a whole-graph fit can be too small to read; open near the sources instead
+  // A freshly opened board — page load, Relink, a newly linked file — is
+  // framed whole, exactly as Fit would. Remember where that left the view so
+  // the post-webfont re-measure can refit if nobody has moved it since.
+  let openedView = null;
   function openingView() {
     const r = svg.getBoundingClientRect();
     if (!G || !r.width) return;
     fit();
-    if (tf.k >= 0.5) return;
-    tf.k = 0.8;
-    tf.x = 48;
-    const roots = G.nodes.filter((n) => n.in.length === 0);
-    const cy = roots.length
-      ? roots.reduce((a, n) => a + n.y + n.h / 2, 0) / roots.length
-      : G.height / 2;
-    tf.y = r.height / 2 - cy * tf.k;
-    applyTf();
+    openedView = { x: tf.x, y: tf.y, k: tf.k };
   }
 
   function zoomAt(cx, cy, factor) {
@@ -4235,7 +4231,10 @@
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       const src = lastGood || $("json").value;
-      safeBuild(src, { keepView: true, keepFilter: true }, "re-measuring after fonts loaded");
+      const untouched = openedView && tf.x === openedView.x && tf.y === openedView.y
+        && tf.k === openedView.k;
+      if (safeBuild(src, { keepView: true, keepFilter: true }, "re-measuring after fonts loaded")
+          && untouched) openingView();
     });
   }
 })();
