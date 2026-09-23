@@ -3,7 +3,7 @@
 Блок-схема is a small set of static files, opened directly in a browser, that
 draws an electrical estimating bid checklist as a directed graph and lets the
 estimator work the job from it.
-This document describes what the app does as of 21 September 2026.
+This document describes what the app does as of 23 September 2026.
 
 ---
 
@@ -33,6 +33,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Next Up Band**  | The left-most column holding an incomplete task, read left to right — tinted on the board |
 | **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
 | **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
+| **Landmark**      | A task or task group flagged to stand out on the board as a fixed place to re-orient from (section 10) |
 
 ---
 
@@ -57,6 +58,7 @@ survive a save untouched.
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
+| `landmark`        | true                   | Flagged as a landmark (section 10). Not valid on a gate. Reset clears it |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -203,6 +205,8 @@ It holds:
   task shows the box's name with an × to take it out, and a Reassign button
   reopening that same search to put it in a different one
 - **Difficulty** — easy / medium / hard
+- **Landmark** — a tick to flag the task, or the box, as a landmark (section
+  10). A gate has no Landmark row
 - **Tags** — only the tags this task carries, each as a removable chip,
   followed by a **+** button that opens the tag picker (see below). Tags the
   task doesn't carry never appear in the flyout itself
@@ -263,7 +267,8 @@ feature existed. Confirming with one or more groups picked makes one full copy
 per group picked, nested inside that group instead of wherever the original
 sits. Every copy — in place or into a group — is built the same way: fresh
 uuid, marked temporary, reopened, description suffixed " (copy)", and the
-original's links and tags copied onto it. Picking the task's own current group is
+original's links and tags copied onto it. A copy is never a landmark, even
+when the original is. Picking the task's own current group is
 allowed; it makes the same in-place duplicate that confirming with nothing
 picked makes.
 
@@ -428,8 +433,9 @@ exactly what it is about to do. In one pass it:
 1. reopens every completed task,
 2. deletes every task marked temporary, along with its links, freeing anything
    nested inside a deleted box,
-3. clears all notes, and
-4. releases every task from its temporary group.
+3. clears all notes,
+4. releases every task from its temporary group, and
+5. clears every landmark.
 
 Permanent notes and the "list in notes panel" ticks are left alone. Ctrl+Z undoes
 the whole thing in one step. If there is nothing to reset, or if every task is
@@ -470,15 +476,22 @@ marked temporary, it says so and changes nothing.
 | Zoom              | Wheel, or the + / − buttons                                              |
 | Fit               | The Fit button                                                           |
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
+| Fit to Landmarks  | The Fit Landmarks button, framing every landmark on the board            |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
 The **Up Next** and **Notes** tabs (section 6, "Notes panel" and "Up Next
 Summary") sit together as their own button group at the left edge of the
-nav. Fit, Fit Next Up, + and − follow immediately after, sitting together as
-a second horizontal button group. The title reads closer to the header's
-center as a result, rather than flush against the left edge. Within that
-group, Fit Next Up sits to the left of Fit.
+nav. Fit Landmarks, Fit Next Up, Fit, + and − follow immediately after,
+sitting together as a second horizontal button group. The title reads closer
+to the header's center as a result, rather than flush against the left edge.
+Within that group, Fit Landmarks sits leftmost, then Fit Next Up, then Fit.
+
+The Fit Landmarks button frames every landmark (section 10) currently drawn
+on the board — tasks and task-group boxes alike — as tightly as Fit frames
+the whole board. A landmark the finished-work filter has hidden isn't
+framed. It is disabled, with an explanatory title, when no landmark is drawn.
+Like Fit, it is a deliberate view move and cancels position-hold.
 
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
@@ -526,6 +539,16 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 - Selecting a task colours its upstream and downstream chain. It never dims the
   rest of the board — only a search does that.
 - Completed work is struck through and dashed; out-of-scope styling is gone.
+- **A landmark** (section 2) is drawn with a halo — a thick, soft ring just
+  outside its outline, around the card for a task and around the whole box
+  for a task group. The halo has a colour of its own, distinct from the
+  accent used for selection and hover, the red of a loop ring, and the Next
+  Up Band's tint, so it never reads as any of those. Like a group box's name
+  (section 9), the halo holds its on-screen width as you zoom out, so it
+  stays visible on a board fitted to the screen. Any number of tasks and
+  boxes can be landmarks at once. A landmark hidden by the finished-work
+  filter isn't drawn; shown, it keeps its halo alongside the completed
+  styling. The halo never dims or recolours anything else on the board.
 - A card carrying a permanent note shows the note's own text, italicised,
   wrapped and cut off with an ellipsis past the same line limit a per-job
   note is held to, under its own separator line. A card carrying both shows
@@ -663,8 +686,3 @@ not
   today just sits on the board indefinitely; with this set, that gate is
   dropped from the view instead, the same as a gate with no visible link on
   either side already is.
-- New feature: let a task or group be flagged as a visual anchor on the
-  board — a halo or a thicker/darker border, something that reads at a
-  glance — so re-opening the board after time away gives an immediate place
-  to re-orient from. Name still undecided ("in focus" was floated but felt
-  ambiguous); pick a clearer term before drafting this.
