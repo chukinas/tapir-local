@@ -3044,71 +3044,122 @@
       return;
     }
 
-    if (n.tags.length) {
-      const chips = document.createElement("div");
-      chips.className = "tagchips";
-      n.tags.forEach((t) => {
-        const chip = document.createElement("span");
-        chip.className = "tagchip";
-        const nm = document.createElement("span");
-        nm.textContent = t;
-        chip.appendChild(nm);
-        const x = document.createElement("button");
-        x.type = "button";
-        x.className = "cut";
-        x.textContent = "×";
-        x.title = "Remove this tag";
-        x.setAttribute("aria-label", "Remove tag " + t);
-        x.addEventListener("click", () => removeTag(n.uuid, t));
-        chip.appendChild(x);
-        chips.appendChild(chip);
-      });
-      box.appendChild(chips);
-    }
-
-    const inUse = tagCatalog().filter((t) => !n.tags.includes(t));
-    if (inUse.length) {
-      const stack = document.createElement("div");
-      stack.className = "tempstack";
-      inUse.forEach((t) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = t;
-        b.title = "Add this tag";
-        b.addEventListener("click", () => addTag(n.uuid, t));
-        stack.appendChild(b);
-      });
-      box.appendChild(stack);
-    }
-
-    const row = document.createElement("div");
-    row.className = "tempnew";
-    const inp = document.createElement("input");
-    inp.type = "text";
-    inp.placeholder = "new tag…";
-    inp.spellcheck = false;
-    inp.autocomplete = "off";
-    inp.setAttribute("aria-label", "New tag");
-    const go = document.createElement("button");
-    go.type = "button";
-    go.textContent = "Add";
-    go.title = "Add this tag to the task";
-    const submit = () => {
-      const t = inp.value.trim();
-      if (!t) { inp.focus(); return; }
-      inp.value = "";
-      addTag(n.uuid, t);
-    };
-    go.addEventListener("click", submit);
-    inp.addEventListener("keydown", (e) => {
-      e.stopPropagation();
-      if (e.key === "Enter") { e.preventDefault(); submit(); }
-      else if (e.key === "Escape") { inp.value = ""; inp.blur(); }
+    // Only the task's own tags live here; the rest of the file's tags wait
+    // behind the + in the tag picker.
+    const chips = document.createElement("div");
+    chips.className = "tagchips";
+    n.tags.forEach((t) => {
+      const chip = document.createElement("span");
+      chip.className = "tagchip";
+      const nm = document.createElement("span");
+      nm.textContent = t;
+      chip.appendChild(nm);
+      const x = document.createElement("button");
+      x.type = "button";
+      x.className = "cut";
+      x.textContent = "×";
+      x.title = "Remove this tag";
+      x.setAttribute("aria-label", "Remove tag " + t);
+      x.addEventListener("click", () => removeTag(n.uuid, t));
+      chip.appendChild(x);
+      chips.appendChild(chip);
     });
-    row.appendChild(inp);
-    row.appendChild(go);
-    box.appendChild(row);
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.className = "addtag";
+    plus.textContent = "+";
+    plus.title = "Pick tags for this task";
+    plus.setAttribute("aria-label", "Pick tags");
+    plus.addEventListener("click", () => openTagPicker(n.uuid));
+    chips.appendChild(plus);
+    box.appendChild(chips);
+
+    // every rebuild redraws the flyout; keep an open picker in step with it
+    if (tagPickFor === n.uuid) drawTagPicker();
+    else if (tagPickFor) closeTagPicker();
   }
+
+  /* ---------- tag picker ---------- */
+
+  let tagPickFor = null;    // uuid whose tags the picker is editing
+  let tagPickSeen = new Set();  // every tag listed since it opened, so one toggled off stays to toggle back
+
+  function openTagPicker(uuid) {
+    tagPickFor = uuid;
+    tagPickSeen = new Set();
+    $("tagPickNew").value = "";
+    drawTagPicker();
+    const dlg = $("tagPicker");
+    if (!dlg.open) dlg.showModal();
+    $("tagPickNew").focus();
+  }
+
+  function closeTagPicker() {
+    tagPickFor = null;
+    const dlg = $("tagPicker");
+    if (dlg.open) dlg.close();
+  }
+
+  function drawTagPicker() {
+    const n = tagPickFor && nodeOf(tagPickFor);
+    if (!n || n.gate) { closeTagPicker(); return; }
+    $("tagPickFor").textContent = n.description;
+    const list = $("tagPickList");
+    list.textContent = "";
+    tagCatalog().forEach((t) => tagPickSeen.add(t));
+    const all = [...tagPickSeen].sort((a, b) => a.localeCompare(b));
+    if (!all.length) {
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      hint.textContent = "No tags in this file yet — type one below.";
+      list.appendChild(hint);
+      return;
+    }
+    all.forEach((t) => {
+      const on = n.tags.includes(t);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t;
+      b.setAttribute("aria-pressed", String(on));
+      b.title = on ? "Remove this tag from the task" : "Add this tag to the task";
+      b.addEventListener("click", () => {
+        if (on) removeTag(n.uuid, t);
+        else addTag(n.uuid, t);
+        // the rebuild redrew this button; put focus back on its replacement
+        const again = [...$("tagPickList").children].find((x) => x.textContent === t);
+        if (again) again.focus();
+      });
+      list.appendChild(b);
+    });
+  }
+
+  function submitNewTag() {
+    const inp = $("tagPickNew");
+    const t = inp.value.trim();
+    if (!t || !tagPickFor) { inp.focus(); return; }
+    inp.value = "";
+    addTag(tagPickFor, t);
+    inp.focus();
+  }
+
+  $("tagPickAdd").addEventListener("click", submitNewTag);
+  $("tagPickClose").addEventListener("click", closeTagPicker);
+  $("tagPickNew").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); submitNewTag(); }
+  });
+  // Escape closes the picker and nothing else — without the stop, the page's
+  // own Escape handling would go on to deselect the task underneath.
+  $("tagPicker").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    closeTagPicker();
+  });
+  $("tagPicker").addEventListener("cancel", (e) => { e.preventDefault(); closeTagPicker(); });
+  // the dialog's own box is padding-free, so a click landing on it is the backdrop
+  $("tagPicker").addEventListener("click", (e) => {
+    if (e.target === $("tagPicker")) closeTagPicker();
+  });
 
   let notesFor = null;    // uuid whose notes are in the box
 
@@ -3850,6 +3901,7 @@
   $("closeInspector").addEventListener("click", deselect);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    if ($("tagPicker").open) return;           // the picker's own cancel closes it
     if (document.activeElement === $("insTitle")) return;
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;

@@ -634,6 +634,40 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
   background: var(--surface-2);
 }
 
+.tagchips .addtag { padding: 2px 9px; border-radius: 999px; line-height: 1.2; }
+
+/* the tag picker the Tags row's + opens: every tag in the file, toggled for one task */
+#tagPicker {
+  padding: 0;
+  width: min(340px, calc(100% - 32px));
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+#tagPicker::backdrop { background: rgba(22, 32, 43, .28); }
+#tagPicker .tpbody { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; }
+#tagPicker header { all: unset; display: flex; align-items: baseline; gap: 8px; font-weight: 600; }
+#tagPickFor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+#tagPicker .tplist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 50vh; overflow-y: auto; }
+#tagPicker .tplist button { border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
+#tagPicker .tplist button[aria-pressed="true"] {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+#tagPicker .tplist .hint { font-size: 12.5px; color: var(--ink-3); }
+
 /* a tag offered alongside tasks in the in/out search results */
 #linkHits li.tagoption { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 #linkHits li.tagoption:hover,
