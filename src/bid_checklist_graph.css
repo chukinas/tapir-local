@@ -140,6 +140,21 @@ header {
 
 .brand .tag.nofile { color: var(--ink-3); opacity: .72; font-style: italic; }
 
+/* Relink and its ellipsis read as one grouped control beside an unlinked file name */
+.relinkgroup { display: flex; align-items: center; align-self: center; }
+.relinkgroup[hidden] { display: none; }
+
+.relinkgroup button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.relinkgroup button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
+.relinkgroup button:last-child { border-radius: 0 5px 5px 0; }
+/* Relink's red border stays whole on all four sides, over the ellipsis's grey seam */
+.relinkgroup button.primary { position: relative; z-index: 1; }
+.relinkgroup button:hover, .relinkgroup button:focus-visible { position: relative; z-index: 2; }
+
 /* Hovering the loop badge paints the circle that causes it, so the link to
    cut is obvious rather than something to hunt for. */
 #canvas.showloop .edgeg:not(.loop) { opacity: .12; }

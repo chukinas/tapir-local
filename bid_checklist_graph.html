@@ -28,6 +28,10 @@
     <div class="brand">
       <h1>Блок-схема</h1>
       <span class="tag" id="fileTag">no file linked</span>
+      <span class="relinkgroup" id="relinkGroup" hidden>
+        <button id="relink" class="primary" title="Grant write access and reconnect to this file">Relink</button>
+        <button id="relinkMore" title="Open the Data panel" aria-label="Open the Data panel">…</button>
+      </span>
       <span class="warn" id="warn" tabindex="0" hidden></span>
     </div>
     <div class="tools">
@@ -196,7 +200,6 @@
       <p id="dataHelp">Click a node to edit its description. Link your JSON file once and every edit saves to it automatically.</p>
       <div class="row wrap">
         <button id="openFile" class="primary">Link JSON file…</button>
-        <button id="relink" class="primary" hidden></button>
         <button id="save" disabled>Save now</button>
         <button id="saveAs">Save as…</button>
         <button id="unlink">Unlink</button>

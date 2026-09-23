@@ -3344,7 +3344,7 @@
   function linkedTo(handle) {
     fileHandle = handle;
     $("openFile").textContent = "Change file…";
-    $("relink").hidden = true;
+    $("relinkGroup").hidden = true;
     showFileName("Auto-saving to " + handle.name);
     setFileTag(handle.name);
     showState();
@@ -3415,11 +3415,10 @@
       return;
     }
     const btn = $("relink");
-    btn.hidden = false;
-    btn.textContent = "Relink " + h.name;
+    $("relinkGroup").hidden = false;
     setFileTag(h.name);                 // name it, but keep it marked as not linked yet
     $("fileTag").classList.add("nofile");
-    $("fileTag").title = "Not linked yet — open Data and click Relink " + h.name;
+    $("fileTag").title = "Not linked yet — click Relink to reconnect to " + h.name;
     btn.onclick = async () => {
       if (await canWrite(h, true)) {
         try {
@@ -3881,6 +3880,7 @@
   }
   $("toggleData").addEventListener("click", () => setPanel(!panel.classList.contains("open")));
   $("closeData").addEventListener("click", () => setPanel(false));
+  $("relinkMore").addEventListener("click", () => setPanel(true));
 
   $("load").addEventListener("click", () => {
     try {
@@ -3989,7 +3989,7 @@
       });
     } catch (e) { /* nothing stored */ }
     $("openFile").textContent = "Link JSON file…";
-    $("relink").hidden = true;
+    $("relinkGroup").hidden = true;
     showFileName("No file linked — edits live in the page only.");
     setFileTag(null);
     $("oops").classList.remove("show");
@@ -4005,7 +4005,7 @@
   if (!CAN_SAVE_FILES) {
     $("openFile").hidden = true;
     $("save").hidden = true;
-    $("relink").hidden = true;
+    $("relinkGroup").hidden = true;
     $("saveAs").textContent = "Download JSON";
     showFileName("This browser can't write files directly — use Download, then overwrite your file.");
     $("dataHelp").textContent = "Click a node to edit its description, then download the JSON and overwrite your file. Chrome and Edge save automatically instead.";
