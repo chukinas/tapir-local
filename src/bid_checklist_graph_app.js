@@ -2189,43 +2189,15 @@
     row.appendChild(go);
     stack.appendChild(row);
     box.appendChild(stack);
-
-    const say = document.createElement("div");
-    say.className = "hint";
-    say.style.marginTop = "5px";
-    say.textContent = n.tgroup
-      ? "drawn in the " + n.tgroup + " box, with nothing shown before it — what follows still is"
-      : "collects it with the rest of that group and drops what comes before it from the drawing";
-    box.appendChild(say);
   }
 
+  // Tasks and boxes only: a gate's button group carries no Landmark button.
   function drawLandmark(n) {
-    const box = $("insLandmark");
-    box.textContent = "";
-    if (n.gate) {
-      const hint = document.createElement("span");
-      hint.className = "hint";
-      hint.textContent = "not used for gates";
-      box.appendChild(hint);
-      return;
-    }
-    const lab = document.createElement("label");
-    lab.className = "pinbox";
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = n.landmark;
-    cb.addEventListener("change", () => setLandmark(n.uuid, cb.checked));
-    const txt = document.createElement("span");
-    txt.textContent = "landmark";
-    lab.appendChild(cb);
-    lab.appendChild(txt);
-    box.appendChild(lab);
-
-    const say = document.createElement("div");
-    say.className = "hint";
-    say.style.marginTop = "4px";
-    say.textContent = "haloed on the board, as a place to re-orient from — cleared by Reset";
-    box.appendChild(say);
+    const b = $("insLandmark");
+    b.hidden = n.gate;
+    b.setAttribute("aria-pressed", String(!!n.landmark));
+    b.title = n.landmark ? "Landmark — click to unflag" : "Flag as a landmark";
+    b.onclick = () => setLandmark(n.uuid, !n.landmark);
   }
 
   function setLandmark(uuid, value) {
@@ -2284,67 +2256,27 @@
   }
 
   function drawProjectSpecific(n) {
-    const box = $("insPSpec");
-    box.textContent = "";
-    const lab = document.createElement("label");
-    lab.className = "pinbox";
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = n.pSpec;
-    cb.addEventListener("change", () => setProjectSpecific(n.uuid, cb.checked));
-    const txt = document.createElement("span");
-    txt.textContent = "temporary";
-    lab.appendChild(cb);
-    lab.appendChild(txt);
-    box.appendChild(lab);
-
-    const say = document.createElement("div");
-    say.className = "hint";
-    say.style.marginTop = "4px";
-    say.textContent = n.pSpec
-      ? "goes when this file is copied to the next job and reset, with its links"
-      : "belongs to this job only — dropped when the file is reset for a new one";
-    box.appendChild(say);
+    const b = $("insPSpec");
+    b.setAttribute("aria-pressed", String(n.pSpec));
+    b.title = n.pSpec ? "Belongs to this job only — click to keep it job to job"
+                      : "Mark as belonging to this job only";
+    b.onclick = () => setProjectSpecific(n.uuid, !n.pSpec);
   }
 
+  // The big box beside the description: status at a glance, one click to flip it.
   function drawDone(n) {
-    const box = $("insDone");
-    box.textContent = "";
-    if (n.gate) {
-      const s = document.createElement("span");
-      s.className = "hint";
-      s.textContent = "a gate clears itself once nothing it waits on is outstanding";
-      box.appendChild(s);
-      return;
-    }
-
-    const seg = document.createElement("span");
-    seg.className = "seg";
-    [["open", false], ["complete", true]].forEach(([label, val]) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.dataset.done = String(val);
-      b.textContent = label;
-      b.setAttribute("aria-pressed", String(n.done === val));
-      b.disabled = n.groupDone;              // nothing to toggle: the contents decide
-      b.title = n.groupDone
-        ? "Finished because everything inside this box is"
-        : (val ? (n.kids.length ? "Mark complete and close the box" : "Mark this task complete")
-               : "Reopen this task");
-      b.addEventListener("click", () => setDone(n.uuid, val, true));
-      seg.appendChild(b);
-    });
-    box.appendChild(seg);
-
-    const say = (text) => {
-      const d = document.createElement("div");
-      d.className = "hint";
-      d.style.marginTop = "4px";
-      d.textContent = text;
-      box.appendChild(d);
-    };
-    if (n.groupDone) say("everything inside this box is finished — reopen one of those to reopen this");
-    else if (n.kids.length && !n.done) say("marking this complete closes the box and hides what's inside");
+    const cb = $("insDone");
+    cb.checked = n.gate ? n.passed : n.done;
+    cb.disabled = n.gate || n.groupDone;     // nothing to toggle: the gate or the contents decide
+    cb.title = n.gate
+      ? "A gate clears itself once nothing it waits on is outstanding"
+      : n.groupDone
+        ? "Finished because everything inside this box is — reopen one of those to reopen this"
+        : n.done
+          ? "Reopen this task"
+          : (n.kids.length ? "Mark complete — closes the box and hides what's inside"
+                           : "Mark this task complete");
+    cb.onchange = () => setDone(n.uuid, cb.checked, true);
   }
 
   function drawType(n) {
@@ -2372,7 +2304,9 @@
 
   $("insMore").addEventListener("click", (e) => {
     e.stopPropagation();
-    setMoreMenu($("moreMenu").hidden);
+    const open = $("moreMenu").hidden;
+    setDiffMenu(false);
+    setMoreMenu(open);
   });
   $("moreMenu").addEventListener("click", (e) => e.stopPropagation());
   document.addEventListener("click", () => setMoreMenu(false));
@@ -3055,31 +2989,51 @@
     setDirty(true);
   }
 
+  // Tasks and boxes only. Every label sits stacked in the button so its width
+  // never moves; only the current one shows.
+  const LEVEL_NAMES = { easy: "Small", medium: "Medium", hard: "Large" };
+
   function drawDifficulty(n) {
-    const box = $("insDiff");
-    box.textContent = "";
-    if (n.gate) {
-      const hint = document.createElement("span");
-      hint.className = "hint";
-      hint.textContent = "not used for gates";
-      box.appendChild(hint);
-      return;
-    }
-    const seg = document.createElement("span");
-    seg.className = "seg";
-    LEVELS.forEach((level) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.dataset.level = level;
-      b.textContent = level;
-      const on = n.difficulty === level;
-      b.setAttribute("aria-pressed", String(on));
-      b.title = on ? "click again to clear" : "set to " + level;
-      b.addEventListener("click", () => setDifficulty(n.uuid, on ? null : level));
-      seg.appendChild(b);
+    const b = $("insDiff");
+    b.hidden = n.gate;
+    const level = n.difficulty || "";
+    b.dataset.level = level;
+    b.setAttribute("aria-pressed", String(!!level));
+    b.querySelectorAll(".sizer > span").forEach((s) => {
+      s.classList.toggle("on", s.dataset.level === level);
     });
-    box.appendChild(seg);
+    b.title = level ? "Difficulty: " + LEVEL_NAMES[level] + " — click to change"
+                    : "No difficulty set — click to pick one";
+    $("diffMenu").querySelectorAll("button").forEach((m) => {
+      const on = m.dataset.level === level;
+      m.setAttribute("aria-pressed", String(on));
+      m.title = on ? "Clear the difficulty" : "Set to " + LEVEL_NAMES[m.dataset.level];
+    });
+    setDiffMenu(false);
   }
+
+  function setDiffMenu(open) {
+    $("diffMenu").hidden = !open;
+    $("diffMenu").style.left = $("insDiff").offsetLeft + "px";   // hang it under its own button
+    $("insDiff").setAttribute("aria-expanded", String(!!open));
+  }
+
+  $("insDiff").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = $("diffMenu").hidden;
+    setMoreMenu(false);
+    setDiffMenu(open);
+  });
+  $("diffMenu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const m = e.target.closest("button");
+    if (!m || !selected) return;
+    const n = nodeOf(selected);
+    if (!n) return;
+    setDiffMenu(false);
+    setDifficulty(n.uuid, n.difficulty === m.dataset.level ? null : m.dataset.level);
+  });
+  document.addEventListener("click", () => setDiffMenu(false));
 
   function setDifficulty(uuid, level) {
     const n = nodeOf(uuid);
@@ -3263,8 +3217,6 @@
     $("notesHint").textContent = "";
     const pin = $("insPin");
     pin.checked = !!n.pinned;
-    pin.disabled = !n.notes;                 // nothing to list yet
-    pin.title = n.notes ? "" : "Write a note first";
   }
 
   function setPinned(uuid, value) {
@@ -3459,7 +3411,6 @@
     if (next === n.notes) return;
     pushHistory();
     n.notes = next;
-    if (!next) n.pinned = false;      // nothing left to list
     const keep = notesFor;
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep }, "saving notes");
     setDirty(true);
@@ -3629,16 +3580,11 @@
       if (x.hdrNode) x.hdrNode.classList.toggle("sel", x.uuid === uuid);
     });
 
-    const kind = here
-      ? (n.in.length === 0 ? "Source node" : (n.out.length === 0 ? "Sink node" : "Node"))
-      : "Node · off canvas";
-    $("insKind").textContent = kind;
     editing = uuid;
     const box = $("insTitle");
     box.value = n.description;
     sizeBox(box);
     $("insHint").textContent = "";
-    $("insUuid").textContent = n.uuid;
     drawDone(n);
     drawTemp(n);
     drawProjectSpecific(n);
@@ -4008,7 +3954,6 @@
   $("warn").addEventListener("focus", () => showLoop(true));
   $("warn").addEventListener("blur", () => showLoop(false));
 
-  $("closeInspector").addEventListener("click", deselect);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if ($("tagPicker").open) return;           // the picker's own cancel closes it
@@ -4016,6 +3961,7 @@
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
+    if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
     if (linking) { cancelLink(); return; }
     if (nesting) { cancelNest(); return; }

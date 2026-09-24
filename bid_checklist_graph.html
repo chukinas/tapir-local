@@ -117,34 +117,47 @@
     </div>
 
     <div class="card" id="inspector">
-      <header>
-        <span class="eyebrow" id="insKind">Node</span>
-        <button id="insMore" aria-haspopup="true" aria-expanded="false"
-                title="More" aria-label="More options">⋯</button>
-        <button class="close" id="closeInspector" aria-label="Close node details">×</button>
-      </header>
-      <div id="moreMenu" hidden>
-        <div class="item" style="display:block">
-          <button type="button" class="wide" id="moreDetails">Add permanent note</button>
-        </div>
-        <div class="item" style="display:block">
-          <button type="button" class="wide" id="dupNode">Duplicate</button>
-        </div>
-        <div class="sep"></div>
-        <div class="item"><span>Type</span><span id="insType"></span></div>
-      </div>
       <div id="insBody">
-        <textarea id="insTitle" rows="2" spellcheck="false" aria-label="Node description"></textarea>
+        <div id="insTop">
+          <input type="checkbox" id="insDone" aria-label="Complete">
+          <textarea id="insTitle" rows="2" spellcheck="false" aria-label="Node description"></textarea>
+        </div>
         <div id="insHint"></div>
-        <div class="uuid" id="insUuid"></div>
+        <div id="insBar">
+          <span class="seg">
+            <button type="button" id="insPSpec" aria-pressed="false">Temporary</button>
+            <button type="button" id="insLandmark" aria-pressed="false">Landmark</button>
+            <button type="button" id="insDiff" aria-haspopup="true" aria-expanded="false">
+              <span class="sizer">
+                <span data-level="">Difficulty</span>
+                <span data-level="easy">Small</span>
+                <span data-level="medium">Medium</span>
+                <span data-level="hard">Large</span>
+              </span>
+            </button>
+            <button type="button" id="insMore" aria-haspopup="true" aria-expanded="false"
+                    title="More" aria-label="More options">⋯</button>
+          </span>
+          <div id="diffMenu" hidden>
+            <button type="button" class="wide" data-level="easy">Small</button>
+            <button type="button" class="wide" data-level="medium">Medium</button>
+            <button type="button" class="wide" data-level="hard">Large</button>
+          </div>
+          <div id="moreMenu" hidden>
+            <div class="item" style="display:block">
+              <button type="button" class="wide" id="moreDetails">Add permanent note</button>
+            </div>
+            <div class="item" style="display:block">
+              <button type="button" class="wide" id="dupNode">Duplicate</button>
+            </div>
+            <div class="sep"></div>
+            <div class="item"><span>Type</span><span id="insType"></span></div>
+          </div>
+        </div>
         <div id="insWhere" hidden></div>
         <dl>
-          <dt>Status</dt><dd id="insDone"></dd>
           <dt>Temporary<br>assignment</dt><dd id="insTemp"></dd>
-          <dt>Temporary</dt><dd id="insPSpec"></dd>
           <dt>Group</dt><dd id="insNest"></dd>
-          <dt>Difficulty</dt><dd id="insDiff"></dd>
-          <dt>Landmark</dt><dd id="insLandmark"></dd>
           <dt id="insHideClearedLabel">Hide when cleared</dt><dd id="insHideCleared"></dd>
           <dt>Tags</dt><dd id="insTags"></dd>
           <dt>In</dt><dd id="insIn"></dd>
@@ -166,7 +179,6 @@
             <label class="pinbox"><input type="checkbox" id="insPin"> <span>list in notes panel</span></label>
           </div>
           <textarea id="insNotes" rows="3" spellcheck="false"
-                    placeholder="Plain text — anything you'd jot in Notepad"
                     aria-label="Notes for this task"></textarea>
           <div class="hint" id="notesHint"></div>
         </div>

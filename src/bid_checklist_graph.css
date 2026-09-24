@@ -789,15 +789,6 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 
 #inspector.show { transform: none; }
 
-#inspector header {
-  all: unset;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
-}
-
 #insBody { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
 
 @media (prefers-reduced-motion: reduce) { #inspector { transition: none; } }
@@ -871,19 +862,24 @@ button.danger:hover { color: #fff; border-color: #8f2a1b; background: #a3301f; }
   color: var(--ink-3);
 }
 
-#inspector .eyebrow {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin-right: auto;
+/* The description leads the flyout, its big status box beside it. */
+#insTop { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+
+#insDone {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 6px 0 0;
+  accent-color: var(--done-fill);
+  cursor: pointer;
 }
+#insDone:disabled { cursor: not-allowed; opacity: .6; }
 
 #insTitle {
   display: block;
-  width: 100%;
-  margin: 0 0 4px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   padding: 5px 7px;
   font-family: inherit;
   font-size: 16px;
@@ -906,9 +902,40 @@ button.danger:hover { color: #fff; border-color: #8f2a1b; background: #a3301f; }
   font-size: 10px;
   letter-spacing: .06em;
   color: var(--ink-3);
-  margin: 0 0 9px 7px;
+  margin: 0 0 6px 37px;
   height: 12px;
 }
+
+/* Temporary · Landmark · Difficulty · ⋯ — the menus drop from under this row. */
+#insBar { position: relative; margin-bottom: 12px; }
+#insBar .seg button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* Difficulty keeps one width: every label is stacked in the same cell and
+   only the current one is visible, so the widest decides the size. */
+#insDiff .sizer { display: inline-grid; }
+#insBar .seg #insDiff { font-weight: 400; }   /* bold-when-pressed would change its width */
+#insDiff .sizer > span { grid-area: 1 / 1; visibility: hidden; }
+#insDiff .sizer > span.on { visibility: visible; }
+#insBar .seg #insDiff[data-level="easy"] {
+  border-color: var(--diff-easy); color: var(--ink);
+  background: color-mix(in srgb, var(--diff-easy) 16%, var(--surface));
+}
+#insBar .seg #insDiff[data-level="medium"] {
+  border-color: var(--diff-med); color: var(--ink);
+  background: color-mix(in srgb, var(--diff-med) 16%, var(--surface));
+}
+#insBar .seg #insDiff[data-level="hard"] {
+  border-color: var(--diff-hard); color: var(--ink);
+  background: color-mix(in srgb, var(--diff-hard) 16%, var(--surface));
+}
+#insBar #diffMenu { min-width: 120px; }
+#diffMenu button.wide + button.wide { margin-top: 3px; }
+#diffMenu button[aria-pressed="true"] { font-weight: 600; }
+#diffMenu button[aria-pressed="true"]::after { content: " ✓"; }
 
 .badge {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -937,14 +964,6 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-#inspector .uuid {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  color: var(--ink-2);
-  word-break: break-all;
-  margin-bottom: 10px;
 }
 
 #insActions { margin-top: 12px; }
@@ -1159,15 +1178,14 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
 .cut:focus-visible { outline: 1px solid var(--accent); }
 .cut:disabled { opacity: .3; cursor: not-allowed; }
 .cut:disabled:hover { color: var(--ink-3); background: none; }
-#inspector .close { padding: 2px 8px; line-height: 1.2; flex: none; }
-#insMore { padding: 2px 8px; line-height: 1.2; flex: none; }
+#insMore { line-height: 1.2; }
 
 /* The things you set once and forget live behind this, so the description
    and the day-to-day controls stay at the top where they can be seen. */
-#moreMenu {
+#moreMenu, #diffMenu {
   position: absolute;
-  top: 44px;
-  right: 8px;
+  top: calc(100% + 4px);
+  left: 0;
   z-index: 6;
   min-width: 190px;
   padding: 6px;
@@ -1193,7 +1211,7 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
   color: var(--ink-3);
 }
 
-#moreMenu button.wide {
+#moreMenu button.wide, #diffMenu button.wide {
   display: block;
   width: 100%;
   text-align: left;
