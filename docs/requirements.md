@@ -157,8 +157,8 @@ cards. Top and bottom, it carries a much wider
 margin — five times the left/right one — and a task that belongs to a task
 group pushes the band past that box's own top and bottom on top of that
 margin, header and footer included, so the tint isn't cut short partway
-through it. The band is painted over the boxes and under the cards so it
-tints evenly.
+through it. The band is painted over the boxes and the gates and under the
+task cards, so it tints evenly.
 
 ### Links
 
