@@ -185,6 +185,11 @@ tints evenly.
   filter is on.
 - Ticking a box off closes it — but only while finished work is hidden. Asking to
   see finished work means seeing what is inside it.
+- A task group is hidden when every task inside it is either complete or
+  parked in a temporary group (see "Temporary groups" below), which draws
+  the task in its own box. While finished work is shown, a completed task
+  still counts as something to show, so the group stays on the board unless
+  every task inside it is parked.
 
 ### The finished-work filter
 
@@ -724,3 +729,9 @@ not
   relates to the existing step-through-hits behavior Enter has today — e.g.
   fit-all on the first Enter, then step through on subsequent presses, or fit
   is a separate trigger entirely.
+- New feature: template tasks — a saved set of tasks (with their links) that
+  can be dropped onto the board in one step. Example: a "process addendum"
+  template made of respond → add to folder → add to canonical E plans → add
+  to Accubid. Needs decisions on where templates live (the bid file, or
+  carried job to job like permanent notes), how one is inserted, and whether
+  its tasks land as temporary.
