@@ -602,11 +602,10 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   boxes can be landmarks at once. A landmark hidden by the finished-work
   filter isn't drawn; shown, it keeps its halo alongside the completed
   styling. The halo never dims or recolours anything else on the board.
-- A card carrying a permanent note shows the note's whole text, wrapped, under
-  its own separator line — no line limit and no ellipsis, the card growing as
-  tall as the note needs. A per-job note is cut off with an ellipsis past its
-  line limit. A card carrying both shows the permanent note
-  first, then the per-job note below it under a second separator.
+- A card shows the whole text of each note it carries, permanent or per-job,
+  wrapped, under its own separator line, the card growing as tall as its
+  notes need. A card carrying both shows the permanent note first, then the
+  per-job note below it under a second separator.
 - The two kinds of note are styled apart on a card: a permanent note is
   upright (not italic), regular weight, in the card's full-strength text
   colour, and indented slightly (10px) from the left edge a per-job note
@@ -651,9 +650,6 @@ not
 
 ## TODO
 
-- Drop the uuid / in / out / "holds N" metadata line from a task-group or
-  temporary-group box's own header — it's meant for task cards (section 10),
-  not the group box itself.
 - All links should draw behind every group box, full stop — including a link
   touching a nested task. This reverses the current carve-out in section 5
   ("Links") where a link touching a nested task rides over the box wall; that
@@ -680,16 +676,8 @@ not
   Data flyout only — not a general click-outside-to-close rule for every
   right-side flyout (node details, Notes panel, Up Next Summary).
 - Drop the "HOLDS N" count from the box-picker rows in the Group field's
-  Reassign and Duplicate pickers (section 6, "Duplicating into groups") — same
-  clutter as the group-box header item above, just in the picker list instead
-  of on the board.
-- Drop the uuid / in / out metadata line from ordinary task cards too, not
-  just group boxes — this goes further than the group-box item above and
-  reverses part of section 10 ("Every card shows its short uuid, its in/out
-  counts..."). Also drop the permanent-note / temporary-task marker that line
-  carried: the permanent-note marker is superseded by the "show the note's
-  text on the card" feature already listed above, and the temporary-task
-  marker by the dashed accent outline (section 10).
+  Reassign and Duplicate pickers (section 6, "Duplicating into groups") — it's
+  clutter in the picker list, the same way it was on the board's box headers.
 - Pressing Escape while typing in the task **Notes** field (section 6, "Node
   Details Flyout") should commit the text and blur the field, instead of
   whatever it currently does.
@@ -721,9 +709,6 @@ not
   to support at least: the active/first column, the second column, and a
   column ahead of the active one (i.e. a "-1" position, left of the Next Up
   Band).
-- Show a card's per-job note text in full instead of cutting it off with an
-  ellipsis past the line limit (section 10, "Presentation"). Accept that this
-  makes cards with notes taller.
 - New feature: pressing Enter after a search (section 6, "Search") should
   pan/zoom the board to fit every match in view. Needs a decision on how this
   relates to the existing step-through-hits behavior Enter has today — e.g.
@@ -735,3 +720,9 @@ not
   to Accubid. Needs decisions on where templates live (the bid file, or
   carried job to job like permanent notes), how one is inserted, and whether
   its tasks land as temporary.
+- New feature: checklists inside the permanent and per-job notes. A note line
+  written as `- [ ] my todo` or `- [x] my todo` renders on the board card
+  with a checkbox. Ticking or unticking the box on the board rewrites that
+  line in the note's text (`[ ]` ↔ `[x]`), so the text stays the source of
+  truth. Needs decisions on how it reads in the flyout's note fields and how
+  it fits with the card's line limit for notes (section 10).
