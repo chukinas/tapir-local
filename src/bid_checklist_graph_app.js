@@ -65,23 +65,48 @@
     return lines.length ? lines : [""];
   }
 
+  // A note line written "- [ ] text" or "- [x] text" is a checklist item,
+  // drawn on the card as a checkbox and the text.
+  const CHECK_RE = /^( *)- \[([ xX])\] ?(.*)$/;
+  const CHECK_W = 15;         // room the checkbox takes ahead of an item's text
+
+  function wrapNoteLine(line, maxWidth) {
+    const out = [];
+    const indent = (line.match(/^ */) || [""])[0];
+    while (line.length) {
+      if (meas.measureText(line).width <= maxWidth) { out.push(line); break; }
+      let cut = line.length;
+      while (cut > 1 && meas.measureText(line.slice(0, cut)).width > maxWidth) cut--;
+      let brk = line.lastIndexOf(" ", cut);
+      if (brk <= indent.length) brk = cut;          // one long word: hard break
+      out.push(line.slice(0, brk));
+      line = indent + line.slice(brk).replace(/^ +/, "");
+    }
+    return out;
+  }
+
+  // Each drawn line is { text, dx }, dx being how far in from the note's left
+  // edge it starts. The first line of a checklist item also carries
+  // box: { line, checked, dx } — its source line in the note and where the
+  // checkbox sits.
   function noteLines(text, maxWidth) {
     meas.font = NOTE_FONT;
     const out = [];
     const src = String(text).split("\n");
     for (let i = 0; i < src.length; i++) {
-      let line = src[i].replace(/\t/g, "    ");
-      if (!line.trim()) { out.push(""); continue; }
-      const indent = (line.match(/^ */) || [""])[0];
-      while (line.length) {
-        if (meas.measureText(line).width <= maxWidth) { out.push(line); break; }
-        let cut = line.length;
-        while (cut > 1 && meas.measureText(line.slice(0, cut)).width > maxWidth) cut--;
-        let brk = line.lastIndexOf(" ", cut);
-        if (brk <= indent.length) brk = cut;          // one long word: hard break
-        out.push(line.slice(0, brk));
-        line = indent + line.slice(brk).replace(/^ +/, "");
+      const line = src[i].replace(/\t/g, "    ");
+      if (!line.trim()) { out.push({ text: "", dx: 0 }); continue; }
+      const m = CHECK_RE.exec(line);
+      if (m) {
+        const boxDx = meas.measureText(m[1]).width;
+        const dx = boxDx + CHECK_W;
+        const parts = m[3] ? wrapNoteLine(m[3], Math.max(20, maxWidth - dx)) : [""];
+        parts.forEach((t, k) => out.push(k
+          ? { text: t, dx: dx }
+          : { text: t, dx: dx, box: { line: i, checked: m[2] !== " ", dx: boxDx } }));
+        continue;
       }
+      wrapNoteLine(line, maxWidth).forEach((t) => out.push({ text: t, dx: 0 }));
     }
     return out;
   }
@@ -1015,37 +1040,25 @@
         });
         if (holds) groupLabels.push(label);
         const metrics = headMetrics(n, LINE_H);
-        if (n.pnoteLines && n.pnoteLines.length) {
-          const top = metrics.pnoteTop;
+        const drawNote = (lines, field, top, x, cls) => {
           el("line", {
             class: "notesep",
             x1: PAD_X + RAIL_W, y1: top - 9,
             x2: n.w - PAD_X, y2: top - 9
           }, hdr);
-          const pnote = el("text", {
-            class: "note pnote", x: PAD_X + RAIL_W + PNOTE_INDENT, y: top + 2, "xml:space": "preserve"
-          }, hdr);
-          n.pnoteLines.forEach((ln, i) => {
-            const ts = el("tspan", { x: PAD_X + RAIL_W + PNOTE_INDENT, dy: i ? NOTE_LINE_H : 0,
-                                     "xml:space": "preserve" }, pnote);
-            ts.textContent = ln || " ";
+          const txt = el("text", { class: cls, x: x, y: top + 2, "xml:space": "preserve" }, hdr);
+          lines.forEach((ln, i) => {
+            const ts = el("tspan", { x: x + ln.dx, dy: i ? NOTE_LINE_H : 0,
+                                     "xml:space": "preserve" }, txt);
+            ts.textContent = ln.text || " ";
+            if (ln.box) drawNoteCheck(hdr, n.uuid, field, ln.box, x + ln.box.dx, top + 2 + i * NOTE_LINE_H);
           });
+        };
+        if (n.pnoteLines && n.pnoteLines.length) {
+          drawNote(n.pnoteLines, "details", metrics.pnoteTop, PAD_X + RAIL_W + PNOTE_INDENT, "note pnote");
         }
         if (n.noteLines && n.noteLines.length) {
-          const top = metrics.noteTop;
-          el("line", {
-            class: "notesep",
-            x1: PAD_X + RAIL_W, y1: top - 9,
-            x2: n.w - PAD_X, y2: top - 9
-          }, hdr);
-          const note = el("text", {
-            class: "note", x: PAD_X + RAIL_W, y: top + 2, "xml:space": "preserve"
-          }, hdr);
-          n.noteLines.forEach((ln, i) => {
-            const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? NOTE_LINE_H : 0,
-                                     "xml:space": "preserve" }, note);
-            ts.textContent = ln || " ";
-          });
+          drawNote(n.noteLines, "notes", metrics.noteTop, PAD_X + RAIL_W, "note");
         }
         const id = el("text", { class: "id", x: PAD_X + RAIL_W, y: hh - PAD_TOP + 2 }, hdr);
         id.textContent = n.synthetic
@@ -1684,6 +1697,50 @@
       { keepView: true, keepFilter: true, select: keep, animate: true },
       value ? "completing a task" : "reopening a task");
     setDirty(true);
+  }
+
+  // A checklist item's box on a card, its baseline at y. Clicking it only
+  // flips the item — the task's selection and flyout stay as they are.
+  function drawNoteCheck(parent, uuid, field, box, x, y) {
+    const g = el("g", {
+      class: "ncheck" + (box.checked ? " on" : ""),
+      transform: `translate(${x},${y - 9})`,
+      tabindex: "0",
+      role: "checkbox",
+      "aria-checked": String(box.checked),
+      "aria-label": "Checklist item"
+    }, parent);
+    el("rect", { class: "ncheckbox", x: 0, y: 0, width: 10, height: 10, rx: 2 }, g);
+    el("path", { class: "ncheckmark", d: "M 2.2 5.2 L 4.3 7.4 L 7.9 2.8" }, g);
+    const flip = (ev) => {
+      ev.stopPropagation(); ev.preventDefault();
+      toggleNoteCheck(uuid, field, box.line);
+    };
+    g.addEventListener("click", flip);
+    g.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+    g.addEventListener("dblclick", (ev) => ev.stopPropagation());
+    g.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") flip(ev);
+    });
+  }
+
+  // Rewrites the item's marker in the note's text: "[ ]" <-> "[x]".
+  function toggleNoteCheck(uuid, field, line) {
+    const n = nodeOf(uuid);
+    if (!n || typeof n[field] !== "string") return;
+    const src = n[field].split("\n");
+    const m = CHECK_RE.exec((src[line] || "").replace(/\t/g, "    "));
+    if (!m) return;
+    src[line] = src[line].replace(/^(\s*- \[)[ xX]\]/, "$1" + (m[2] === " " ? "x" : " ") + "]");
+    const next = src.join("\n");
+    pushHistory();
+    n[field] = next;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: selected },
+      "ticking a checklist item");
+    setDirty(true);
+    // The flyout's note box, if it's showing this task, picks up the change.
+    if (field === "notes" && notesFor === uuid) { $("insNotes").value = next; sizeNotes(); }
+    if (field === "details" && detailsFor === uuid) { $("insDetails").value = next; sizeDetails(); }
   }
 
   function refreshFilter() {

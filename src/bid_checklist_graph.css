@@ -549,6 +549,17 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 .node text.pnote { fill: var(--ink); }
 
 .notesep { stroke: var(--line); stroke-width: 1; }
+
+/* A checklist item's box inside a card's note */
+.ncheck { cursor: pointer; }
+.ncheck .ncheckbox { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1; }
+.ncheck .ncheckmark { fill: none; stroke: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ncheck.on .ncheckbox { fill: var(--ink-2); stroke: var(--ink-2); }
+.ncheck.on .ncheckmark { stroke: var(--surface); }
+.ncheck:hover .ncheckbox, .ncheck:focus-visible .ncheckbox { stroke: var(--accent); }
+.ncheck:focus { outline: none; }
+.node.done .ncheck .ncheckbox { stroke: var(--ink-3); }
+.node.done .ncheck.on .ncheckbox { fill: var(--ink-3); }
 .node.done text.note { fill: var(--ink-3); }
 
 .node text.id {
