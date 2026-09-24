@@ -918,6 +918,7 @@
                + (n.synthetic ? " review" : "") + (n.tgroup ? " flagged" : "")
                + (n.kids.length && !holds ? " closed" : "")
                + (n.difficulty && !n.gate ? " diff-" + n.difficulty : "")
+               + (n.pSpec ? " pspec" : "")
                + (n.done ? " done" : "") + (n.passed ? " passed" : "")
                + (n.loop ? " loop" : "")
                + (n.landmark ? " landmark" : "");

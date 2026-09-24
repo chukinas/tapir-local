@@ -409,6 +409,8 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 .node.review text.label { fill: var(--accent-ink); }
 .node.review .rail { fill: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); }
 .node.flagged .rail { fill: var(--accent); }
+/* a temporary task: accent outline, dashed like a temporary group */
+.node.pspec .box { stroke: var(--accent); stroke-dasharray: 7 4; }
 .node.group text.label { font-weight: 600; }
 .node.group.diff-easy .box,
 .node.group.diff-medium .box,
