@@ -11,7 +11,6 @@
   const RAIL_W = 4;
   const GATE_TEXT_W = 116;
   const NOTE_LINE_H = 13;
-  const NOTE_MAX_LINES = 3;
   const PNOTE_INDENT = 10;    // a permanent note sits this far in from a per-job one
   const NOTE_FONT = '400 10.5px "IBM Plex Mono", ui-monospace, Menlo, monospace';
   const H_GAP = 88;
@@ -66,15 +65,15 @@
     return lines.length ? lines : [""];
   }
 
-  function noteLines(text, maxWidth, maxLines = NOTE_MAX_LINES) {
+  function noteLines(text, maxWidth) {
     meas.font = NOTE_FONT;
     const out = [];
     const src = String(text).split("\n");
-    for (let i = 0; i < src.length && out.length < maxLines; i++) {
+    for (let i = 0; i < src.length; i++) {
       let line = src[i].replace(/\t/g, "    ");
       if (!line.trim()) { out.push(""); continue; }
       const indent = (line.match(/^ */) || [""])[0];
-      while (line.length && out.length < maxLines) {
+      while (line.length) {
         if (meas.measureText(line).width <= maxWidth) { out.push(line); break; }
         let cut = line.length;
         while (cut > 1 && meas.measureText(line.slice(0, cut)).width > maxWidth) cut--;
@@ -83,16 +82,6 @@
         out.push(line.slice(0, brk));
         line = indent + line.slice(brk).replace(/^ +/, "");
       }
-    }
-    const more = out.length >= maxLines
-      && (src.join("\n").split("\n").length > out.length
-          || out.join("\n").length < String(text).replace(/\t/g, "    ").length);
-    if (more && out.length) {
-      const last = out[out.length - 1];
-      meas.font = NOTE_FONT;
-      let t = last;
-      while (t.length > 1 && meas.measureText(t + " …").width > maxWidth) t = t.slice(0, -1);
-      out[out.length - 1] = t + " …";
     }
     return out;
   }
@@ -659,7 +648,7 @@
     const labelFont = '500 14px Archivo, sans-serif';
     const textW = width - PAD_X * 2 - RAIL_W;
     n.lines = wrap(n.description || n.uuid, textW - 22, labelFont);
-    n.pnoteLines = n.details ? noteLines(n.details, textW - PNOTE_INDENT, Infinity) : [];
+    n.pnoteLines = n.details ? noteLines(n.details, textW - PNOTE_INDENT) : [];
     n.noteLines = n.notes ? noteLines(n.notes, textW) : [];
     n.head = headMetrics(n, LINE_H).head;
   }
