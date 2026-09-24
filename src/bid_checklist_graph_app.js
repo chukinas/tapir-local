@@ -810,12 +810,13 @@
 
     // The Next Up Band: the left-most column holding an incomplete task. A
     // task sits one column right of its latest predecessor, so nothing in
-    // that column can be waiting on anything still outstanding.
-    const isDone = (n) => n.done || (n.gate && n.passed);
-    const incomplete = items.filter((it) => !isDone(it.node));
+    // that column can be waiting on anything still outstanding. Gates aren't
+    // work, so they neither anchor the band nor stretch it.
+    const tasks = items.filter((it) => !it.node.gate);
+    const incomplete = tasks.filter((it) => !it.node.done);
     if (incomplete.length) {
       const first = Math.min(...incomplete.map((it) => it.layer));
-      const col1 = items.filter((it) => it.layer === first);
+      const col1 = tasks.filter((it) => it.layer === first);
       const BAND_PAD = 26;
       const BAND_VPAD = BAND_PAD * 5;
       const x0 = Math.min(...col1.map((it) => it.node.x)) - BAND_PAD;
