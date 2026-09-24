@@ -579,6 +579,11 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 - Selecting a task colours its upstream and downstream chain. It never dims the
   rest of the board — only a search does that.
 - Completed work is struck through and dashed; out-of-scope styling is gone.
+- **A temporary task's** card outline is a dashed line in the app's accent
+  (red/orange) highlight colour, the same dash as a temporary group's box.
+  Selection, hover and the up/downstream colouring draw over it as on any
+  card; completed, it takes the completed styling's dash while keeping the
+  accent colour.
 - **A landmark** (section 2) is drawn with a halo — a thick, soft ring just
   outside its outline, around the card for a task and around the whole box
   for a task group. The halo has a colour of its own, distinct from the
