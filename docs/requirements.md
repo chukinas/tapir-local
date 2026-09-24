@@ -149,8 +149,11 @@ entirely inside work the filter has hidden.
 
 The **Next Up Band** (see Definitions) is tinted on the board as a vertical
 band captioned **Next up**. It always sits on one column: the left-most
-column holding an incomplete task. Left and right, the band fits tightly
-around that column's own cards. Top and bottom, it carries a much wider
+column holding an incomplete task. Gates play no part in it: a gate isn't
+work the estimator can pick up, so an outstanding gate never anchors the
+band on its column, and a gate sharing the band's column doesn't stretch
+it. Left and right, the band fits tightly around that column's own task
+cards. Top and bottom, it carries a much wider
 margin — five times the left/right one — and a task that belongs to a task
 group pushes the band past that box's own top and bottom on top of that
 margin, header and footer included, so the tint isn't cut short partway
@@ -688,10 +691,6 @@ not
 - New feature: let the **Status** field in the Node Details Flyout (section
   6) mark a task complete/open directly, the same way the card's tick box on
   the board does, instead of requiring the tick box itself.
-- Bug: the Next Up Band (section 5) should only ever land on a column because
-  of an incomplete task, never because of a gate. An outstanding gate sitting
-  alone in what would otherwise be the left-most column shouldn't anchor or
-  extend the band there.
 - New feature: pressing Enter after a search (section 6, "Search") should
   pan/zoom the board to fit every match in view. Needs a decision on how this
   relates to the existing step-through-hits behavior Enter has today — e.g.
