@@ -59,7 +59,7 @@ survive a save untouched.
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
-| `landmark`        | true                   | Flagged as a landmark (section 10). Not valid on a gate. Reset clears it |
+| `landmark`        | true                   | Flagged as a landmark (section 10). Not valid on a gate. Marking the task complete clears it; so does Reset |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate as soon as it is cleared (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
 
@@ -191,6 +191,9 @@ task cards, so it tints evenly.
   filter is on.
 - Ticking a box off closes it — but only while finished work is hidden. Asking to
   see finished work means seeing what is inside it.
+- Marking a landmark (section 10) complete — a task or a box, from any
+  place that ticks it off — clears its landmark flag in the same step. Reopening it leaves the flag cleared; Undo restores
+  both the open status and the flag together.
 - A task group is hidden when every task inside it is either complete or
   parked in a temporary group (see "Temporary groups" below), which draws
   the task in its own box. While finished work is shown, a completed task
@@ -654,8 +657,9 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   (section 9), the halo holds its on-screen width as you zoom out, so it
   stays visible on a board fitted to the screen. Any number of tasks and
   boxes can be landmarks at once. A landmark hidden by the finished-work
-  filter isn't drawn; shown, it keeps its halo alongside the completed
-  styling. The halo never dims or recolours anything else on the board.
+  filter isn't drawn. Marking a landmark complete clears the flag, and its
+  halo with it (section 6, "Completion"). The halo never dims or recolours
+  anything else on the board.
 - A card shows the whole text of each note it carries, permanent or per-job,
   wrapped, under its own separator line, the card growing as tall as its
   notes need. A card carrying both shows the permanent note first, then the
@@ -787,3 +791,13 @@ not
   relates to the existing step-through-hits behavior Enter has today — e.g.
   fit-all on the first Enter, then step through on subsequent presses, or fit
   is a separate trigger entirely.
+- Rework the **Landmark** feature (sections 2, 3, 5, 6, 9, 10):
+  - Rename it **Focus** everywhere it is named — the term, the `landmark`
+    field, the flyout toggle, the Fit Landmarks button, the halo.
+  - Only one task or group is drawn as focused at a time: the most recently
+    focused one. Focusing another leaves the earlier flags set but drawn as
+    not focused. When the drawn one is marked complete or deleted, the next
+    most recently focused one is drawn as focused instead.
+  - Needs a way to remember focus order (a stored sequence or timestamp on
+    the flag), and a decision on what Fit Landmarks frames now that at most
+    one is drawn — presumably just the one, or the button goes away.
