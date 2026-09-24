@@ -2261,7 +2261,23 @@
     b.setAttribute("aria-pressed", String(n.pSpec));
     b.title = n.pSpec ? "Belongs to this job only — click to keep it job to job"
                       : "Mark as belonging to this job only";
-    b.onclick = () => setProjectSpecific(n.uuid, !n.pSpec);
+    // Clicking here blurs the description, which saves it; note where the
+    // caret was first so typing can pick up again once the toggle lands.
+    b.onmousedown = () => {
+      const box = $("insTitle");
+      b.resume = document.activeElement === box
+        ? [box.selectionStart, box.selectionEnd] : null;
+    };
+    b.onclick = () => {
+      const resume = b.resume;
+      b.resume = null;
+      setProjectSpecific(n.uuid, !n.pSpec);
+      if (!resume) return;
+      const box = $("insTitle");
+      box.focus();
+      box.setSelectionRange(Math.min(resume[0], box.value.length),
+                            Math.min(resume[1], box.value.length));
+    };
   }
 
   // The big box beside the description: status at a glance, one click to flip it.
