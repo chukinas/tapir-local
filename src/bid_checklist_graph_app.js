@@ -25,6 +25,7 @@
   const gGhosts = $("gGhosts");
   const gEdges = $("gEdges");
   const gGroups = $("gGroups");
+  const gGates = $("gGates");
   const gEdgesTop = $("gEdgesTop");
   const gNodes = $("gNodes");
   const gTitleGhosts = $("gTitleGhosts");
@@ -875,6 +876,7 @@
     }
     gEdges.textContent = "";
     gGroups.textContent = "";
+    gGates.textContent = "";
     gEdgesTop.textContent = "";
     gNodes.textContent = "";
     gTitles.textContent = "";
@@ -931,7 +933,7 @@
         class: cls,
         transform: `translate(${n.x},${n.y})`,
         tabindex: "0", role: "button"
-      }, holds ? gGroups : gNodes);
+      }, holds ? gGroups : (n.gate ? gGates : gNodes));
       grp.style.opacity = "";
 
       // A held box's own title — its name, rail, id line, note and tick —
@@ -4351,7 +4353,7 @@
     if (opts.select && g.allById.has(opts.select)) openDetails(opts.select);
     if (before) animateFrom(before, shift);
     else if (shift) { tf.x = shift.x1; tf.y = shift.y1; applyTf(); }
-    if (!gNodes.childNodes.length && !gGroups.childNodes.length && g.nodes.length) {
+    if (!gNodes.childNodes.length && !gGroups.childNodes.length && !gGates.childNodes.length && g.nodes.length) {
       throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
     }
     lastGood = raw;
