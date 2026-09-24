@@ -211,6 +211,10 @@
 
     nodes.forEach((n) => { if (n.group) byId.get(n.group).kids.push(n.uuid); });
 
+    // A box whose every task is parked has nothing of its own left to draw —
+    // each of them is drawn in its temporary group instead.
+    nodes.forEach((n) => { n.emptied = holds.has(n.uuid) && !n.kids.length; });
+
     const allNodes = nodes;
     const allEdges = [];
     const seen = new Set();
@@ -320,6 +324,7 @@
     const inactive = (n) => n.done || n.spent;
     const inactiveCount = allNodes.filter(inactive).length;
     const hidden = new Set(hideInactive ? allNodes.filter(inactive).map((n) => n.uuid) : []);
+    allNodes.forEach((n) => { if (n.emptied) hidden.add(n.uuid); });
     let filterOverridden = false;
     if (hidden.size === allNodes.length) {   // nothing would be left — show it all
       hidden.clear();
