@@ -37,3 +37,10 @@
   behavior plainly, as if it had always been that way. This applies even
   when a change (like removing a control or a gesture) is the whole reason
   for the edit: describe the resulting behavior, not the removal.
+
+- **Say what a thing IS, not what it ISN'T:** in `docs/requirements.md`,
+  don't write sentences about absent things ("has no header", "no close
+  button", "there is no Status row", "with no explanatory text", "does not
+  show the uuid"). A removed element simply goes unmentioned; describe what
+  is actually there. A list of what something holds already implies nothing
+  else is there.

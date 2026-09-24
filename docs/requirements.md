@@ -198,22 +198,46 @@ stays in memory and is what gets saved.
 
 Clicking a task opens a right-side flyout, closing any other right-side
 flyout that was open. Its fields scroll inside the flyout instead of growing
-past the top of the screen, so the close button stays reachable no matter how
-tall the panel gets.
+past the top of the screen, no matter how tall the panel gets.
 
-It holds:
+The flyout closes by clicking empty canvas, clicking the open task again, or
+Escape.
 
-- the description, editable in place
-- **Status** — open / complete
+The flyout opens with the description, editable in place, with a large
+checkbox to its left. The checkbox shows the task's status —
+ticked when complete, empty when open — and clicking it marks the task
+complete or reopens it, the same as the card's tick box on the board. Its
+tooltip says what a click will do; for a task holding a box, that includes
+that completing it closes the box and hides what's inside. It is disabled
+(still showing the state) when there is nothing to toggle directly: on a
+gate, which clears itself once nothing it waits on is outstanding, and on a
+box whose completion comes from everything inside it being finished — its
+tooltip gives the reason.
+
+Directly below the description sits one horizontal button group, in this
+order:
+
+- **Temporary** — a toggle button, pressed while the task belongs to this job
+  only
+- **Landmark** — tasks and boxes only: a toggle button, pressed while the
+  task, or the box, is flagged as a landmark (section 10)
+- **Difficulty** — tasks and boxes only: a button reading **Small**,
+  **Medium** or **Large** for a task marked `easy`, `medium` or `hard`, and
+  **Difficulty** for an unmarked one. It keeps one fixed width, sized to its
+  longest label, whatever it reads, and is tinted in the difficulty's color
+  when one is set. Hovering it shows a tooltip naming the current difficulty.
+  Clicking it opens a small menu under it listing Small, Medium and Large,
+  with the current one marked; picking a level sets it, and picking the
+  marked one clears it
+- **⋯** — opens the ⋯ menu (see below)
+
+Below that, it holds:
+
 - **Temporary assignment** — Reset, then a button per group in use, then a field
   for a new one (see below)
-- **Temporary** — belongs to this job only
 - **Group** — an ungrouped task gets a search to put it in one; an already-grouped
   task shows the box's name with an × to take it out, and a Reassign button
   reopening that same search to put it in a different one
-- **Difficulty** — easy / medium / hard
-- **Landmark** — a tick to flag the task, or the box, as a landmark (section
-  10). A gate has no Landmark row
 - **Hide when cleared** — gates only: a tick that sets `hideWhenCleared`
   (section 4), letting the filter hide the gate as soon as every prerequisite
   is complete, even while work behind it is still outstanding. A task has no
@@ -223,7 +247,11 @@ It holds:
   task doesn't carry never appear in the flyout itself
 - **In** and **Out** — the real links, each removable
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
-- **Notes** — per-job, with a tick to list it in the Notes panel
+- **Notes** — per-job, with a tick to list it in the Notes panel. The text
+  box shows only the note itself, and is blank until something is typed. The tick
+  can be set or cleared at any time, including before any note text has been
+  entered; emptying the note text leaves the tick as it is. A ticked task
+  appears in the Notes panel once its note has text
 - Delete
 
 The **⋯ menu** holds *Add permanent note*, *Duplicate* (see below), and the
@@ -373,7 +401,7 @@ Up Band — minimized by default. It reads
 as a bullet list, not a copy of the board:
 
 - Each task is a bullet holding its description and a checkbox, wired to the
-  same **Status** the node panel shows — ticking one here ticks it there too.
+  same status as the node panel's checkbox — ticking one here ticks it there too.
 - A task inside a task group is indented under a header bullet for the group,
   named for the box. The header carries the box's own derived checkbox —
   ticked once every task inside is complete, not clickable directly, same as
@@ -684,13 +712,6 @@ not
 - Show a card's per-job note text in full instead of cutting it off with an
   ellipsis past the line limit (section 10, "Presentation"). Accept that this
   makes cards with notes taller.
-- The **Notes** field's "list in Notes panel" tick (section 6, "Node Details
-  Flyout", `pinned`) is greyed out/disabled until per-job note text is
-  entered. It should always be available to check, regardless of whether
-  there's note text yet.
-- New feature: let the **Status** field in the Node Details Flyout (section
-  6) mark a task complete/open directly, the same way the card's tick box on
-  the board does, instead of requiring the tick box itself.
 - New feature: pressing Enter after a search (section 6, "Search") should
   pan/zoom the board to fit every match in view. Needs a decision on how this
   relates to the existing step-through-hits behavior Enter has today — e.g.
