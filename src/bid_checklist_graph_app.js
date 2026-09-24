@@ -1730,6 +1730,7 @@
     pushHistory();
     n.doneSelf = value;
     n.done = value;
+    if (value) n.landmark = false;                   // a finished landmark has served its purpose
     // Ticking a node on the canvas lets it go; doing it from the details box
     // keeps the box open on that task, off-canvas or not.
     const keep = (hideInactive && value && !stay) ? null : uuid;
