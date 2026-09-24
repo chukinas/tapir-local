@@ -606,6 +606,10 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   wrapped, under its own separator line, the card growing as tall as its
   notes need. A card carrying both shows the permanent note first, then the
   per-job note below it under a second separator.
+- A card's header, including a group box's or a temporary group's, holds
+  its title, its tick or add button, and its notes. The last note (or the
+  title, when there are no notes) is followed only by the card's bottom
+  padding.
 - The two kinds of note are styled apart on a card: a permanent note is
   upright (not italic), regular weight, in the card's full-strength text
   colour, and indented slightly (10px) from the left edge a per-job note
