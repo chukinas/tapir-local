@@ -34,6 +34,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
 | **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
 | **Landmark**      | A task or task group flagged to stand out on the board as a fixed place to re-orient from (section 10) |
+| **Template task** | A task kept off the board, listed in the Templates flyout, and copied onto the board on demand (section 6, "Template tasks") |
 
 ---
 
@@ -60,6 +61,7 @@ survive a save untouched.
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 | `landmark`        | true                   | Flagged as a landmark (section 10). Not valid on a gate. Reset clears it |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate as soon as it is cleared (section 4). Reset keeps it |
+| `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -83,6 +85,10 @@ next save.
 - An edge naming a node that isn't there is dropped, and the header says so.
 - A gate can neither hold nested tasks nor sit inside a box.
 - Nesting is one level deep. A task inside a box cannot itself hold tasks.
+- A template is a plain task: `gate`, `group`, `done`, `tempGroup`,
+  `projectSpecific`, `landmark`, or a task nested inside it, is an error.
+- A template sits at neither end of a link. An edge naming a template in
+  `from` or `to` is dropped, and the header says so.
 - Self-links and duplicate links — including a duplicate tag-link naming the same tag
   and `to` — are dropped.
 
@@ -262,8 +268,8 @@ Below that, it holds:
   appears in the Notes panel once its note has text
 - Delete
 
-The **⋯ menu** holds *Add permanent note*, *Duplicate* (see below), and the
-*task / gate* switch.
+The **⋯ menu** holds *Add permanent note*, *Duplicate* (see below), *Make
+template* (see "Template tasks" below), and the *task / gate* switch.
 
 Deleting a task rejoins its parents to its children so the chain isn't broken.
 Deleting a box frees what it held rather than deleting it.
@@ -382,7 +388,8 @@ tag, fanned into whatever it feeds (section 5, "Links"), and it earns that
 target a column the same way an ordinary prerequisite would (section 5,
 "Layout"). A gate fed by a tag-link is cleared only once every task currently
 carrying that tag is complete — one prerequisite per matching task, the same
-rule as an ordinary gate prerequisite (section 4).
+rule as an ordinary gate prerequisite (section 4). Only tasks on the board
+match a tag; a template carrying the tag is never one of them.
 
 Only the tag-link itself is stored in the file, as one edge naming the tag;
 none of the fanned lines are. In the fed task or gate's own In list, it shows
@@ -429,6 +436,53 @@ as a bullet list, not a copy of the board:
 - A **Fit** button in the flyout does the same thing the nav's Fit Next Up
   button does (section 9, "View controls"): frames the board to the Next Up
   Band. It shares that button's disabled state when there is no Next Up Band.
+
+### Template tasks
+
+A **template task** is a task kept on file for reuse from job to job. It
+lives only in the **Templates** flyout, never on the board, and it is always
+a plain task: never a gate, never a task group, never inside one, and never
+linked to anything.
+
+A **Templates** tab in the nav, grouped with the Up Next and Notes tabs
+(section 9, "View controls"), opens the Templates flyout on the left. It
+shares that corner with the Notes panel and the Up Next Summary: opening any
+one of the three closes the other two. The flyout lists every template,
+sorted alphabetically by description, one row each. A **+** button in its
+header adds a blank template and opens it in the Node Details Flyout so its
+description can be typed in.
+
+**Make template**, in the ⋯ menu of a task's Node Details Flyout, makes a
+template from that task: a new template carrying the task's description,
+difficulty, tags and permanent note. The task itself stays on the board
+unchanged. The Templates flyout opens with the new template's row selected,
+and the Node Details Flyout switches to the new template, ready for its
+description to be edited. Ctrl+Z undoes it in one step. *Make template* is
+offered for plain tasks only — a gate or a task holding a box shows the ⋯
+menu with its other items.
+
+Each row holds the template's description and, to its right, an **Inject**
+button:
+
+- **Clicking the description** opens that template in the Node Details
+  Flyout on the right — the same panel a board task opens — and marks the
+  row as selected while the panel shows it. The Templates flyout never
+  covers the node details panel. For a template, the panel holds the
+  description, editable in place; then the Difficulty button and the ⋯ menu
+  (holding *Add permanent note*); then the Tags row, the Permanent note, and
+  Delete. Edits save like any other edit.
+- **Inject** puts a copy of the template on the board: fresh uuid, marked
+  temporary, open, carrying the template's description, difficulty, tags and
+  permanent note. The copy is an ordinary temporary task from then on — it
+  can be given predecessors and successors, nested in a group, parked in a
+  temporary group, and so on — and Reset deletes it along with every other
+  temporary task (section 7). The template itself is unchanged and can be
+  injected again as many times as needed. The board pans to the new copy
+  and opens its Node Details Flyout; the Templates flyout stays open. Ctrl+Z
+  undoes an injection in one step.
+
+Deleting a template removes it from the file. Copies already injected stay
+on the board.
 
 ### Drag to regroup
 
@@ -484,8 +538,8 @@ exactly what it is about to do. In one pass it:
 4. releases every task from its temporary group, and
 5. clears every landmark.
 
-Permanent notes, the "list in notes panel" ticks and each gate's "hide when
-cleared" tick are left alone. Ctrl+Z undoes
+Permanent notes, the "list in notes panel" ticks, each gate's "hide when
+cleared" tick and every template task are left alone. Ctrl+Z undoes
 the whole thing in one step. If there is nothing to reset, or if every task is
 marked temporary, it says so and changes nothing.
 
@@ -528,9 +582,9 @@ marked temporary, it says so and changes nothing.
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
-The **Up Next** and **Notes** tabs (section 6, "Notes panel" and "Up Next
-Summary") sit together as their own button group at the left edge of the
-nav. Fit Landmarks, Fit Next Up, Fit, + and − follow immediately after,
+The **Up Next**, **Notes** and **Templates** tabs (section 6, "Notes panel",
+"Up Next Summary" and "Template tasks") sit together, in that order, as
+their own button group at the left edge of the nav. Fit Landmarks, Fit Next Up, Fit, + and − follow immediately after,
 sitting together as a second horizontal button group. The title reads closer
 to the header's center as a result, rather than flush against the left edge.
 Within that group, Fit Landmarks sits leftmost, then Fit Next Up, then Fit.
@@ -733,9 +787,3 @@ not
   relates to the existing step-through-hits behavior Enter has today — e.g.
   fit-all on the first Enter, then step through on subsequent presses, or fit
   is a separate trigger entirely.
-- New feature: template tasks — a saved set of tasks (with their links) that
-  can be dropped onto the board in one step. Example: a "process addendum"
-  template made of respond → add to folder → add to canonical E plans → add
-  to Accubid. Needs decisions on where templates live (the bid file, or
-  carried job to job like permanent notes), how one is inserted, and whether
-  its tasks land as temporary.
