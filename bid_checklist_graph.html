@@ -18,6 +18,8 @@
               title="Tasks with nothing waiting before them"><span>Up Next</span></button>
       <button id="notesToggle" aria-expanded="false"
               title="Notes flagged for the list" hidden><span></span></button>
+      <button id="tmplToggle" aria-expanded="false"
+              title="Tasks kept for reuse — inject a copy onto the board"><span>Templates</span></button>
     </div>
     <div class="viewctrls">
       <button id="fitLandmarks" title="Fit every landmark to view">Fit Landmarks</button>
@@ -120,14 +122,14 @@
     <div class="card" id="inspector">
       <div id="insBody">
         <div id="insTop">
-          <input type="checkbox" id="insDone" aria-label="Complete">
+          <input type="checkbox" id="insDone" class="notmpl" aria-label="Complete">
           <textarea id="insTitle" rows="2" spellcheck="false" aria-label="Node description"></textarea>
         </div>
         <div id="insHint"></div>
         <div id="insBar">
           <span class="seg">
-            <button type="button" id="insPSpec" aria-pressed="false">Temporary</button>
-            <button type="button" id="insLandmark" aria-pressed="false">Landmark</button>
+            <button type="button" id="insPSpec" class="notmpl" aria-pressed="false">Temporary</button>
+            <button type="button" id="insLandmark" class="notmpl" aria-pressed="false">Landmark</button>
             <button type="button" id="insDiff" aria-haspopup="true" aria-expanded="false">
               <span class="sizer">
                 <span data-level="">Difficulty</span>
@@ -148,21 +150,25 @@
             <div class="item" style="display:block">
               <button type="button" class="wide" id="moreDetails">Add permanent note</button>
             </div>
-            <div class="item" style="display:block">
+            <div class="item notmpl" style="display:block">
               <button type="button" class="wide" id="dupNode">Duplicate</button>
             </div>
-            <div class="sep"></div>
-            <div class="item"><span>Type</span><span id="insType"></span></div>
+            <div class="item notmpl" id="makeTmplItem" style="display:block">
+              <button type="button" class="wide" id="makeTmpl"
+                      title="Keep a copy of this task in Templates for reuse">Make template</button>
+            </div>
+            <div class="sep notmpl"></div>
+            <div class="item notmpl"><span>Type</span><span id="insType"></span></div>
           </div>
         </div>
         <div id="insWhere" hidden></div>
         <dl>
-          <dt>Temporary<br>assignment</dt><dd id="insTemp"></dd>
-          <dt>Group</dt><dd id="insNest"></dd>
+          <dt class="notmpl">Temporary<br>assignment</dt><dd id="insTemp" class="notmpl"></dd>
+          <dt class="notmpl">Group</dt><dd id="insNest" class="notmpl"></dd>
           <dt id="insHideClearedLabel">Hide when cleared</dt><dd id="insHideCleared"></dd>
           <dt>Tags</dt><dd id="insTags"></dd>
-          <dt>In</dt><dd id="insIn"></dd>
-          <dt>Out</dt><dd id="insOut"></dd>
+          <dt class="notmpl">In</dt><dd id="insIn" class="notmpl"></dd>
+          <dt class="notmpl">Out</dt><dd id="insOut" class="notmpl"></dd>
         </dl>
         <div id="detailsWrap" hidden>
           <div class="noteshead">
@@ -174,7 +180,7 @@
           <div class="hint" id="detailsHint"></div>
         </div>
 
-        <div id="notesWrap">
+        <div id="notesWrap" class="notmpl">
           <div class="noteshead">
             <span class="noteslabel">Notes</span>
             <label class="pinbox"><input type="checkbox" id="insPin"> <span>list in notes panel</span></label>
@@ -219,6 +225,17 @@
       <div id="nowEmpty" hidden></div>
     </div>
 
+    <div class="card" id="tmplPanel" aria-label="Templates">
+      <header>
+        <span>Templates</span>
+        <button id="addTmpl" style="margin-left:auto;padding:2px 8px"
+                title="Add a new template" aria-label="Add a new template">+</button>
+        <button id="closeTmpl" aria-label="Close" style="padding:2px 8px">×</button>
+      </header>
+      <ul id="tmplList"></ul>
+      <div id="tmplEmpty" hidden></div>
+    </div>
+
     <div class="card" id="notesPanel" aria-label="Listed notes">
       <header>
         <span>Notes</span>
@@ -242,7 +259,7 @@
       <div class="row wrap" style="margin-top:10px">
         <button id="resetBid">Reset</button>
       </div>
-      <p class="hint" style="margin:6px 0 0">Starting a new bid: Reset reopens every task, drops the temporary ones, clears the notes, releases anything parked in a temporary group and clears every landmark. Details, the “list in notes panel” ticks and each gate’s “hide when cleared” tick stay put.</p>
+      <p class="hint" style="margin:6px 0 0">Starting a new bid: Reset reopens every task, drops the temporary ones, clears the notes, releases anything parked in a temporary group and clears every landmark. Details, the “list in notes panel” ticks,each gate’s “hide when cleared” tick and the templates stay put.</p>
       <textarea id="json" spellcheck="false" aria-label="Graph JSON"></textarea>
       <div id="msg" role="status"></div>
       <div class="row wrap">

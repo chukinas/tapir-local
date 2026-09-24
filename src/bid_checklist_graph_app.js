@@ -156,11 +156,36 @@
 
     const nodes = [];
     const byId = new Map();
+    // Template tasks live off the board: kept apart from everything the
+    // layout, gates and links work over, so a link naming one finds nothing
+    // there and is dropped like any other dangling link.
+    const templates = [];
+    const tmplById = new Map();
     data.nodes.forEach((n, i) => {
       if (!n || typeof n !== "object") throw new Error("nodes[" + i + "] is not an object.");
       const uuid = n.uuid;
       if (typeof uuid !== "string" || !uuid) throw new Error("nodes[" + i + "] has no uuid.");
-      if (byId.has(uuid)) throw new Error("Duplicate uuid: " + uuid);
+      if (byId.has(uuid) || tmplById.has(uuid)) throw new Error("Duplicate uuid: " + uuid);
+      if (n.template === true) {
+        const bad = ["gate", "done", "projectSpecific", "landmark", "review"].filter((k) => n[k] === true)
+          .concat(["group", "parent", "tempGroup"].filter((k) => typeof n[k] === "string" && n[k]));
+        if (bad.length) throw new Error("Template " + uuid + " can't carry " + bad.join(", ") + ".");
+        const t = {
+          uuid: uuid,
+          description: typeof n.description === "string" ? n.description : "",
+          difficulty: LEVELS.indexOf(n.difficulty) !== -1 ? n.difficulty : null,
+          doneSelf: false, done: false, gate: false,
+          notes: typeof n.notes === "string" ? n.notes : "",
+          details: typeof n.details === "string" ? n.details : "",
+          pinned: false, landmark: false, hideCleared: false,
+          groupSelf: null, group: null, tgroup: null, pSpec: false,
+          tags: tagsOf(n),
+          kids: [], raw: n, template: true, in: [], out: [], layer: 0
+        };
+        tmplById.set(uuid, t);
+        templates.push(t);
+        return;
+      }
       const node = {
         uuid: uuid,
         description: typeof n.description === "string" ? n.description : "",
@@ -186,6 +211,11 @@
       nodes.push(node);
     });
     if (!nodes.length) throw new Error("The graph has no nodes.");
+    nodes.forEach((n) => {
+      if (n.group && tmplById.has(n.group)) {
+        throw new Error("Task " + n.uuid + " sits inside template " + n.group + " — templates hold nothing.");
+      }
+    });
 
     // Nesting goes one level and no further: a box holds tasks, and a task in a
     // box holds nothing. Gates are circles, so they stay out of it either way.
@@ -391,7 +421,13 @@
       shown = shown.filter((n) => visibleById.has(n.uuid));
     }
 
+    // Templates are found by uuid like anything else (the node details flyout
+    // opens them), but never walked as part of the board.
+    templates.forEach((t) => byId.set(t.uuid, t));
+    templates.sort((a, b) => (a.description || a.uuid).localeCompare(b.description || b.uuid));
+
     return { nodes: shown, byId: visibleById, allById: byId, edges: edges, allNodes: allNodes,
+             templates: templates,
              allEdges: allEdges, inactiveCount: inactiveCount,
              filterOverridden: filterOverridden,
              hiddenCount: hidden.size, dropped: dropped, source: data };
@@ -1458,6 +1494,12 @@
   function resetDeleteButton(n) {
     armedNode = null;
     const b = $("delNode");
+    if (n && n.template) {
+      b.textContent = "Delete template";
+      b.disabled = false;
+      b.title = "Remove this template from the file — copies already injected stay on the board";
+      return;
+    }
     b.textContent = "Delete task";
     // Rejoining parents to children needs the links as drawn, so deleting is
     // only offered for a task that's actually on the canvas.
@@ -1486,6 +1528,8 @@
 
   function deleteNodeClicked() {
     if (!selected) return;
+    const t = G.allById.get(selected);
+    if (t && t.template) { deleteTemplate(t.uuid); return; }
     const n = G.byId.get(selected);
     if (!n || G.nodes.length < 2) return;   // off-canvas: no drawn links to rejoin
     const links = n.in.length + n.out.length;
@@ -1822,9 +1866,121 @@
     note("Task added to “" + name + "” — type its name, Enter to save.");
   }
 
+  /* ---------- template tasks ---------- */
+
+  // A template never touches the board: it has no links and holds nothing, so
+  // adding or removing one is just a row in the file.
+  function addTemplate() {
+    if (linking) cancelLink();
+    pushHistory();
+    const id = newUuid();
+    const data = JSON.parse(serialize());
+    data.nodes.push({ uuid: id, description: "New template", template: true });
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id },
+                   "adding a template")) return;
+    setDirty(true);
+    const box = $("insTitle");
+    box.focus({ preventScroll: true });
+    box.select();
+    note("Template added — type its name, Enter to save.");
+  }
+
+  // The reverse of an inject: a board task's reusable parts, kept as a new template.
+  function makeTemplateFrom(uuid) {
+    const src = nodeOf(uuid);
+    if (!src || src.synthetic || src.template || src.gate || src.kids.length) return;
+    if (linking) cancelLink();
+    const id = newUuid();
+    const t = { uuid: id, description: src.description, template: true };
+    if (src.difficulty) t.difficulty = src.difficulty;
+    if (src.tags.length) t.tags = src.tags.slice();
+    if (src.details) t.details = src.details;
+    pushHistory();
+    const data = JSON.parse(serialize());
+    data.nodes.push(t);
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id },
+                   "making a template")) return;
+    setDirty(true);
+    setTmplPanel(true);
+    note("Template made from " + short(uuid) + " — Ctrl+Z to undo.");
+  }
+
+  function deleteTemplate(uuid) {
+    const label = short(uuid);
+    pushHistory();
+    const data = JSON.parse(serialize());
+    data.nodes = data.nodes.filter((x) => x.uuid !== uuid);
+    deselect();
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true }, "deleting a template")) return;
+    setDirty(true);
+    note("Deleted template " + label + " — Ctrl+Z to undo.");
+  }
+
+  // A copy of the template on the board: an ordinary temporary task from
+  // here on, free to be linked, nested or parked like any other.
+  function injectTemplate(uuid) {
+    const src = G.allById.get(uuid);
+    if (!src || !src.template) return;
+    if (linking) cancelLink();
+    const data = JSON.parse(serialize());
+    const row = data.nodes.find((x) => x.uuid === uuid);
+    if (!row) return;
+    const id = newUuid();
+    const c = Object.assign({}, row, { uuid: id, projectSpecific: true });
+    delete c.template;
+    delete c.notes;
+    delete c.pinned;
+    pushHistory();
+    data.nodes.push(c);
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: id, animate: true },
+                   "injecting a template")) return;
+    setDirty(true);
+    if (G.byId.has(id)) centreOn(G.byId.get(id));
+    note("Injected " + short(id) + " — marked temporary. Use the + handles to link it.");
+  }
+
+  function buildTmplList() {
+    const list = $("tmplList");
+    const empty = $("tmplEmpty");
+    list.textContent = "";
+    empty.hidden = G.templates.length > 0;
+    if (!G.templates.length) {
+      empty.textContent = "No templates yet. Use + to add one.";
+      return;
+    }
+    G.templates.forEach((t) => {
+      const li = document.createElement("li");
+      li.dataset.uuid = t.uuid;
+      li.classList.toggle("sel", selected === t.uuid);
+      const desc = document.createElement("span");
+      desc.className = "tmplDesc";
+      desc.textContent = t.description || t.uuid;
+      desc.title = "Open this template";
+      desc.addEventListener("click", () => select(t.uuid));
+      const inj = document.createElement("button");
+      inj.type = "button";
+      inj.textContent = "Inject";
+      inj.title = "Put a temporary copy of this task on the board";
+      inj.addEventListener("click", () => injectTemplate(t.uuid));
+      li.appendChild(desc);
+      li.appendChild(inj);
+      list.appendChild(li);
+    });
+  }
+
+  function markTmplSel() {
+    $("tmplList").querySelectorAll("li").forEach((li) => {
+      li.classList.toggle("sel", li.dataset.uuid === selected);
+    });
+  }
+
   /* ---------- linking ---------- */
 
-  let linking = null;    // { uuid, side: "in" | "out" }
+  let linking = null;   // { uuid, side: "in" | "out" }
   let linkTemp = false;  // sticky: keeps applying until switched off
 
   // everything that depends on `uuid`, transitively — the mirror of ancestors()
@@ -2000,9 +2156,11 @@
     const doc = Object.assign({}, G.source);   // keep any keys we don't model
     delete doc.outOfScope;                    // out-of-scope styling is gone; don't carry it
     return JSON.stringify(Object.assign(doc, {
-      nodes: G.allNodes.filter((n) => !n.synthetic).map((n) => {
+      nodes: G.allNodes.filter((n) => !n.synthetic).concat(G.templates).map((n) => {
         const out = Object.assign({}, n.raw, { uuid: n.uuid, description: n.description });
         delete out.category;
+        if (n.template) out.template = true;
+        else delete out.template;
         if (n.tags && n.tags.length) out.tags = n.tags.slice();
         else delete out.tags;
         if (n.difficulty) out.difficulty = n.difficulty;
@@ -3116,7 +3274,7 @@
   function tagCatalog() {
     const seen = new Set();
     const out = [];
-    if (G) G.allNodes.forEach((n) => (n.tags || []).forEach((t) => {
+    if (G) G.allNodes.concat(G.templates).forEach((n) => (n.tags || []).forEach((t) => {
       if (!seen.has(t)) { seen.add(t); out.push(t); }
     }));
     return out.sort((a, b) => a.localeCompare(b));
@@ -3638,9 +3796,11 @@
     // the description or the notes to their content has to happen on screen or
     // they collapse to a single line.
     $("inspector").classList.add("show");
-    const here = onCanvas(uuid);
+    // A template shows only what carries over to its copies.
+    $("inspector").classList.toggle("tmpl", !!n.template);
+    const here = onCanvas(uuid) || !!n.template;
     selected = uuid;
-    setFocus(here ? uuid : null);
+    setFocus(onCanvas(uuid) ? uuid : null);
     G.nodes.forEach((x) => {
       x.node.classList.toggle("sel", x.uuid === uuid);
       if (x.hdrNode) x.hdrNode.classList.toggle("sel", x.uuid === uuid);
@@ -3655,6 +3815,8 @@
     drawTemp(n);
     drawProjectSpecific(n);
     drawType(n);
+    // plain tasks only (the inline display:block would beat a hidden attribute)
+    $("makeTmplItem").style.display = n.gate || n.kids.length || n.synthetic ? "none" : "block";
     drawNest(n);
     setMoreMenu(false);
     drawDetails(n);
@@ -3668,6 +3830,7 @@
 
     neighbours($("insIn"), "in", uuid);
     neighbours($("insOut"), "out", uuid);
+    markTmplSel();
   }
 
   // Say when a task isn't drawn, and offer the one click that puts it back.
@@ -3771,6 +3934,7 @@
       if (n.hdrNode) n.hdrNode.classList.remove("sel");
     });
     $("inspector").classList.remove("show");
+    markTmplSel();
   }
 
   function esc(s) {
@@ -4188,9 +4352,10 @@
     if (notesFor) setPinned(notesFor, $("insPin").checked);
   });
 
+  // Notes, Up Next and Templates share the same corner: opening one closes the others.
   const notesPanel = $("notesPanel");
   function setNotesPanel(open) {
-    if (open) setNowPanel(false);         // the two flyouts share the same corner
+    if (open) { setNowPanel(false); setTmplPanel(false); }
     notesPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("notes-open", open);
     $("notesToggle").classList.toggle("on", open);
@@ -4202,7 +4367,7 @@
 
   const nowPanel = $("nowPanel");
   function setNowPanel(open) {
-    if (open) setNotesPanel(false);       // the two flyouts share the same corner
+    if (open) { setNotesPanel(false); setTmplPanel(false); }
     nowPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("now-open", open);
     $("nowToggle").classList.toggle("on", open);
@@ -4210,6 +4375,18 @@
   }
   $("nowToggle").addEventListener("click", () => setNowPanel(!nowPanel.classList.contains("open")));
   $("closeNow").addEventListener("click", () => setNowPanel(false));
+
+  const tmplPanel = $("tmplPanel");
+  function setTmplPanel(open) {
+    if (open) { setNotesPanel(false); setNowPanel(false); }
+    tmplPanel.classList.toggle("open", open);
+    document.querySelector("main").classList.toggle("tmpl-open", open);
+    $("tmplToggle").classList.toggle("on", open);
+    $("tmplToggle").setAttribute("aria-expanded", String(open));
+  }
+  $("tmplToggle").addEventListener("click", () => setTmplPanel(!tmplPanel.classList.contains("open")));
+  $("closeTmpl").addEventListener("click", () => setTmplPanel(false));
+  $("addTmpl").addEventListener("click", addTemplate);
 
   const detailsBox = $("insDetails");
   detailsBox.addEventListener("input", () => { sizeDetails(); $("detailsHint").textContent = "unsaved"; });
@@ -4285,6 +4462,10 @@
     if (!src || src.synthetic) return;
     if (src.gate || src.kids.length) { duplicateNode(); return; }
     beginDupe(src.uuid);
+  });
+  $("makeTmpl").addEventListener("click", () => {
+    setMoreMenu(false);
+    if (selected) makeTemplateFrom(selected);
   });
   $("delNode").addEventListener("click", deleteNodeClicked);
   $("delEdge").addEventListener("click", deleteEdge);
@@ -4380,6 +4561,7 @@
     refreshFilter();
     buildNotesList();
     buildNowColumn();
+    buildTmplList();
     updateFitNextUp();
     updateFitLandmarks();
     runSearch(query, true);

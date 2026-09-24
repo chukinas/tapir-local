@@ -799,7 +799,7 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) { #inspector { transition: none; } }
 
-/* The notes and Up Next Summary flyouts occupy the same corner (only one
+/* The notes, Up Next Summary and Templates flyouts occupy the same corner (only one
    open at once), so slide the edge-card clear of whichever is open instead
    of letting it sit on top of it. */
 main { --notes-w: min(400px, 100%); --now-w: min(400px, 100%); }
@@ -811,6 +811,7 @@ main.notes-open #edgeCard {
   width: min(340px, calc(100% - var(--notes-w) - 32px));
 }
 
+main.tmpl-open #edgeCard,
 main.now-open #edgeCard {
   left: calc(var(--now-w) + 16px);
   width: min(340px, calc(100% - var(--now-w) - 32px));
@@ -819,7 +820,8 @@ main.now-open #edgeCard {
 /* Too narrow to sit side by side: let the details box win the overlap. */
 @media (max-width: 800px) {
   main.notes-open #edgeCard,
-  main.now-open #edgeCard {
+  main.now-open #edgeCard,
+  main.tmpl-open #edgeCard {
     left: 16px;
     width: min(340px, calc(100% - 32px));
     z-index: 4;
@@ -1286,3 +1288,64 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
 @media (prefers-reduced-motion: reduce) {
   #data { transition: none; }
 }
+
+/* ---------- templates panel ---------- */
+
+#tmplPanel {
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(400px, 100%);
+  border-radius: 0;
+  border-top: 0;
+  border-left: 0;
+  border-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  transform: translateX(-100%);
+  transition: transform .22s ease;
+  z-index: 3;
+}
+
+#tmplPanel.open { transform: none; }
+
+#tmplPanel header {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+#tmplList { overflow-y: auto; padding: 6px; margin: 0; list-style: none; }
+
+#tmplList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+
+#tmplList li + li { border-top: 1px solid var(--line); border-radius: 0; }
+#tmplList li.sel { background: var(--surface-2); }
+
+.tmplDesc { flex: 1; cursor: pointer; line-height: 1.4; }
+.tmplDesc:hover { text-decoration: underline; }
+#tmplList li.sel .tmplDesc { font-weight: 600; }
+#tmplList button { flex: none; padding: 2px 9px; font-size: 12px; }
+
+#tmplEmpty { padding: 16px 14px; font-size: 13px; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) { #tmplPanel { transition: none; } }
+
+/* A template's node details show only what its copies carry over. */
+#inspector.tmpl .notmpl { display: none !important; }
+#inspector.tmpl #insDiff { border-radius: 5px 0 0 5px; margin-left: 0; }
