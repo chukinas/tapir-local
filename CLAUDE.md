@@ -6,7 +6,7 @@
 - **New feature workflow:** two commits per feature, in this order:
   1. Draft the change in `docs/requirements.md` only — no code.
      Wait for the user's approval, then commit with message
-     `[<feature>] - code`.
+     `[<feature>] - docs`.
   2. Only then make the matching code change in `bid_checklist_graph.html`.
      Wait for the user to review the running app, then commit with message
      `[<feature>] - code`.

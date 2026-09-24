@@ -218,7 +218,10 @@ Directly below the description sits one horizontal button group, in this
 order:
 
 - **Temporary** — a toggle button, pressed while the task belongs to this job
-  only
+  only. Clicking it while the description is being edited saves the
+  description, applies the change (the card's temporary outline included),
+  and puts the cursor back in the description where it was, so typing
+  carries on
 - **Landmark** — tasks and boxes only: a toggle button, pressed while the
   task, or the box, is flagged as a landmark (section 10)
 - **Difficulty** — tasks and boxes only: a button reading **Small**,
@@ -680,9 +683,8 @@ not
   reverses part of section 10 ("Every card shows its short uuid, its in/out
   counts..."). Also drop the permanent-note / temporary-task marker that line
   carried: the permanent-note marker is superseded by the "show the note's
-  text on the card" feature already listed above, and a temporary task gets
-  marked instead the way a temporary group already is — the red/orange
-  dashed-line styling — instead of a separate marker icon.
+  text on the card" feature already listed above, and the temporary-task
+  marker by the dashed accent outline (section 10).
 - Pressing Escape while typing in the task **Notes** field (section 6, "Node
   Details Flyout") should commit the text and blur the field, instead of
   whatever it currently does.
