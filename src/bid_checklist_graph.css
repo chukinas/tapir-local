@@ -459,7 +459,6 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 .addTemp .addTempMark { stroke: var(--ink-2); stroke-width: 1.75; stroke-linecap: round; }
 .addTemp:hover .addTempMark { stroke: var(--accent-ink); }
 .node.done text.label { fill: var(--ink-3); text-decoration: line-through; }
-.node.done text.id { opacity: .7; }
 .node.done .box { stroke-dasharray: 4 3; }
 
 /* gates are milestones, not work: always green, never carry an effort */
@@ -561,12 +560,6 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 .node.done .ncheck .ncheckbox { stroke: var(--ink-3); }
 .node.done .ncheck.on .ncheckbox { fill: var(--ink-3); }
 .node.done text.note { fill: var(--ink-3); }
-
-.node text.id {
-  fill: var(--ink-3);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-}
 
 .node { cursor: pointer; }
 

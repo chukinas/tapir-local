@@ -1060,10 +1060,6 @@
         if (n.noteLines && n.noteLines.length) {
           drawNote(n.noteLines, "notes", metrics.noteTop, PAD_X + RAIL_W, "note");
         }
-        const id = el("text", { class: "id", x: PAD_X + RAIL_W, y: hh - PAD_TOP + 2 }, hdr);
-        id.textContent = n.synthetic
-          ? plural(n.kids.length, "task") + " set aside here"
-          : (n.details ? "details" : "");
       }
 
       const title = el("title", {}, grp);
