@@ -614,6 +614,21 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   size and weight, so neither competes with the task's title. On completed
   work both fade to the same muted colour, the permanent note keeping its
   indent.
+- **Checklists in notes.** In either kind of note, a line written as
+  `- [ ] text` or `- [x] text` is drawn on the card as a checkbox followed by
+  the text — empty for `[ ]`, ticked for `[x]` — keeping that note's styling
+  and indent. Leading spaces before the `-` indent the item, box and all; a
+  long item wraps with its continuation lines aligned under the item's text,
+  clear of the box. The box is small and drawn in the note's muted colour —
+  an outline when empty, filled with a tick mark when ticked — and outlines
+  in the accent colour on hover or keyboard focus; on completed work it fades
+  with the note. Clicking the box on the card, or pressing Enter or Space
+  while it has focus, toggles it and rewrites that
+  line's marker in the note's text (`[ ]` ↔ `[x]`), saved like any other
+  edit; the click toggles the box only, leaving the task's selection and
+  flyout as they are. The note's text is the source of truth: the flyout's
+  note fields show and edit the raw text, markers included, and every other
+  line of the note is drawn as plain text.
 
 ---
 
@@ -720,9 +735,3 @@ not
   to Accubid. Needs decisions on where templates live (the bid file, or
   carried job to job like permanent notes), how one is inserted, and whether
   its tasks land as temporary.
-- New feature: checklists inside the permanent and per-job notes. A note line
-  written as `- [ ] my todo` or `- [x] my todo` renders on the board card
-  with a checkbox. Ticking or unticking the box on the board rewrites that
-  line in the note's text (`[ ]` ↔ `[x]`), so the text stays the source of
-  truth. Needs decisions on how it reads in the flyout's note fields and how
-  it fits with the card's line limit for notes (section 10).
