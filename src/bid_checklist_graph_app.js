@@ -114,6 +114,8 @@
   /* ---------- parse + validate ---------- */
 
   const LEVELS = ["easy", "medium", "hard"];
+  // Where a temporary group can be pinned, measured from the Next Up Band.
+  const TG_COLS = ["before", "next", "after"];
 
   // A task can be parked in a named temporary group. "review: true" is how the
   // first version of this wrote it, so those files still open.
@@ -265,6 +267,16 @@
     });
 
     nodes.forEach((n) => { if (n.group) byId.get(n.group).kids.push(n.uuid); });
+
+    // Each group's chosen column, keyed by its name. One naming a group
+    // nothing is parked in any more is left behind.
+    const tgCols = new Map();
+    const colsIn = data.tempGroupColumns;
+    if (colsIn && typeof colsIn === "object" && !Array.isArray(colsIn)) {
+      groups.forEach((_, name) => {
+        if (TG_COLS.indexOf(colsIn[name]) !== -1) tgCols.set(name, colsIn[name]);
+      });
+    }
 
     // A box whose every task is parked has nothing of its own left to draw —
     // each of them is drawn in its temporary group instead.
@@ -452,13 +464,20 @@
     templates.sort((a, b) => (a.description || a.uuid).localeCompare(b.description || b.uuid));
 
     return { nodes: shown, byId: visibleById, allById: byId, edges: edges, allNodes: allNodes,
-             templates: templates,
+             templates: templates, tgCols: tgCols,
              allEdges: allEdges, inactiveCount: inactiveCount,
              filterOverridden: filterOverridden,
              hiddenCount: hidden.size, dropped: dropped, source: data };
   }
 
   /* ---------- layout ---------- */
+
+  // The Next Up Band's column: the left-most one holding an incomplete task
+  // that isn't parked in a temporary group. Null when there is none.
+  function bandColumn(items) {
+    const open = items.filter((it) => !it.node.gate && !it.node.tgroup && !it.node.done);
+    return open.length ? Math.min(...open.map((it) => it.layer)) : null;
+  }
 
   // One left-to-right layered arrangement, used twice: once for the canvas, and
   // again inside every box that holds nested tasks. Items come in as
@@ -787,8 +806,31 @@
     // that genuinely starts the job. Hold it one column in.
     const items = leaves.map((n) => ({ id: n.uuid, w: n.w, h: n.h, node: n,
                                        group: boxOf.get(n.uuid) || null,
-                                       floor: n.tgroup ? 1 : 0 }));
-    const blk = arrange(items, links);
+                                       floor: n.tgroup ? 1 : 0,
+                                       pick: n.tgroup ? g.tgCols.get(n.tgroup) || null : null }));
+    let blk = arrange(items, links);
+    // A group pinned to a column is measured from the Next Up Band, which is
+    // only known once everything has landed — so lay out, find the band, pin
+    // the group's tasks there and lay out again until nothing moves. When a
+    // group wants the column left of a band that already sits in the first
+    // one, everything else is held one column further right to make room.
+    if (items.some((it) => it.pick)) {
+      const before = items.some((it) => it.pick === "before");
+      let lift = 0;
+      for (let pass = 0; pass < 4; pass++) {
+        let B = bandColumn(items);
+        if (B === null) break;
+        if (B === 0 && before) { lift += 1; B += 1; }
+        const at = { before: B - 1, next: B, after: B + 1 };
+        let moved = false;
+        items.forEach((it) => {
+          const f = it.pick ? at[it.pick] : (it.node.tgroup ? 1 : 0) + lift;
+          if (f !== it.floor) { it.floor = f; moved = true; }
+        });
+        if (!moved) break;
+        blk = arrange(items, links);
+      }
+    }
     g.edges.forEach((e) => { e.loop = false; });
     g.nodes.forEach((n) => { n.loop = false; });
     links.forEach((l) => {
@@ -893,10 +935,9 @@
     // task sits one column right of its latest predecessor, so nothing in
     // that column can be waiting on anything still outstanding. Gates aren't
     // work, so they neither anchor the band nor stretch it.
-    const tasks = items.filter((it) => !it.node.gate);
-    const incomplete = tasks.filter((it) => !it.node.done);
-    if (incomplete.length) {
-      const first = Math.min(...incomplete.map((it) => it.layer));
+    const tasks = items.filter((it) => !it.node.gate && !it.node.tgroup);
+    const first = bandColumn(items);
+    if (first !== null) {
       const col1 = tasks.filter((it) => it.layer === first);
       const BAND_PAD = 26;
       const BAND_VPAD = BAND_PAD * 5;
@@ -1019,6 +1060,11 @@
       const hdrGrp = holds ? el("g", { class: cls, transform: `translate(${n.x},${n.y})` }, gTitles) : null;
       if (hdrGrp) hdrGrp.style.opacity = "";
       const hdr = hdrGrp || grp;
+      // A temporary group's whole header is one click target for its flyout;
+      // laid down first so the header's own controls stay on top of it.
+      if (n.synthetic && hdrGrp) {
+        el("rect", { class: "hdrhit", x: 0, y: 0, width: n.w, height: n.head }, hdrGrp);
+      }
 
       if (n.gate) {
         el("circle", { class: "box", cx: n.w / 2, cy: n.h / 2, r: n.w / 2 - 1 }, grp);
@@ -1176,6 +1222,21 @@
       if (n.synthetic) {
         grp.removeAttribute("tabindex");
         grp.removeAttribute("role");
+        if (hdrGrp) {
+          hdrGrp.setAttribute("tabindex", "0");
+          hdrGrp.setAttribute("role", "button");
+          hdrGrp.setAttribute("aria-label", "Temporary group " + n.description);
+          const openTg = (ev) => {
+            ev.stopPropagation();
+            if (dragged || linking || nesting) return;
+            toggleTgPanel(n.description);
+          };
+          hdrGrp.addEventListener("click", openTg);
+          hdrGrp.addEventListener("keydown", (ev) => {
+            if (ev.target !== hdrGrp) return;
+            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openTg(ev); }
+          });
+        }
       } else {
         const onClick = (ev) => {
           ev.stopPropagation();
@@ -2187,6 +2248,11 @@
   function serialize() {
     const doc = Object.assign({}, G.source);   // keep any keys we don't model
     delete doc.outOfScope;                    // out-of-scope styling is gone; don't carry it
+    delete doc.tempGroupColumns;
+    const parked = new Set(G.allNodes.map((n) => n.tgroup).filter(Boolean));
+    const cols = {};
+    G.tgCols.forEach((v, name) => { if (parked.has(name)) cols[name] = v; });
+    if (Object.keys(cols).length) doc.tempGroupColumns = cols;
     return JSON.stringify(Object.assign(doc, {
       nodes: G.allNodes.filter((n) => !n.synthetic).concat(G.templates).map((n) => {
         const out = Object.assign({}, n.raw, { uuid: n.uuid, description: n.description });
@@ -2356,6 +2422,120 @@
     note(want ? short(uuid) + " is in " + want + " — what comes before it is set aside."
               : short(uuid) + " is back in the flow, with all its links.");
   }
+
+  /* --- Temporary Group Flyout ---------------------------------------- */
+
+  let tgOpen = null;      // name of the temporary group in the flyout
+
+  function tgMembers(name) {
+    return G ? G.allNodes.filter((n) => n.tgroup === name) : [];
+  }
+
+  function markTgSel() {
+    G.nodes.forEach((x) => {
+      if (!x.synthetic) return;
+      const on = x.description === tgOpen;
+      x.node.classList.toggle("sel", on);
+      if (x.hdrNode) x.hdrNode.classList.toggle("sel", on);
+    });
+  }
+
+  function openTgPanel(name) {
+    if (selEdge) clearEdge();
+    setPanel(false);
+    deselect();                // shares the right edge with node details
+    tgOpen = name;
+    drawTgPanel();
+    $("tgPanel").classList.add("show");
+    markTgSel();
+  }
+
+  function closeTgPanel() {
+    if (!tgOpen) return;
+    tgOpen = null;
+    $("tgPanel").classList.remove("show");
+    if (G) markTgSel();
+  }
+
+  function toggleTgPanel(name) {
+    if (tgOpen === name) closeTgPanel();
+    else openTgPanel(name);
+  }
+
+  function drawTgPanel() {
+    $("tgName").value = tgOpen;
+    $("tgHint").textContent = "";
+    const cur = G.tgCols.get(tgOpen) || "auto";
+    $("tgCol").querySelectorAll("button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.col === cur));
+    });
+    const box = $("tgTasks");
+    box.textContent = "";
+    const ul = document.createElement("ul");
+    tgMembers(tgOpen).forEach((n) => {
+      const li = document.createElement("li");
+      if (n.done) li.className = "done";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n.description || "(untitled)";
+      b.title = "Open this task's details";
+      b.addEventListener("click", () => openDetailsAndCentre(n.uuid));
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+
+  function setTgColumn(name, col) {
+    const cur = G.tgCols.get(name) || "auto";
+    if (cur === col) return;
+    pushHistory();
+    if (col === "auto") G.tgCols.delete(name);
+    else G.tgCols.set(name, col);
+    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true },
+              "moving a temporary group");
+    setDirty(true);
+    const label = { auto: "its own column", before: "the column before Next up",
+                    next: "the Next up column", after: "the column after Next up" }[col];
+    note(name + " sits in " + label + ".");
+  }
+
+  function renameTg(from, to) {
+    const want = String(to).replace(/\s+/g, " ").trim();
+    if (!want) {
+      $("tgName").value = from;
+      $("tgHint").textContent = "A group needs a name.";
+      return;
+    }
+    if (want === from) { $("tgName").value = from; return; }
+    const merging = tgMembers(want).length > 0;
+    pushHistory();
+    tgMembers(from).forEach((n) => { n.tgroup = want; });
+    const col = G.tgCols.get(from);
+    G.tgCols.delete(from);
+    if (!merging && col) G.tgCols.set(want, col);
+    tgOpen = want;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true },
+              "renaming a temporary group");
+    setDirty(true);
+    note(merging ? from + " merged into " + want + "." : from + " is now " + want + ".");
+  }
+
+  const tgName = $("tgName");
+  tgName.addEventListener("blur", () => { if (tgOpen) renameTg(tgOpen, tgName.value); });
+  tgName.addEventListener("input", () => { $("tgHint").textContent = ""; });
+  tgName.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); tgName.blur(); }
+    else if (e.key === "Escape") {
+      e.stopPropagation();
+      tgName.value = tgOpen || "";
+      $("tgHint").textContent = "";
+      tgName.blur();
+    }
+  });
+  $("tgCol").querySelectorAll("button").forEach((b) => {
+    b.addEventListener("click", () => { if (tgOpen) setTgColumn(tgOpen, b.dataset.col); });
+  });
 
   // Every group the file is currently using, so you can put a task with others
   // without retyping the name. "Review" is always offered.
@@ -3837,6 +4017,7 @@
     if (duping) cancelDupe();
     if (selEdge) clearEdge();
     setPanel(false);           // shares the right edge with node details
+    closeTgPanel();            // and so does the Temporary Group Flyout
     // Show it first: a hidden textarea reports a scrollHeight of 0, so sizing
     // the description or the notes to their content has to happen on screen or
     // they collapse to a single line.
@@ -4139,7 +4320,7 @@
     if (e.target !== svg || dragged) return;
     if (linking) cancelLink();
     else if (selEdge) clearEdge();
-    else deselect();
+    else { deselect(); closeTgPanel(); }
   });
   svg.addEventListener("wheel", (e) => {
     e.preventDefault();
@@ -4239,6 +4420,7 @@
     if (duping) { cancelDupe(); return; }
     if (selEdge) { clearEdge(); return; }
     if (selected) { deselect(); return; }
+    if (tgOpen) { closeTgPanel(); return; }
     if (query) { $("search").value = ""; runSearch(""); return; }
   });
   window.addEventListener("resize", () => fit());
@@ -4247,7 +4429,7 @@
 
   const panel = $("data");
   function setPanel(open) {
-    if (open) deselect();     // shares the right edge with node details
+    if (open) { deselect(); closeTgPanel(); }   // shares the right edge with node details
     if (!open) resetBulk();   // don't leave a button armed behind a closed panel
     panel.classList.toggle("open", open);
     $("toggleData").classList.toggle("on", open);
@@ -4616,6 +4798,10 @@
       }
       applyTf();
     } else openingView();
+    // The Temporary Group Flyout stays open across a rebuild while its group
+    // still has anything parked in it.
+    if (tgOpen && tgMembers(tgOpen).length) { drawTgPanel(); markTgSel(); }
+    else closeTgPanel();
     if (opts.select && g.allById.has(opts.select)) openDetails(opts.select);
     if (before) animateFrom(before, shift);
     else if (shift) { tf.x = shift.x1; tf.y = shift.y1; applyTf(); }

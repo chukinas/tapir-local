@@ -198,6 +198,26 @@
       </div>
     </div>
 
+    <div class="card" id="tgPanel" aria-label="Temporary group">
+      <div id="tgBody">
+        <div class="eyebrow">Temporary group</div>
+        <input type="text" id="tgName" spellcheck="false" autocomplete="off" aria-label="Group name">
+        <div id="tgHint" class="hint"></div>
+        <dl>
+          <dt>Column</dt>
+          <dd>
+            <span class="seg" id="tgCol">
+              <button type="button" data-col="auto">Auto</button>
+              <button type="button" data-col="before">Before next up</button>
+              <button type="button" data-col="next">Next up</button>
+              <button type="button" data-col="after">After next up</button>
+            </span>
+          </dd>
+          <dt>Tasks</dt><dd id="tgTasks"></dd>
+        </dl>
+      </div>
+    </div>
+
     <dialog id="tagPicker" aria-label="Tags">
       <div class="tpbody">
         <header>
