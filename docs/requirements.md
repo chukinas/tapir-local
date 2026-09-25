@@ -542,9 +542,10 @@ does nothing. Left-drag starting on empty canvas pans the board instead
 ### Search
 
 `/` or the search box. Matches description, notes and permanent note. Enter steps
-through hits; matches are highlighted and the rest of the board dims. While a
-search is active, the search box itself takes the red/orange accent styling
-used elsewhere for an active toggle.
+through hits; matches are highlighted and the rest of the board dims lightly:
+a non-matching task stays easily readable, set back just enough that the
+matches stand out. While a search is active, the search box itself takes the
+red/orange accent styling used elsewhere for an active toggle.
 
 ---
 
@@ -763,16 +764,6 @@ not
 
 ## TODO
 
-- All links should draw behind every group box, full stop — including a link
-  touching a nested task. This reverses the current carve-out in section 5
-  ("Links") where a link touching a nested task rides over the box wall; that
-  carve-out's reasoning (so such a link isn't mistaken for one passing by)
-  will need another way to be shown, or to be dropped.
-- Bug: the right-side flyout sometimes shows two at once, or a partial one,
-  instead of always closing any other right-side flyout before opening a new
-  one (section 6, "Node Details Flyout" says only one should ever be open).
-- Search dims non-matching tasks too much (section 6, "Search"). Ease the dim
-  so a non-matching task stays easily readable, not just present.
 - Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
   linked-file control, Save as, Unlink, Load pasted JSON, Revert). Needs
   a pass to decide what stays, what goes, and what gets tucked behind a menu
