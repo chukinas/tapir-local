@@ -655,6 +655,18 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 ## 10. Presentation
 
 - Light and dark, following the browser.
+- **App icon.** A small directed graph on a rounded coral-orange square: two
+  white prerequisite nodes stacked on the right, each joined by a white edge
+  to a larger white node on the left — two tasks feeding a third. The icon is
+  an SVG embedded in the app's single HTML file, so it stays sharp at any size
+  and needs no separate image file. It appears in two places:
+  - **Browser tab (favicon):** as described, the left node solid white, drawn
+    bolder so it reads at tab size — large nodes filling most of the square
+    out towards its edges, joined by edges kept thin beside them, and tighter
+    corner rounding.
+  - **Nav:** immediately left of the title, vertically centred on it, 32px
+    square — noticeably taller than the title's text. Here the left node holds a coral-orange tick in
+    its normal left-to-right orientation — two tasks feeding a finished one.
 - Selecting a task colours its upstream and downstream chain. It never dims the
   rest of the board — only a search does that.
 - Completed work is struck through and dashed; out-of-scope styling is gone.
