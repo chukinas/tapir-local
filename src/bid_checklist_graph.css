@@ -123,6 +123,8 @@ header {
 
 .brand { display: flex; align-items: baseline; gap: 10px; }
 
+.brand .logo { width: 32px; height: 32px; flex: none; align-self: center; }
+
 .brand h1 {
   margin: 0;
   font-size: 19px;
