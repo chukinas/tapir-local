@@ -40,8 +40,11 @@ Terms used elsewhere in this document that aren't obvious from context.
 
 ## 3. The data file
 
-A bid file is JSON with two arrays, `nodes` and `edges`. Unknown top-level keys
-survive a save untouched.
+A bid file is JSON with two arrays, `nodes` and `edges`, and optionally a
+`tempGroupColumns` object mapping a temporary group's name to the column it
+sits in: `before`, `next` or `after` (section 6, "Temporary groups"). A group
+not listed sits in its Auto column, and an entry naming a group no task is
+parked in is dropped on save. Unknown top-level keys survive a save untouched.
 
 ### Node fields
 
@@ -145,7 +148,9 @@ nothing, and it is never removed from the file.
   its own can come to rest inside it.
 - Columns are as wide as their widest member, and each column's contents are
   centred within it.
-- A task parked in a temporary group is held out of the first column.
+- A task parked in a temporary group is held out of the first column, unless
+  its group has a column set (section 6, "Temporary groups"), in which case it
+  sits in that column.
 - A task or gate fed by a tag-link sits one column right of the latest task
   currently carrying that tag — the same rule an ordinary prerequisite earns it.
 
@@ -165,7 +170,10 @@ entirely inside work the filter has hidden.
 
 The **Next Up Band** (see Definitions) is tinted on the board as a vertical
 band captioned **Next up**. It always sits on one column: the left-most
-column holding an incomplete task. Gates play no part in it: a gate isn't
+column holding an incomplete task outside a temporary group. Tasks parked in
+a temporary group play no part in it, so a group set to sit before the band
+(section 6, "Temporary groups") leaves the band where it is. Gates play no
+part in it either: a gate isn't
 work the estimator can pick up, so an outstanding gate never anchors the
 band on its column, and a gate sharing the band's column doesn't stretch
 it. Left and right, the band fits tightly around that column's own task
@@ -325,6 +333,37 @@ group — blank description, no difficulty marker, no notes, no permanent
 note, no tags, marked **Temporary** — with the group already assigned, and
 opens its Node Details Flyout (see above) right away so the description can
 be typed in.
+
+#### Temporary Group Flyout
+
+Clicking a temporary group's box header (anywhere but its **+**) opens the
+**Temporary Group Flyout** on the right, closing any other right-side flyout
+that was open. It closes by clicking empty canvas, clicking the same box
+header again, or Escape. It holds:
+
+- **Name** — the group's name, editable in place. Committing a new name
+  (Enter, or leaving the field) moves every task parked under the old name to
+  the new one, carrying the group's column setting with it; the box redraws
+  under the new name and the flyout stays open on it. Committing a name
+  another temporary group already uses merges the two groups, keeping that
+  group's column setting. Escape puts the old name back; an empty name is
+  refused and the old name put back
+- **Column** — which column the group sits in, measured from the Next Up
+  Band, as one horizontal button group with the current choice pressed:
+  - **Auto** — the group sits wherever its tasks' own links put it, held out
+    of the first column (section 5, "Layout")
+  - **Before next up** — the column just left of the Next Up Band. When the
+    band is already in the first column, everything else moves one column
+    right to make room
+  - **Next up** — the Next Up Band's own column
+  - **After next up** — the column just right of the Next Up Band
+- **Tasks** — every task parked in the group, by description; clicking one
+  opens it in the Node Details Flyout
+
+Each task in the group sits in the chosen column. The column choice
+is saved with the file (`tempGroupColumns`, section 3), belongs to the
+group's name, and lasts as long as some task is parked under that name. A
+rename and a column change are each one Ctrl+Z step.
 
 ### Duplicating into groups
 
@@ -558,7 +597,8 @@ exactly what it is about to do. In one pass it:
 2. deletes every task marked temporary, along with its links, freeing anything
    nested inside a deleted box,
 3. clears all notes,
-4. releases every task from its temporary group, and
+4. releases every task from its temporary group, clearing every group's
+   column setting with it, and
 5. clears every focus flag.
 
 Permanent notes, the "list in notes panel" ticks, each gate's "hide when
@@ -808,11 +848,6 @@ not
   name (section 1) — target name not decided yet.
 - Set up a remote for this repo and push it there — no remote is configured
   yet (`git remote -v` is empty).
-- New feature: let a temporary group's column be set explicitly, rather than
-  it always being held out of the first column (section 5, "Layout"). Needs
-  to support at least: the active/first column, the second column, and a
-  column ahead of the active one (i.e. a "-1" position, left of the Next Up
-  Band).
 - New feature: pressing Enter after a search (section 6, "Search") should
   pan/zoom the board to fit every match in view. Needs a decision on how this
   relates to the existing step-through-hits behavior Enter has today — e.g.
