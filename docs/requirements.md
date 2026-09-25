@@ -60,7 +60,7 @@ survive a save untouched.
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 | `focus`           | positive integer       | Flagged as focused (section 10); the number is its place in focus order, higher meaning more recently focused. Not valid on a gate. Marking the task complete clears it; so does Reset |
-| `hideWhenCleared` | true                   | Gate only: the filter hides the gate as soon as it is cleared (section 4). Reset keeps it |
+| `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
@@ -113,13 +113,19 @@ prerequisite per task currently carrying its tag; naming a tag nothing
 currently carries contributes none, the same as having no prerequisites at
 all (section 6, "Tag-based links").
 
-**A gate is spent** — and only then may the filter hide it — when it is cleared
+**A gate is spent** — and, unless it is flagged `hideWhenCleared`, only then
+may the filter hide it — when it is cleared
 *and* everything it touches on both sides is complete. A cleared gate that still
 feeds outstanding work stays on the board, drawn faded, because the work waiting
-behind it still wants the marker — unless the gate is flagged
-`hideWhenCleared`, in which case it is spent the moment it is cleared, whatever
-it feeds. Shown by the filter, such a gate is drawn faded like any other
-cleared gate.
+behind it still wants the marker.
+
+**A gate flagged `hideWhenCleared` follows a simpler rule:** the filter hides it
+whenever it has at least one prerequisite and none of those prerequisites is
+left on the board — each one is hidden, whether finished or inside a closed
+box. What the gate feeds plays no part. The check runs in link order, so a
+flagged gate whose only prerequisites are other hidden gates is hidden too.
+With finished work shown, its prerequisites stay on the board and so does the
+gate, drawn faded once it is cleared, like any other cleared gate.
 
 **A gate with no visible link on either side is dropped** from the view. It marks
 nothing, and it is never removed from the file.
@@ -268,8 +274,8 @@ Below that, it holds:
   task shows the box's name with an × to take it out, and a Reassign button
   reopening that same search to put it in a different one
 - **Hide when cleared** — gates only: a tick that sets `hideWhenCleared`
-  (section 4), letting the filter hide the gate as soon as every prerequisite
-  is complete, even while work behind it is still outstanding. A task has no
+  (section 4), letting the filter hide the gate once none of its prerequisites
+  is left on the board, even while work behind it is still outstanding. A task has no
   Hide when cleared row
 - **Tags** — only the tags this task carries, each as a removable chip,
   followed by a **+** button that opens the tag picker (see below). Tags the
