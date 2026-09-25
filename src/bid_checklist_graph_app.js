@@ -168,7 +168,8 @@
       if (byId.has(uuid) || tmplById.has(uuid)) throw new Error("Duplicate uuid: " + uuid);
       if (n.template === true) {
         const bad = ["gate", "done", "projectSpecific", "landmark", "review"].filter((k) => n[k] === true)
-          .concat(["group", "parent", "tempGroup"].filter((k) => typeof n[k] === "string" && n[k]));
+          .concat(["group", "parent", "tempGroup"].filter((k) => typeof n[k] === "string" && n[k]))
+          .concat(n.focus !== undefined ? ["focus"] : []);
         if (bad.length) throw new Error("Template " + uuid + " can't carry " + bad.join(", ") + ".");
         const t = {
           uuid: uuid,
@@ -177,7 +178,7 @@
           doneSelf: false, done: false, gate: false,
           notes: typeof n.notes === "string" ? n.notes : "",
           details: typeof n.details === "string" ? n.details : "",
-          pinned: false, landmark: false, hideCleared: false,
+          pinned: false, focusAt: 0, hideCleared: false,
           groupSelf: null, group: null, tgroup: null, pSpec: false,
           tags: tagsOf(n),
           kids: [], raw: n, template: true, in: [], out: [], layer: 0
@@ -196,7 +197,9 @@
         notes: typeof n.notes === "string" ? n.notes : "",
         details: typeof n.details === "string" ? n.details : "",
         pinned: n.pinned === true,
-        landmark: n.gate !== true && n.landmark === true,
+        // place in focus order, 0 for none; `landmark: true` is the old spelling
+        focusAt: n.gate === true ? 0 : (Number.isInteger(n.focus) && n.focus > 0 ? n.focus : 0),
+        oldMark: n.gate !== true && !(Number.isInteger(n.focus) && n.focus > 0) && n.landmark === true,
         hideCleared: n.gate === true && n.hideWhenCleared === true,
         groupSelf: groupOf(n),
         group: groupOf(n),
@@ -211,6 +214,13 @@
       nodes.push(node);
     });
     if (!nodes.length) throw new Error("The graph has no nodes.");
+    // Old `landmark: true` flags rank below every focus number, in file order.
+    const oldMarks = nodes.filter((n) => n.oldMark);
+    if (oldMarks.length) {
+      nodes.forEach((n) => { if (n.focusAt) n.focusAt += oldMarks.length; });
+      oldMarks.forEach((n, i) => { n.focusAt = i + 1; });
+    }
+    nodes.forEach((n) => { delete n.oldMark; });
     nodes.forEach((n) => {
       if (n.group && tmplById.has(n.group)) {
         throw new Error("Task " + n.uuid + " sits inside template " + n.group + " — templates hold nothing.");
@@ -244,7 +254,7 @@
       const box = {
         uuid: id, description: name, difficulty: null,
         doneSelf: false, done: false, gate: false,
-        notes: "", details: "", pinned: false, landmark: false,
+        notes: "", details: "", pinned: false, focusAt: 0,
         groupSelf: null, group: null, tgroup: null, pSpec: false,
         tags: [],
         kids: [], raw: null, synthetic: true, in: [], out: [], layer: 0
@@ -967,6 +977,7 @@
       e.g = grp;
     });
 
+    const top = focusOf(g);
     g.nodes.forEach((n) => {
       const kind = n.in.length === 0 ? "root" : (n.out.length === 0 ? "leaf" : "");
       const holds = n.openKids.length > 0;
@@ -978,7 +989,7 @@
                + (n.pSpec ? " pspec" : "")
                + (n.done ? " done" : "") + (n.passed ? " passed" : "")
                + (n.loop ? " loop" : "")
-               + (n.landmark ? " landmark" : "");
+               + (n === top ? " focus" : "");
       const grp = el("g", {
         class: cls,
         transform: `translate(${n.x},${n.y})`,
@@ -997,10 +1008,10 @@
       if (n.gate) {
         el("circle", { class: "box", cx: n.w / 2, cy: n.h / 2, r: n.w / 2 - 1 }, grp);
       } else {
-        // A landmark's halo is a wide stroke on the box's own outline, drawn
+        // The focus halo is a wide stroke on the box's own outline, drawn
         // behind it: the box covers the inner half, the outer half shows as
         // a ring, and a non-scaling stroke keeps it the same on screen at any zoom.
-        if (n.landmark) el("rect", { class: "halo", x: 0, y: 0, width: n.w, height: n.h }, grp);
+        if (n === top) el("rect", { class: "halo", x: 0, y: 0, width: n.w, height: n.h }, grp);
         el("rect", { class: "box", x: 0, y: 0, width: n.w, height: n.h }, grp);
         el("rect", { class: "rail", x: 1.5, y: 8, width: RAIL_W, height: hh - 16, rx: 2 }, hdr);
         if (holds) el("line", { class: "grouprule", x1: 1, y1: hh, x2: n.w - 1, y2: hh }, hdr);
@@ -1101,7 +1112,7 @@
       const title = el("title", {}, grp);
       title.textContent = n.description
         + (n.difficulty ? "\n" + n.difficulty : "")
-        + (n.landmark ? "\nlandmark" : "");
+        + (n === top ? "\nfocus" : "");
       if (hdrGrp) {
         const title2 = el("title", {}, hdrGrp);
         title2.textContent = title.textContent;
@@ -1603,7 +1614,8 @@
         c.uuid = fresh.get(id);
         c.projectSpecific = true;
         delete c.done;                                 // a fresh copy is work still to do
-        delete c.landmark;                             // the original stays the one to re-orient from
+        delete c.focus;                                // the original stays the one to re-orient from
+        delete c.landmark;
         if (id === src.uuid && targetGroup !== undefined) c.group = targetGroup;
         else if (c.group) c.group = fresh.get(c.group) || c.group;
         if (id === src.uuid) c.description = (from.description || "") + " (copy)";
@@ -1730,14 +1742,18 @@
     pushHistory();
     n.doneSelf = value;
     n.done = value;
-    if (value) n.landmark = false;                   // a finished landmark has served its purpose
+    // A finished focus has served its purpose; the next one down takes over,
+    // and the board frames it.
+    const handOn = value && n.focusAt > 0 && focusOf(G) === n;
+    if (value) n.focusAt = 0;
     // Ticking a node on the canvas lets it go; doing it from the details box
     // keeps the box open on that task, off-canvas or not.
     const keep = (hideInactive && value && !stay) ? null : uuid;
-    safeBuild(serialize(),
+    const ok = safeBuild(serialize(),
       { keepView: true, keepFilter: true, select: keep, animate: true },
       value ? "completing a task" : "reopening a task");
     setDirty(true);
+    if (ok && handOn && focusOf(G)) fitFocus();
   }
 
   // A checklist item's box on a card, its baseline at y. Clicking it only
@@ -2185,8 +2201,9 @@
         else delete out.details;
         if (n.pinned) out.pinned = true;
         else delete out.pinned;
-        if (n.landmark && !n.gate) out.landmark = true;
-        else delete out.landmark;
+        delete out.landmark;            // the old spelling of the focus field
+        if (n.focusAt && !n.gate) out.focus = n.focusAt;
+        else delete out.focus;
         if (n.hideCleared && n.gate) out.hideWhenCleared = true;
         else delete out.hideWhenCleared;
         return out;
@@ -2400,22 +2417,34 @@
     box.appendChild(stack);
   }
 
-  // Tasks and boxes only: a gate's button group carries no Landmark button.
-  function drawLandmark(n) {
-    const b = $("insLandmark");
-    b.hidden = n.gate;
-    b.setAttribute("aria-pressed", String(!!n.landmark));
-    b.title = n.landmark ? "Landmark — click to unflag" : "Flag as a landmark";
-    b.onclick = () => setLandmark(n.uuid, !n.landmark);
+  // The focus stack: every flagged task or box carries its place in focus
+  // order, and the one drawn with the halo is the most recent of those on the
+  // board — one the filter has hidden is passed over, not forgotten.
+  function focusOf(g) {
+    if (!g) return null;
+    let top = null;
+    g.nodes.forEach((n) => { if (n.focusAt > 0 && (!top || n.focusAt > top.focusAt)) top = n; });
+    return top;
   }
 
-  function setLandmark(uuid, value) {
+  // Tasks and boxes only: a gate's button group carries no Focus button.
+  function drawFocus(n) {
+    const b = $("insFocus");
+    const on = focusOf(G) === n;
+    b.hidden = n.gate;
+    b.setAttribute("aria-pressed", String(on));
+    b.title = on ? "The focus — click to unflag" : "Make this the focus";
+    b.onclick = () => setFocusFlag(n.uuid, !on);
+  }
+
+  // On: to the top of the focus stack. Off: out of it altogether.
+  function setFocusFlag(uuid, value) {
     const n = nodeOf(uuid);
-    if (!n || n.gate || n.landmark === value) return;
+    if (!n || n.gate) return;
     pushHistory();
-    n.landmark = value;
+    n.focusAt = value ? Math.max(0, ...G.allNodes.map((x) => x.focusAt || 0)) + 1 : 0;
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: false },
-              "marking a landmark");
+              value ? "focusing a task" : "unfocusing a task");
     setDirty(true);
   }
 
@@ -3208,7 +3237,7 @@
     if (!n || n.gate === value) return;
     pushHistory();
     n.gate = value;
-    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.landmark = false; }   // gates carry none of these
+    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.focusAt = 0; }   // gates carry none of these
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing task type");
     setDirty(true);
@@ -3823,7 +3852,7 @@
     drawDetails(n);
     drawNotes(n);
     drawDifficulty(n);
-    drawLandmark(n);
+    drawFocus(n);
     drawHideCleared(n);
     drawTags(n);
     resetDeleteButton(n);
@@ -4001,19 +4030,15 @@
     [$("fitNextUp"), $("nowFit")].forEach((b) => { b.disabled = off; b.title = title; });
   }
 
-  // only the landmarks actually drawn — one the filter has hidden isn't framed
-  function drawnLandmarks() {
-    return G ? G.nodes.filter((n) => n.landmark) : [];
+  function fitFocus() {
+    const top = focusOf(G);
+    if (top) frame([top]);
   }
 
-  function fitLandmarks() {
-    frame(drawnLandmarks());
-  }
-
-  function updateFitLandmarks() {
-    const b = $("fitLandmarks");
-    b.disabled = !drawnLandmarks().length;
-    b.title = b.disabled ? "No landmark on the board to fit to" : "Fit every landmark to view";
+  function updateFitFocus() {
+    const b = $("fitFocus");
+    b.disabled = !focusOf(G);
+    b.title = b.disabled ? "Nothing on the board is the focus" : "Fit the focus to view";
   }
 
   // a whole-graph fit can be too small to read; open near the sources instead
@@ -4157,7 +4182,7 @@
   $("addNode").addEventListener("click", addNode);
   $("fit").addEventListener("click", fit);
   $("fitNextUp").addEventListener("click", fitNextUp);
-  $("fitLandmarks").addEventListener("click", fitLandmarks);
+  $("fitFocus").addEventListener("click", fitFocus);
   $("nowFit").addEventListener("click", fitNextUp);
   $("zin").addEventListener("click", () => {
     const r = svg.getBoundingClientRect();
@@ -4261,7 +4286,7 @@
     const done = live.filter((n) => n.doneSelf && stays(n));
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
-    const marks = live.filter((n) => n.landmark && stays(n));
+    const marks = live.filter((n) => n.focusAt && stays(n));
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
@@ -4283,7 +4308,7 @@
                                + " and " + plural(cut, "link"));
     if (notes.length) parts.push("clear " + plural(notes.length, "note"));
     if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
-    if (marks.length) parts.push("clear " + plural(marks.length, "landmark"));
+    if (marks.length) parts.push("clear " + plural(marks.length, "focus flag"));
 
     if (!armedReset) {
       armedReset = true;
@@ -4303,7 +4328,8 @@
       delete x.notes;                // pinned, and details, are deliberately left alone
       delete x.review;               // the old spelling
       delete x.tempGroup;            // nothing stays parked in a group
-      delete x.landmark;             // landmarks are for this job only
+      delete x.focus;                // focus is for this job only
+      delete x.landmark;
     });
     data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
     if (!safeBuild(JSON.stringify(data, null, 2),
@@ -4564,7 +4590,7 @@
     buildNowColumn();
     buildTmplList();
     updateFitNextUp();
-    updateFitLandmarks();
+    updateFitFocus();
     runSearch(query, true);
     let shift = null;
     if (opts.keepView) {

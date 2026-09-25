@@ -22,7 +22,7 @@
               title="Tasks kept for reuse — inject a copy onto the board"><span>Templates</span></button>
     </div>
     <div class="viewctrls">
-      <button id="fitLandmarks" title="Fit every landmark to view">Fit Landmarks</button>
+      <button id="fitFocus" title="Fit the focus to view">Fit Focus</button>
       <button id="fitNextUp" title="Fit the Next Up Band to view">Fit Next Up</button>
       <button id="fit" title="Fit graph to view">Fit</button>
       <button id="zin" title="Zoom in" aria-label="Zoom in">+</button>
@@ -129,7 +129,7 @@
         <div id="insBar">
           <span class="seg">
             <button type="button" id="insPSpec" class="notmpl" aria-pressed="false">Temporary</button>
-            <button type="button" id="insLandmark" class="notmpl" aria-pressed="false">Landmark</button>
+            <button type="button" id="insFocus" class="notmpl" aria-pressed="false">Focus</button>
             <button type="button" id="insDiff" aria-haspopup="true" aria-expanded="false">
               <span class="sizer">
                 <span data-level="">Difficulty</span>
@@ -259,7 +259,7 @@
       <div class="row wrap" style="margin-top:10px">
         <button id="resetBid">Reset</button>
       </div>
-      <p class="hint" style="margin:6px 0 0">Starting a new bid: Reset reopens every task, drops the temporary ones, clears the notes, releases anything parked in a temporary group and clears every landmark. Details, the “list in notes panel” ticks,each gate’s “hide when cleared” tick and the templates stay put.</p>
+      <p class="hint" style="margin:6px 0 0">Starting a new bid: Reset reopens every task, drops the temporary ones, clears the notes, releases anything parked in a temporary group and clears every focus flag. Details, the “list in notes panel” ticks,each gate’s “hide when cleared” tick and the templates stay put.</p>
       <textarea id="json" spellcheck="false" aria-label="Graph JSON"></textarea>
       <div id="msg" role="status"></div>
       <div class="row wrap">
