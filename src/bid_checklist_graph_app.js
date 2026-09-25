@@ -3621,12 +3621,12 @@
   let detailsFor = null;
 
   // The box stays out of the way until the task actually has a permanent note,
-  // or you ask for one from the menu.
+  // or you ask for one from the menu. A template always shows it.
   function drawDetails(n, reveal) {
     detailsFor = n.uuid;
     const box = $("insDetails");
     box.value = n.details || "";
-    const show = reveal || !!n.details;
+    const show = reveal || !!n.details || !!n.template;
     $("detailsWrap").hidden = !show;
     $("moreDetails").textContent = n.details ? "Edit permanent note" : "Add permanent note";
     if (show) sizeDetails();

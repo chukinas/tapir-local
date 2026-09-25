@@ -1350,4 +1350,4 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
 
 /* A template's node details show only what its copies carry over. */
 #inspector.tmpl .notmpl { display: none !important; }
-#inspector.tmpl #insDiff { border-radius: 5px 0 0 5px; margin-left: 0; }
+#inspector.tmpl #insDiff { border-radius: 5px; margin-left: 0; }
