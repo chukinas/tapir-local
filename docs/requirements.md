@@ -33,7 +33,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Next Up Band**  | The left-most column holding an incomplete task, read left to right — tinted on the board |
 | **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
 | **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
-| **Landmark**      | A task or task group flagged to stand out on the board as a fixed place to re-orient from (section 10) |
+| **Focus**         | The one task or task group drawn to stand out on the board as the place to re-orient from: the most recently focused one still on the board (section 10) |
 | **Template task** | A task kept off the board, listed in the Templates flyout, and copied onto the board on demand (section 6, "Template tasks") |
 
 ---
@@ -59,7 +59,7 @@ survive a save untouched.
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
-| `landmark`        | true                   | Flagged as a landmark (section 10). Not valid on a gate. Marking the task complete clears it; so does Reset |
+| `focus`           | positive integer       | Flagged as focused (section 10); the number is its place in focus order, higher meaning more recently focused. Not valid on a gate. Marking the task complete clears it; so does Reset |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate as soon as it is cleared (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
 
@@ -68,6 +68,10 @@ is rewritten on the next save.
 
 `parent` is the old spelling of `group`. It still loads and is rewritten on the
 next save.
+
+`landmark: true` is the old spelling of `focus`. It still loads, ranked below
+every `focus` number in the file (in file order among themselves), and is
+rewritten as a `focus` number on the next save.
 
 ### Edge fields
 
@@ -86,7 +90,7 @@ next save.
 - A gate can neither hold nested tasks nor sit inside a box.
 - Nesting is one level deep. A task inside a box cannot itself hold tasks.
 - A template is a plain task: `gate`, `group`, `done`, `tempGroup`,
-  `projectSpecific`, `landmark`, or a task nested inside it, is an error.
+  `projectSpecific`, `focus`, or a task nested inside it, is an error.
 - A template sits at neither end of a link. An edge naming a template in
   `from` or `to` is dropped, and the header says so.
 - Self-links and duplicate links — including a duplicate tag-link naming the same tag
@@ -191,8 +195,12 @@ task cards, so it tints evenly.
   filter is on.
 - Ticking a box off closes it — but only while finished work is hidden. Asking to
   see finished work means seeing what is inside it.
-- Marking a landmark (section 10) complete — a task or a box, from any
-  place that ticks it off — clears its landmark flag in the same step. Reopening it leaves the flag cleared; Undo restores
+- Marking a focused task or box (section 10) complete — from any
+  place that ticks it off — clears its focus flag in the same step, and the
+  next most recently focused one still on the board is drawn as the focus.
+  When completing the drawn focus hands the halo on to another task or box
+  this way, the board also frames the new focus, exactly as the Fit Focus
+  button does (section 9). Reopening it leaves the flag cleared; Undo restores
   both the open status and the flag together.
 - A task group is hidden when every task inside it is either complete or
   parked in a temporary group (see "Temporary groups" below), which draws
@@ -236,8 +244,12 @@ order:
   description, applies the change (the card's temporary outline included),
   and puts the cursor back in the description where it was, so typing
   carries on
-- **Landmark** — tasks and boxes only: a toggle button, pressed while the
-  task, or the box, is flagged as a landmark (section 10)
+- **Focus** — tasks and boxes only: a toggle button, pressed while the
+  task, or the box, is the one drawn as the focus (section 10). Clicking it
+  unpressed makes that task or box the most recently focused, so it becomes
+  the drawn focus and the one drawn before keeps its flag but is drawn
+  plain. Clicking it pressed clears that task's or box's focus flag, and the
+  next most recently focused one still on the board becomes the drawn focus
 - **Difficulty** — tasks and boxes only: a button reading **Small**,
   **Medium** or **Large** for a task marked `easy`, `medium` or `hard`, and
   **Difficulty** for an unmarked one. It keeps one fixed width, sized to its
@@ -323,7 +335,7 @@ feature existed. Confirming with one or more groups picked makes one full copy
 per group picked, nested inside that group instead of wherever the original
 sits. Every copy — in place or into a group — is built the same way: fresh
 uuid, marked temporary, reopened, description suffixed " (copy)", and the
-original's links and tags copied onto it. A copy is never a landmark, even
+original's links and tags copied onto it. A copy is never focused, even
 when the original is. Picking the task's own current group is
 allowed; it makes the same in-place duplicate that confirming with nothing
 picked makes.
@@ -539,7 +551,7 @@ exactly what it is about to do. In one pass it:
    nested inside a deleted box,
 3. clears all notes,
 4. releases every task from its temporary group, and
-5. clears every landmark.
+5. clears every focus flag.
 
 Permanent notes, the "list in notes panel" ticks, each gate's "hide when
 cleared" tick and every template task are left alone. Ctrl+Z undoes
@@ -581,22 +593,24 @@ marked temporary, it says so and changes nothing.
 | Zoom              | Wheel, or the + / − buttons                                              |
 | Fit               | The Fit button                                                           |
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
-| Fit to Landmarks  | The Fit Landmarks button, framing every landmark on the board            |
+| Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
 The **Up Next**, **Notes** and **Templates** tabs (section 6, "Notes panel",
 "Up Next Summary" and "Template tasks") sit together, in that order, as
-their own button group at the left edge of the nav. Fit Landmarks, Fit Next Up, Fit, + and − follow immediately after,
+their own button group at the left edge of the nav. Fit Focus, Fit Next Up, Fit, + and − follow immediately after,
 sitting together as a second horizontal button group. The title reads closer
 to the header's center as a result, rather than flush against the left edge.
-Within that group, Fit Landmarks sits leftmost, then Fit Next Up, then Fit.
+Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
 
-The Fit Landmarks button frames every landmark (section 10) currently drawn
-on the board — tasks and task-group boxes alike — as tightly as Fit frames
-the whole board. A landmark the finished-work filter has hidden isn't
-framed. It is disabled, with an explanatory title, when no landmark is drawn.
-Like Fit, it is a deliberate view move and cancels position-hold.
+The Fit Focus button frames the focus (section 10) — the task card or
+task-group box drawn with the halo — as tightly as Fit frames the whole
+board. It is disabled, with an explanatory title, when nothing is drawn as
+the focus.
+Like Fit, it is a deliberate view move and cancels position-hold. Completing
+the drawn focus while another task or box carries a focus flag makes the same
+move onto the new focus (section 6, "Completion").
 
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
@@ -649,16 +663,19 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   Selection, hover and the up/downstream colouring draw over it as on any
   card; completed, it takes the completed styling's dash while keeping the
   accent colour.
-- **A landmark** (section 2) is drawn with a halo — a thick, soft ring just
+- **The focus** (section 2) is drawn with a halo — a thick, soft ring just
   outside its outline, around the card for a task and around the whole box
   for a task group. The halo has a colour of its own, distinct from the
   accent used for selection and hover, the red of a loop ring, and the Next
   Up Band's tint, so it never reads as any of those. Like a group box's name
   (section 9), the halo holds its on-screen width as you zoom out, so it
   stays visible on a board fitted to the screen. Any number of tasks and
-  boxes can be landmarks at once. A landmark hidden by the finished-work
-  filter isn't drawn. Marking a landmark complete clears the flag, and its
-  halo with it (section 6, "Completion"). The halo never dims or recolours
+  boxes can carry the focus flag, but the halo is drawn on one only: the
+  most recently focused one currently drawn on the board. Every other
+  flagged task and box is drawn plain. When the haloed one is marked
+  complete (which clears its flag — section 6, "Completion"), deleted, or
+  hidden by the finished-work filter, the halo moves to the next most
+  recently focused one still drawn. The halo never dims or recolours
   anything else on the board.
 - A card shows the whole text of each note it carries, permanent or per-job,
   wrapped, under its own separator line, the card growing as tall as its
@@ -791,13 +808,3 @@ not
   relates to the existing step-through-hits behavior Enter has today — e.g.
   fit-all on the first Enter, then step through on subsequent presses, or fit
   is a separate trigger entirely.
-- Rework the **Landmark** feature (sections 2, 3, 5, 6, 9, 10):
-  - Rename it **Focus** everywhere it is named — the term, the `landmark`
-    field, the flyout toggle, the Fit Landmarks button, the halo.
-  - Only one task or group is drawn as focused at a time: the most recently
-    focused one. Focusing another leaves the earlier flags set but drawn as
-    not focused. When the drawn one is marked complete or deleted, the next
-    most recently focused one is drawn as focused instead.
-  - Needs a way to remember focus order (a stored sequence or timestamp on
-    the flag), and a decision on what Fit Landmarks frames now that at most
-    one is drawn — presumably just the one, or the button goes away.
