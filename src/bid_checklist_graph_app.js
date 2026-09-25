@@ -369,11 +369,11 @@
     // place as long as anything either side of it is still outstanding — the
     // work waiting on the far side still wants the marker in front of it. Only
     // when everything it touches is finished does it go. A gate flagged
-    // hide-when-cleared opts out of that: it goes the moment it clears.
+    // hide-when-cleared follows its own rule instead (see below).
     const done = (id) => { const q = byId.get(id); return q.done || (q.gate && q.passed); };
     allNodes.forEach((n) => {
-      n.spent = n.gate && n.passed
-             && (n.hideCleared || parentsOf.get(n.uuid).concat(kids.get(n.uuid)).every(done));
+      n.spent = n.gate && n.passed && !n.hideCleared
+             && parentsOf.get(n.uuid).concat(kids.get(n.uuid)).every(done);
     });
 
     const inactive = (n) => n.done || n.spent;
@@ -394,6 +394,21 @@
       if (hidden.has(n.uuid) || (hideInactive && n.doneSelf)) n.kids.forEach((k) => hidden.add(k));
     });
     collapse();
+
+    // A gate flagged hide-when-cleared goes once nothing in front of it is
+    // left on the board. Repeated until it settles, so a chain of flagged
+    // gates folds away behind its last hidden prerequisite.
+    if (hideInactive && !filterOverridden) {
+      let grew = true;
+      while (grew) {
+        grew = false;
+        allNodes.forEach((n) => {
+          if (!n.gate || !n.hideCleared || hidden.has(n.uuid)) return;
+          const waits = parentsOf.get(n.uuid);
+          if (waits.length && waits.every((p) => hidden.has(p))) { hidden.add(n.uuid); grew = true; }
+        });
+      }
+    }
     let shown = allNodes.filter((n) => !hidden.has(n.uuid));
     if (!shown.length) {
       hidden.clear();
@@ -2469,7 +2484,7 @@
     const say = document.createElement("div");
     say.className = "hint";
     say.style.marginTop = "4px";
-    say.textContent = "hidden once every prerequisite is complete, even with work still waiting behind it";
+    say.textContent = "hidden once none of its prerequisites is left on the board, even with work still waiting behind it";
     box.appendChild(say);
   }
 
