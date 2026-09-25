@@ -483,9 +483,10 @@ button:
   Flyout on the right — the same panel a board task opens — and marks the
   row as selected while the panel shows it. The Templates flyout never
   covers the node details panel. For a template, the panel holds the
-  description, editable in place; then the Difficulty button and the ⋯ menu
-  (holding *Add permanent note*); then the Tags row, the Permanent note, and
-  Delete. Edits save like any other edit.
+  description, editable in place; then the Difficulty button; then the Tags
+  row, the Permanent note, and Delete. The Permanent note field is always
+  shown for a template, blank until something is typed. Edits save like any
+  other edit.
 - **Inject** puts a copy of the template on the board: fresh uuid, marked
   temporary, open, carrying the template's description, difficulty, tags and
   permanent note. The copy is an ordinary temporary task from then on — it
