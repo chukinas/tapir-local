@@ -479,6 +479,39 @@
     return open.length ? Math.min(...open.map((it) => it.layer)) : null;
   }
 
+  // Vertical placement of one column, top to bottom in the order given.
+  //
+  // Each column is solved, not nudged: given where every item would *like* its
+  // centre to sit, find the ordered, non-overlapping arrangement closest to
+  // those wishes. That's isotonic regression, solved by pool-adjacent-violators.
+  // It depends only on the wishes, so repeated passes converge instead of
+  // ratcheting the column off up the canvas.
+  function placeRun(L, want) {
+    const n = L.length;
+    if (!n) return;
+    const off = new Array(n);       // minimum offset of item i from item 0
+    let acc = 0;
+    for (let i = 0; i < n; i++) { off[i] = acc; acc += L[i].h + V_GAP; }
+
+    const d = new Array(n);         // wished-for top, in offset-free space
+    for (let i = 0; i < n; i++) d[i] = (want[i] - L[i].h / 2) - off[i];
+
+    const val = [], cnt = [];       // pool adjacent violators
+    for (let i = 0; i < n; i++) {
+      let v = d[i], c = 1;
+      while (val.length && val[val.length - 1] > v) {
+        const pv = val.pop(), pc = cnt.pop();
+        v = (v * c + pv * pc) / (c + pc);
+        c += pc;
+      }
+      val.push(v); cnt.push(c);
+    }
+    let i = 0;
+    for (let bkt = 0; bkt < val.length; bkt++) {
+      for (let k = 0; k < cnt[bkt]; k++, i++) L[i].y = val[bkt] + off[i];
+    }
+  }
+
   // One left-to-right layered arrangement, used twice: once for the canvas, and
   // again inside every box that holds nested tasks. Items come in as
   // {id, w, h}; they go out with x/y relative to the block's top-left corner,
@@ -614,39 +647,8 @@
       layers.forEach((L) => L.forEach((it, i) => pos.set(it.id, i)));
     }
 
-    // Vertical placement.
-    //
-    // Each layer is solved, not nudged: given where every box would *like* to
-    // sit (the average of its neighbours), find the ordered, non-overlapping
-    // arrangement closest to those wishes. That's isotonic regression, solved
-    // by pool-adjacent-violators. It depends only on the wishes, so repeated
-    // passes converge instead of ratcheting the column off up the canvas.
-    const place = (L, want) => {
-      const n = L.length;
-      if (!n) return;
-      const off = new Array(n);       // minimum offset of item i from item 0
-      let acc = 0;
-      for (let i = 0; i < n; i++) { off[i] = acc; acc += L[i].h + V_GAP; }
-
-      const d = new Array(n);         // wished-for top, in offset-free space
-      for (let i = 0; i < n; i++) d[i] = (want[i] - L[i].h / 2) - off[i];
-
-      const val = [], cnt = [];       // pool adjacent violators
-      for (let i = 0; i < n; i++) {
-        let v = d[i], c = 1;
-        while (val.length && val[val.length - 1] > v) {
-          const pv = val.pop(), pc = cnt.pop();
-          v = (v * c + pv * pc) / (c + pc);
-          c += pc;
-        }
-        val.push(v); cnt.push(c);
-      }
-      let i = 0;
-      for (let bkt = 0; bkt < val.length; bkt++) {
-        for (let k = 0; k < cnt[bkt]; k++, i++) L[i].y = val[bkt] + off[i];
-      }
-    };
-
+    // Vertical placement: each layer is solved by placeRun.
+    const place = placeRun;
     const centreOf = (it) => it.y + it.h / 2;
 
     // start every layer stacked on a shared midline
@@ -876,48 +878,74 @@
       return y;
     };
 
-    const boxes = open.map((n) => {
+    // Links run level wherever they can. Each box and each loose task is a
+    // unit, and units settle left to right: each slides so the end of its
+    // incoming link sits level with where that link starts (the middle one, if
+    // several), then takes the nearest free run to that.
+    const itemOf = new Map(items.map((it) => [it.id, it]));
+    const mid = (n) => n.y + n.h / 2;
+    // the middle one, never a blend: with two, lining up with one of them keeps
+    // that link level, where splitting the difference would skew both
+    const median = (vs) => vs.slice().sort((a, b) => a - b)[(vs.length - 1) >> 1];
+
+    const units = open.map((n) => {
       const ks = n.openKids.map((k) => g.byId.get(k));
+      const mine = new Set(n.openKids);
       // the box is drawn as one rectangle, so it holds every column between its
       // first member and its last, not just the ones it has members in
       const used = [...new Set(ks.map((c) => c.layer))].sort((a, b) => a - b);
       const cols = [];
       for (let c = used[0]; c <= used[used.length - 1]; c++) cols.push(c);
-      const rows = used.map((c) => ks.filter((x) => x.layer === c));
-      const tall = Math.max(...rows.map((r) =>
-        r.reduce((a, x) => a + x.h, 0) + (r.length - 1) * V_GAP));
-      const need = n.head + GROUP_TOP + tall + GROUP_FOOT;
-      const wish = ks.reduce((a, x) => a + x.y + x.h / 2, 0) / ks.length - need / 2;
-      return { n: n, ks: ks, cols: cols, rows: rows, need: need, wish: wish };
-    }).sort((a, b) => a.wish - b.wish);
+      n.x = Math.min(...ks.map((x) => x.x)) - GROUP_PAD;
+      n.w = Math.max(...ks.map((x) => x.x + x.w)) + GROUP_PAD - n.x;
+      measureHead(n, n.w);
+      const was = ks.reduce((a, x) => a + itemOf.get(x.uuid).y + x.h / 2, 0) / ks.length;
 
-    boxes.forEach((b) => {
-      const top = slot(b.cols, b.wish, b.need);
-      claim(b.cols, top, top + b.need);
-      b.n.y = top;
-      b.n.h = b.need;
-      // members sit under the title, each column's run centred in the band
-      const inner = top + b.n.head + GROUP_TOP;
-      const room = b.need - b.n.head - GROUP_TOP - GROUP_FOOT;
-      b.rows.forEach((r) => {
-        const tall = r.reduce((a, x) => a + x.h, 0) + (r.length - 1) * V_GAP;
-        let y = inner + (room - tall) / 2;
-        r.sort((p, q) => p.y - q.y).forEach((x) => { x.y = y; y += x.h + V_GAP; });
+      // Members, measured from the top of the box's inner area. One fed by
+      // another member sits level with it; the rest stack from the top.
+      used.forEach((c) => {
+        const col = ks.filter((x) => x.layer === c).map((x) => {
+          const src = g.edges.filter((e) => e.to === x.uuid && mine.has(e.from)
+                                            && g.byId.get(e.from).layer < c)
+            .map((e) => mid(g.byId.get(e.from)));
+          return { x: x, h: x.h, want: src.length ? median(src) : null,
+                   at: itemOf.get(x.uuid).y };
+        });
+        col.sort((p, q) => (p.want === null) !== (q.want === null)
+          ? (p.want === null ? -1 : 1)
+          : (p.want === null ? p.at - q.at : p.want - q.want));
+        placeRun(col, col.map((r) => (r.want === null ? r.h / 2 : r.want)));
+        col.forEach((r) => { r.x.y = r.y; });
       });
-      b.n.x = Math.min(...b.ks.map((x) => x.x)) - GROUP_PAD;
-      const right = Math.max(...b.ks.map((x) => x.x + x.w)) + GROUP_PAD;
-      b.n.w = right - b.n.x;
-      measureHead(b.n, b.n.w);
+      const lo = Math.min(...ks.map((x) => x.y));
+      const hi = Math.max(...ks.map((x) => x.y + x.h));
+      ks.forEach((x) => { x.y += n.head + GROUP_TOP - lo; });
+      n.y = 0;
+      n.h = n.head + GROUP_TOP + (hi - lo) + GROUP_FOOT;
+      return { n: n, ks: ks, cols: cols, first: used[0], wish: was - n.h / 2 };
     });
+    items.filter((it) => !it.group).forEach((it) => {
+      it.node.y = 0;
+      units.push({ n: it.node, ks: [], cols: [it.layer], first: it.layer, wish: it.y });
+    });
+    units.sort((a, b) => a.first - b.first || a.wish - b.wish);
 
-    // Everything not in a box takes the nearest free run in its own column.
-    const loose = items.filter((it) => !it.group)
-      .sort((a, b) => a.y - b.y);
-    loose.forEach((it) => {
-      const c = [it.layer];
-      const y = slot(c, it.y, it.h);
-      claim(c, y, y + it.h);
-      it.node.y = y;
+    const settled = new Set();
+    units.forEach((u) => {
+      const self = new Set([u.n.uuid, ...u.ks.map((x) => x.uuid)]);
+      // each settled link in, as the top this unit would need to meet it level
+      const tops = [];
+      g.edges.forEach((e) => {
+        if (!self.has(e.to) || self.has(e.from) || !settled.has(e.from)) return;
+        const a = g.byId.get(e.from), b = g.byId.get(e.to);
+        if (!a || !b || a.x + a.w >= b.x) return;       // a back link has no level
+        tops.push(mid(a) - mid(b));                     // b is still measured from 0
+      });
+      const top = slot(u.cols, tops.length ? median(tops) : u.wish, u.n.h);
+      claim(u.cols, top, top + u.n.h);
+      u.n.y += top;
+      u.ks.forEach((x) => { x.y += top; });
+      self.forEach((id) => settled.add(id));
     });
 
     // normalise to positive coordinates
