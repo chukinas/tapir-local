@@ -148,6 +148,18 @@ nothing, and it is never removed from the file.
   its own can come to rest inside it.
 - Columns are as wide as their widest member, and each column's contents are
   centred within it.
+- **Links run level wherever they can.** Once every task has its column, the
+  board is worked left to right and each task and each box slides up or down
+  so the end of its incoming link sits level with the other end — the link
+  runs straight across. With several incoming links, it lines up with the
+  middle one — with an even number, the upper of the two middle ones — so
+  one of them runs level rather than all of them splitting the difference. A box moves as a whole, carrying its members with it, and lines
+  up by its own link ends, so a link from one box to another runs level
+  between the two box edges. A task or box only settles in space nothing else
+  holds; when the level spot is taken, it takes the free spot nearest to it.
+- Inside a box, members line up the same way: a member fed by another member
+  of the same box sits level with it (the middle one, if several), the rest
+  stack from the top of the box, and the box grows to hold them.
 - A task parked in a temporary group is held out of the first column, unless
   its group has a column set (section 6, "Temporary groups"), in which case it
   sits in that column.
