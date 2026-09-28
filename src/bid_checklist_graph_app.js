@@ -1442,6 +1442,17 @@
   let viewTween = null;
   function stopViewTween() { viewTween = null; }
 
+  // Fit Next Up stays on once clicked: every rebuild, flyout toggle and
+  // window resize frames the Next Up Band again, until a pan, a zoom, another
+  // fit or a centre-on turns it off.
+  let nextUpOn = false;
+  function setNextUpMode(on) {
+    nextUpOn = on;
+    const b = $("fitNextUp");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+
   // Pan so the anchor lands back where it was: the task you had open, or —
   // if the rebuild took it away — the nearest one to the middle of the view
   // that survived, so you keep looking at the same part of the board.
@@ -1513,6 +1524,7 @@
     const settle = () => {
       if (!shift || viewTween !== shift) return;
       tf.x = shift.x1; tf.y = shift.y1;
+      if (shift.k1 !== undefined) tf.k = shift.k1;
       applyTf();
       viewTween = null;
     };
@@ -1560,6 +1572,7 @@
       if (viewTween === shift && shift) {
         tf.x = shift.x0 + (shift.x1 - shift.x0) * e;
         tf.y = shift.y0 + (shift.y1 - shift.y0) * e;
+        if (shift.k1 !== undefined) tf.k = shift.k0 + (shift.k1 - shift.k0) * e;
         applyTf();
       }
       redrawEdges();
@@ -1857,7 +1870,7 @@
       { keepView: true, keepFilter: true, select: keep, animate: true },
       value ? "completing a task" : "reopening a task");
     setDirty(true);
-    if (ok && handOn && focusOf(G)) fitFocus();
+    if (ok && handOn && !nextUpOn && focusOf(G)) fitFocus();
   }
 
   // A checklist item's box on a card, its baseline at y. Clicking it only
@@ -1940,6 +1953,7 @@
     const r = svg.getBoundingClientRect();
     if (!r.width || !n) return;
     stopViewTween();
+    setNextUpMode(false);
     if (tf.k < 0.6) tf.k = 0.75;
     tf.x = r.width / 2 - (n.fx + n.w / 2) * tf.k;
     tf.y = r.height / 2 - (n.fy + n.h / 2) * tf.k;
@@ -4246,6 +4260,7 @@
     const r = svg.getBoundingClientRect();
     if (!r.width || !list.length) return;
     stopViewTween();
+    setNextUpMode(false);
     const pad = 48;
     const x0 = Math.min(...list.map((n) => n.x));
     const x1 = Math.max(...list.map((n) => n.x + n.w));
@@ -4263,9 +4278,39 @@
     frame(G.nodes);
   }
 
+  // Where Fit Next Up puts the view: zoomed so the whole band fits beside
+  // any open left-side flyout, centred top to bottom, and pushed as far left
+  // as it goes — just right of that flyout, or of the board's own edge.
+  function bandView() {
+    const r = svg.getBoundingClientRect();
+    if (!G || !G.band || !r.width) return null;
+    const pad = 48, gap = 16;
+    const panel = [notesPanel, nowPanel, tmplPanel].find((p) => p.classList.contains("open"));
+    let inset = panel ? panel.offsetWidth : 0;
+    if (r.width - inset < 160) inset = 0;     // a flyout filling the screen leaves nothing to fit beside
+    const b = G.band;
+    const k = Math.max(0.1, Math.min((r.width - inset - gap - pad) / b.w, (r.height - pad * 2) / b.h, 1.35));
+    return { k: k, x: inset + gap - b.x * k, y: (r.height - b.h * k) / 2 - b.top * k };
+  }
+
+  function placeBand() {
+    const v = bandView();
+    if (!v) return false;
+    tf.x = v.x; tf.y = v.y; tf.k = v.k;
+    return true;
+  }
+
   function fitNextUp() {
-    if (!G || !G.band) return;
-    frame([{ x: G.band.x, y: G.band.top, w: G.band.w, h: G.band.h }]);
+    stopViewTween();
+    if (!placeBand()) return;
+    applyTf();
+    setNextUpMode(true);
+  }
+
+  // Re-frame the band while the mode is on, after anything that changes the
+  // room it has on screen.
+  function refitNextUp() {
+    if (nextUpOn) fitNextUp();
   }
 
   function updateFitNextUp() {
@@ -4273,6 +4318,7 @@
     const title = off ? "Nothing is outstanding — no Next Up Band to fit to"
                        : "Fit the Next Up Band to view";
     [$("fitNextUp"), $("nowFit")].forEach((b) => { b.disabled = off; b.title = title; });
+    if (off && nextUpOn) setNextUpMode(false);
   }
 
   function fitFocus() {
@@ -4300,6 +4346,7 @@
 
   function zoomAt(cx, cy, factor) {
     stopViewTween();
+    setNextUpMode(false);
     const k = Math.min(3, Math.max(0.12, tf.k * factor));
     const s = k / tf.k;
     tf.x = cx - (cx - tf.x) * s;
@@ -4313,7 +4360,9 @@
 
   function onMove(e) {
     if (!drag) return;
+    if (e.clientX === drag.x && e.clientY === drag.y) return;
     stopViewTween();
+    setNextUpMode(false);
     tf.x = drag.ox + (e.clientX - drag.x);
     tf.y = drag.oy + (e.clientY - drag.y);
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) dragged = true;
@@ -4473,7 +4522,7 @@
     if (tgOpen) { closeTgPanel(); return; }
     if (query) { $("search").value = ""; runSearch(""); return; }
   });
-  window.addEventListener("resize", () => fit());
+  window.addEventListener("resize", () => { if (nextUpOn) refitNextUp(); else fit(); });
 
   /* ---------- file menu ---------- */
 
@@ -4610,6 +4659,7 @@
     if (open) { setNowPanel(false); setTmplPanel(false); }
     notesPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("notes-open", open);
+    refitNextUp();
     $("notesToggle").classList.toggle("on", open);
     $("notesToggle").setAttribute("aria-expanded", String(open));
     if (!open) buildNotesList();          // may need to hide the button again
@@ -4622,6 +4672,7 @@
     if (open) { setNotesPanel(false); setTmplPanel(false); }
     nowPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("now-open", open);
+    refitNextUp();
     $("nowToggle").classList.toggle("on", open);
     $("nowToggle").setAttribute("aria-expanded", String(open));
   }
@@ -4633,6 +4684,7 @@
     if (open) { setNotesPanel(false); setNowPanel(false); }
     tmplPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("tmpl-open", open);
+    refitNextUp();
     $("tmplToggle").classList.toggle("on", open);
     $("tmplToggle").setAttribute("aria-expanded", String(open));
   }
@@ -4812,10 +4864,13 @@
     runSearch(query, true);
     let shift = null;
     if (opts.keepView) {
-      const was = { x: tf.x, y: tf.y };
-      if (holdAnchor(anchor) && (tf.x !== was.x || tf.y !== was.y) && before) {
-        shift = { x0: was.x, y0: was.y, x1: tf.x, y1: tf.y };
-        tf.x = was.x; tf.y = was.y;      // animateFrom walks it across
+      const was = { x: tf.x, y: tf.y, k: tf.k };
+      // With Fit Next Up on, the view follows the band rather than holding
+      // the anchor still.
+      if ((nextUpOn ? placeBand() : holdAnchor(anchor))
+          && (tf.x !== was.x || tf.y !== was.y || tf.k !== was.k) && before) {
+        shift = { x0: was.x, y0: was.y, k0: was.k, x1: tf.x, y1: tf.y, k1: tf.k };
+        tf.x = was.x; tf.y = was.y; tf.k = was.k;   // animateFrom walks it across
       }
       applyTf();
     } else openingView();
@@ -4825,7 +4880,7 @@
     else closeTgPanel();
     if (opts.select && g.allById.has(opts.select)) openDetails(opts.select);
     if (before) animateFrom(before, shift);
-    else if (shift) { tf.x = shift.x1; tf.y = shift.y1; applyTf(); }
+    else if (shift) { tf.x = shift.x1; tf.y = shift.y1; tf.k = shift.k1; applyTf(); }
     if (!gNodes.childNodes.length && !gGroups.childNodes.length && !gGates.childNodes.length && g.nodes.length) {
       throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
     }
