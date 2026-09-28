@@ -1932,8 +1932,8 @@
     centreOn(G.byId.get(id));
     const box = $("insTitle");
     // preventScroll: focusing mid-flyout-transition would otherwise make the
-    // browser scroll the panel edge into view and drag the just-closed data
-    // panel back into a partial view along with it.
+    // browser scroll the panel edge into view and drag a just-closed flyout
+    // back into a partial view along with it.
     box.focus({ preventScroll: true });
     box.select();
     note("Task added — type its name, Enter to save. Use the + handles to link it.");
@@ -2370,7 +2370,6 @@
 
   function setDirty(v) {
     dirty = v;
-    if (v) $("json").value = serialize();
     $("save").disabled = !(v && CAN_SAVE_FILES);
     showState();
     if (v && fileHandle) scheduleSave();
@@ -2397,13 +2396,37 @@
     } catch (err) {
       saving = false;
       setState("bad", "save failed");
-      note("Could not write " + fileHandle.name + ": " + err.message + " — use Save as… instead.");
+      toast("Could not write " + fileHandle.name + ": " + err.message + " — use Save as… instead.", true);
       return;
     }
     if (queued) { queued = false; scheduleSave(); }
   }
 
+  // Running commentary on an edit, for a screen reader only.
   function note(text) { $("msg").textContent = text; }
+
+  // The outcome of a file-menu action, shown at the bottom of the board. It
+  // fades on its own after a few seconds; an error stays until clicked.
+  let toastTimer = null;
+  function toast(text, error) {
+    const box = $("toast");
+    clearTimeout(toastTimer);
+    box.textContent = text;
+    box.classList.toggle("error", !!error);
+    box.classList.remove("fade");
+    box.hidden = false;
+    note(text);
+    if (error) return;
+    toastTimer = setTimeout(() => {
+      box.classList.add("fade");
+      toastTimer = setTimeout(() => { box.hidden = true; }, 300);
+    }, 4000);
+  }
+  $("toast").addEventListener("click", () => {
+    if (!$("toast").classList.contains("error")) return;
+    clearTimeout(toastTimer);
+    $("toast").hidden = true;
+  });
 
   function sizeBox(box) {
     box.style.height = "auto";
@@ -2442,7 +2465,6 @@
 
   function openTgPanel(name) {
     if (selEdge) clearEdge();
-    setPanel(false);
     deselect();                // shares the right edge with node details
     tgOpen = name;
     drawTgPanel();
@@ -3886,9 +3908,8 @@
 
   function linkedTo(handle) {
     fileHandle = handle;
-    $("openFile").textContent = "Change file…";
-    $("relinkGroup").hidden = true;
-    showFileName("Auto-saving to " + handle.name);
+    $("relink").hidden = true;
+    $("unlink").disabled = false;
     setFileTag(handle.name);
     showState();
   }
@@ -3910,13 +3931,13 @@
         types: [{ description: "Graph JSON", accept: { "application/json": [".json"] } }]
       });
       if (!(await canWrite(h, true))) {
-        note("Write access denied — edits can't be saved to that file.");
+        toast("Write access denied — edits can't be saved to that file.", true);
         return;
       }
       await adopt(h, true);
-      note("Linked. Edits now save automatically.");
+      toast("Linked to " + h.name + ". Edits now save automatically.");
     } catch (err) {
-      if (err && err.name !== "AbortError") note(err.message);
+      if (err && err.name !== "AbortError") toast(err.message, true);
     }
   }
 
@@ -3930,8 +3951,9 @@
       await adopt(h, false);
       dirty = true;
       await runSave();
+      if (!dirty) toast("Saved as " + h.name + ". Edits now save to it automatically.");
     } catch (err) {
-      if (err && err.name !== "AbortError") note(err.message);
+      if (err && err.name !== "AbortError") toast(err.message, true);
     }
   }
 
@@ -3943,7 +3965,7 @@
     a.click();
     URL.revokeObjectURL(url);
     setDirty(false);
-    note("Downloaded — overwrite your file with it.");
+    toast("Downloaded — overwrite your file with it.");
   }
 
   // On load: if a file was linked before, reconnect silently when the browser
@@ -3958,7 +3980,7 @@
       return;
     }
     const btn = $("relink");
-    $("relinkGroup").hidden = false;
+    btn.hidden = false;
     setFileTag(h.name);                 // name it, but keep it marked as not linked yet
     $("fileTag").classList.add("nofile");
     $("fileTag").title = "Not linked yet — click Relink to reconnect to " + h.name;
@@ -3966,10 +3988,10 @@
       if (await canWrite(h, true)) {
         try {
           await adopt(h, true);
-          note("Reconnected to " + h.name + ".");
-        } catch (e) { note("Could not reopen " + h.name + " — it may have moved."); }
+          toast("Reconnected to " + h.name + ".");
+        } catch (e) { toast("Could not reopen " + h.name + " — it may have moved.", true); }
       } else {
-        note("Write access denied.");
+        toast("Write access denied.", true);
       }
     };
   }
@@ -4016,8 +4038,7 @@
     if (!n) return;
     if (duping) cancelDupe();
     if (selEdge) clearEdge();
-    setPanel(false);           // shares the right edge with node details
-    closeTgPanel();            // and so does the Temporary Group Flyout
+    closeTgPanel();            // shares the right edge with node details
     // Show it first: a hidden textarea reports a scrollHeight of 0, so sizing
     // the description or the notes to their content has to happen on screen or
     // they collapse to a single line.
@@ -4412,6 +4433,7 @@
     if (document.activeElement === $("insTitle")) return;
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;
+    if (!$("fileMenu").hidden) { setFileMenu(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
@@ -4425,45 +4447,22 @@
   });
   window.addEventListener("resize", () => fit());
 
-  /* ---------- data panel ---------- */
+  /* ---------- file menu ---------- */
 
-  const panel = $("data");
-  function setPanel(open) {
-    if (open) { deselect(); closeTgPanel(); }   // shares the right edge with node details
-    if (!open) resetBulk();   // don't leave a button armed behind a closed panel
-    panel.classList.toggle("open", open);
-    $("toggleData").classList.toggle("on", open);
-    $("toggleData").setAttribute("aria-expanded", String(open));
+  function setFileMenu(open) {
+    if (!open) resetBulk();   // don't leave Reset armed behind a closed menu
+    $("fileMenu").hidden = !open;
+    $("fileMore").setAttribute("aria-expanded", String(!!open));
+    $("fileMore").classList.toggle("on", !!open);
   }
-  $("toggleData").addEventListener("click", () => setPanel(!panel.classList.contains("open")));
-  $("closeData").addEventListener("click", () => setPanel(false));
-  $("relinkMore").addEventListener("click", () => setPanel(true));
-
-  $("load").addEventListener("click", () => {
-    try {
-      build($("json").value);
-      setDirty(true);
-      note("Loaded — save to write it to a file.");
-      setPanel(false);
-    } catch (err) {
-      note(err.message);
-    }
-  });
-
-  let armedRevert = false;
-  $("reset").addEventListener("click", () => {
-    if (dirty && !armedRevert) {
-      armedRevert = true;
-      $("reset").textContent = "Revert — click again to discard edits";
-      return;
-    }
-    armedRevert = false;
-    $("reset").textContent = "Revert";
-    $("json").value = JSON.stringify(SEED, null, 2);
-    build($("json").value);
-    setDirty(false);
-    note("Reverted to the copy built into this page.");
-  });
+  $("fileMore").addEventListener("click", () => setFileMenu($("fileMenu").hidden));
+  // Any press outside the menu closes it — captured, so a card or port that
+  // stops its own pointerdown still counts.
+  document.addEventListener("pointerdown", (e) => {
+    if ($("fileMenu").hidden) return;
+    if (e.target.closest && e.target.closest(".filemore")) return;
+    setFileMenu(false);
+  }, true);
 
   /* --- starting a fresh bid: one sweep over the whole document -------- */
 
@@ -4472,6 +4471,7 @@
   function resetBulk() {
     if (!armedReset) return;
     $("resetBid").textContent = "Reset";
+    $("resetWhat").hidden = true;
     armedReset = false;
   }
 
@@ -4488,13 +4488,13 @@
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
     if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length) {
-      resetBulk();
-      note("Nothing to reset — the file is already clear.");
+      setFileMenu(false);
+      toast("Nothing to reset — the file is already clear.");
       return;
     }
     if (gone.size && gone.size >= live.length) {
-      resetBulk();
-      note("Every task is marked temporary — leaving the file alone.");
+      setFileMenu(false);
+      toast("Every task is marked temporary — leaving the file alone.");
       return;
     }
 
@@ -4510,10 +4510,11 @@
     if (!armedReset) {
       armedReset = true;
       $("resetBid").textContent = "Reset — click again";
-      note("Reset will " + parts.join(", ") + ". Click Reset again to confirm.");
+      $("resetWhat").textContent = "Reset will " + parts.join(", ") + ".";
+      $("resetWhat").hidden = false;
       return;
     }
-    resetBulk();
+    setFileMenu(false);
 
     pushHistory();
     const data = JSON.parse(serialize());
@@ -4533,12 +4534,13 @@
                    { keepView: true, keepFilter: true, animate: true },
                    "resetting the file for a new bid")) return;
     setDirty(true);
-    note("Reset: " + parts.join(", ")
+    toast("Reset: " + parts.join(", ")
          + (freed ? ", freed " + plural(freed, "nested task") : "")
          + " — the notes-panel ticks are still set. Ctrl+Z to undo.");
   });
 
   $("unlink").addEventListener("click", async () => {
+    setFileMenu(false);
     fileHandle = null;
     try {
       const db = await idb();
@@ -4549,27 +4551,25 @@
         t.onerror = res;
       });
     } catch (e) { /* nothing stored */ }
-    $("openFile").textContent = "Link JSON file…";
-    $("relinkGroup").hidden = true;
-    showFileName("No file linked — edits live in the page only.");
+    $("relink").hidden = true;
+    $("unlink").disabled = true;
     setFileTag(null);
-    $("oops").classList.remove("show");
     safeBuild(JSON.stringify(SEED, null, 2), null, "loading the built-in copy");
     setDirty(false);
-    note("Unlinked. Showing the copy built into this page.");
+    toast("Unlinked. Showing the copy built into this page.");
   });
 
-  $("openFile").addEventListener("click", openFile);
-  $("save").addEventListener("click", () => (fileHandle ? runSave() : saveAs()));
-  $("saveAs").addEventListener("click", saveAs);
+  $("openFile").addEventListener("click", () => { setFileMenu(false); openFile(); });
+  $("save").addEventListener("click", () => { setFileMenu(false); fileHandle ? runSave() : saveAs(); });
+  $("saveAs").addEventListener("click", () => { setFileMenu(false); saveAs(); });
 
   if (!CAN_SAVE_FILES) {
     $("openFile").hidden = true;
     $("save").hidden = true;
-    $("relinkGroup").hidden = true;
+    $("unlink").hidden = true;
+    $("relink").hidden = true;
     $("saveAs").textContent = "Download JSON";
-    showFileName("This browser can't write files directly — use Download, then overwrite your file.");
-    $("dataHelp").textContent = "Click a node to edit its description, then download the JSON and overwrite your file. Chrome and Edge save automatically instead.";
+    $("saveAs").title = "This browser can't write files directly — download, then overwrite your file with it.";
   }
 
   $("insPin").addEventListener("change", () => {
@@ -4727,11 +4727,6 @@
     svg.classList.toggle("showloop", !!on);
   }
 
-  // Whatever the header should say about where edits are going.
-  function showFileName(text) {
-    $("fileName").textContent = text;
-  }
-
   function setFileTag(name) {
     const tag = $("fileTag");
     tag.textContent = name || "no file linked";
@@ -4749,13 +4744,11 @@
       return true;
     } catch (err) {
       console.error("Flowline: " + (what || "render") + " failed", err);
-      const box = $("oops");
-      box.innerHTML = "Couldn't draw the graph (" + esc(what || "render") + "): <code>"
-        + esc(err && err.message ? err.message : String(err)) + "</code>";
-      box.classList.add("show");
       if (lastGood && lastGood !== raw) {
         try { build(lastGood); } catch (e2) { /* nothing more we can do */ }
       }
+      toast("Couldn't draw the graph (" + (what || "render") + "): "
+        + (err && err.message ? err.message : String(err)), true);
       return false;
     }
   }
@@ -4809,16 +4802,14 @@
       throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
     }
     lastGood = raw;
-    $("oops").classList.remove("show");
   }
 
-  $("json").value = JSON.stringify(SEED, null, 2);
-  build($("json").value);
+  build(JSON.stringify(SEED, null, 2));
   restoreLink();
   // Re-wrap labels once the webfonts land, since text measurement changes.
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
-      const src = lastGood || $("json").value;
+      const src = lastGood || JSON.stringify(SEED, null, 2);
       const untouched = openedView && tf.x === openedView.x && tf.y === openedView.y
         && tf.k === openedView.k;
       if (safeBuild(src, { keepView: true, keepFilter: true }, "re-measuring after fonts loaded")

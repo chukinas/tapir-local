@@ -33,9 +33,21 @@
       <svg class="logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#D85A30"/><path d="M22 10 L10 16 M22 22 L10 16" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="9" r="4" fill="#fff"/><circle cx="23" cy="23" r="4" fill="#fff"/><circle cx="9" cy="16" r="5" fill="#fff"/><path d="M6.5 16 l2 2 l3.5-4" stroke="#D85A30" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1>Блок-схема</h1>
       <span class="tag" id="fileTag">no file linked</span>
-      <span class="relinkgroup" id="relinkGroup" hidden>
-        <button id="relink" class="primary" title="Grant write access and reconnect to this file">Relink</button>
-        <button id="relinkMore" title="Open the Data panel" aria-label="Open the Data panel">…</button>
+      <span class="filegroup">
+        <button id="relink" class="primary" title="Grant write access and reconnect to this file" hidden>Relink</button>
+        <span class="badge" id="dirty" hidden>unsaved</span>
+        <span class="filemore">
+          <button id="fileMore" aria-haspopup="true" aria-expanded="false" title="File" aria-label="File menu">…</button>
+          <div id="fileMenu" hidden>
+            <button type="button" class="wide" id="openFile">Open</button>
+            <button type="button" class="wide" id="save" disabled>Save now</button>
+            <button type="button" class="wide" id="saveAs">Save as…</button>
+            <button type="button" class="wide" id="unlink" disabled>Unlink</button>
+            <div class="sep"></div>
+            <button type="button" class="wide" id="resetBid">Reset</button>
+            <p id="resetWhat" hidden></p>
+          </div>
+        </span>
       </span>
       <span class="warn" id="warn" tabindex="0" hidden></span>
     </div>
@@ -49,10 +61,6 @@
       <button id="hideFilter" aria-pressed="false"
               title="Show or hide completed tasks, out-of-scope work and passed gates"></button>
       <button id="addNode" title="Add a new task">+ Task</button>
-      <div class="datagroup">
-        <span class="badge" id="dirty" hidden>unsaved</span>
-        <button id="toggleData" aria-expanded="false">Data</button>
-      </div>
     </div>
   </header>
 
@@ -89,7 +97,8 @@
       </g>
     </svg>
 
-    <div id="oops" role="alert"></div>
+    <div id="toast" role="status" hidden></div>
+    <div id="msg" class="sr-only" role="status"></div>
 
     <div class="card" id="linkbar" role="status">
       <span id="linkMsg"></span>
@@ -266,30 +275,6 @@
       </header>
       <ul id="notesList"></ul>
       <div id="notesEmpty" hidden></div>
-    </div>
-
-    <div class="card" id="data" aria-label="Graph data">
-      <h2>Graph JSON</h2>
-      <p id="dataHelp">Click a node to edit its description. Link your JSON file once and every edit saves to it automatically.</p>
-      <div class="row wrap">
-        <button id="openFile" class="primary">Link JSON file…</button>
-        <button id="save" disabled>Save now</button>
-        <button id="saveAs">Save as…</button>
-        <button id="unlink">Unlink</button>
-      </div>
-      <div id="fileName">No file linked — edits live in the page only.</div>
-      <div class="row wrap" style="margin-top:10px">
-        <button id="resetBid">Reset</button>
-      </div>
-      <p class="hint" style="margin:6px 0 0">Starting a new bid: Reset reopens every task, drops the temporary ones, clears the notes, releases anything parked in a temporary group and clears every focus flag. Details, the “list in notes panel” ticks,each gate’s “hide when cleared” tick and the templates stay put.</p>
-      <textarea id="json" spellcheck="false" aria-label="Graph JSON"></textarea>
-      <div id="msg" role="status"></div>
-      <div class="row wrap">
-        <button id="load">Load pasted JSON</button>
-        <button id="reset">Revert</button>
-        <button id="closeData" style="margin-left:auto">Close</button>
-      </div>
-
     </div>
   </main>
 </div>

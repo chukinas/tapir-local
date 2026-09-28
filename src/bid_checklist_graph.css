@@ -145,20 +145,68 @@ header {
 
 .brand .tag.nofile { color: var(--ink-3); opacity: .72; font-style: italic; }
 
-/* Relink and its ellipsis read as one grouped control beside an unlinked file name */
-.relinkgroup { display: flex; align-items: center; align-self: center; }
-.relinkgroup[hidden] { display: none; }
+/* Relink, the save-state badge and the file menu's ellipsis read as one
+   grouped control beside the file name; whichever is showing first takes the
+   group's rounded left end, and the ellipsis always takes the right. */
+.filegroup { display: flex; align-items: center; align-self: center; }
+.filegroup [hidden] { display: none; }
+.filegroup > * { margin-left: -1px; }
+.filegroup > :first-child { margin-left: 0; }
 
-.relinkgroup button {
-  border-radius: 0;
-  margin-left: -1px;
+#relink, .brand .filegroup .badge, #fileMore { border-radius: 0; }
+#relink { border-radius: 5px 0 0 5px; }
+#relink[hidden] + .badge { border-radius: 5px 0 0 5px; margin-left: 0; }
+#fileMore { border-radius: 0 5px 5px 0; }
+#relink[hidden] + .badge[hidden] + .filemore { margin-left: 0; }
+#relink[hidden] + .badge[hidden] + .filemore #fileMore { border-radius: 5px; }
+
+/* .brand-qualified to outrank the header's `.brand .warn` pill, since the
+   badge takes the `warn` class while anything is unsaved */
+.brand .filegroup .badge {
+  cursor: default;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: normal;
+  text-transform: none;
+  padding: 5px 11px;
 }
 
-.relinkgroup button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
-.relinkgroup button:last-child { border-radius: 0 5px 5px 0; }
-/* Relink's red border stays whole on all four sides, over the ellipsis's grey seam */
-.relinkgroup button.primary { position: relative; z-index: 1; }
-.relinkgroup button:hover, .relinkgroup button:focus-visible { position: relative; z-index: 2; }
+/* Relink's red border stays whole on all four sides, over its neighbour's grey seam */
+#relink { position: relative; z-index: 1; }
+.filegroup button:hover, .filegroup button:focus-visible { position: relative; z-index: 2; }
+
+.filemore { position: relative; display: flex; }
+
+#fileMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 190px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
+}
+
+#fileMenu button.wide {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0 0 4px;
+  border-radius: 5px;
+}
+
+#fileMenu .sep { height: 1px; margin: 5px 2px 9px; background: var(--line); }
+
+#resetWhat {
+  margin: 2px 4px;
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--accent-ink);
+}
 
 /* Hovering the loop badge paints the circle that causes it, so the link to
    cut is obvious rather than something to hunt for. */
@@ -207,26 +255,6 @@ header {
 .viewctrls button:hover, .viewctrls button:focus-visible { position: relative; z-index: 1; }
 
 .tools { display: flex; gap: 6px; align-items: center; margin-left: auto; }
-
-/* the save-state badge and the Data toggle read as one grouped control */
-.datagroup { display: flex; align-items: center; }
-
-.datagroup .badge {
-  cursor: default;
-  font: inherit;
-  font-size: 13px;
-  letter-spacing: normal;
-  text-transform: none;
-  padding: 5px 11px;
-  border-radius: 5px 0 0 5px;
-}
-
-.datagroup button {
-  border-radius: 0 5px 5px 0;
-  margin-left: -1px;
-}
-
-.datagroup .badge[hidden] + button { border-radius: 5px; }
 
 .find { position: relative; display: inline-flex; align-items: center; }
 
@@ -701,23 +729,37 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 
 #ghost.temp { stroke-dasharray: 1.5 5; stroke-linecap: round; }
 
-#oops {
+/* the outcome of a file-menu action, briefly, at the bottom of the board */
+#toast {
   position: absolute;
   left: 50%;
-  top: 14px;
+  bottom: 18px;
   transform: translateX(-50%);
+  z-index: 30;
   max-width: min(620px, calc(100% - 32px));
-  display: none;
-  padding: 10px 14px;
+  padding: 9px 14px;
   font-size: 13px;
-  color: #fff;
-  background: #b8382a;
-  border: 1px solid #8f2a1b;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
+  transition: opacity .3s ease;
 }
 
-#oops.show { display: block; }
-#oops code { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 12px; }
+#toast[hidden] { display: none; }
+#toast.fade { opacity: 0; }
+#toast.error { color: #fff; background: #b8382a; border-color: #8f2a1b; cursor: pointer; }
+
+/* heard by a screen reader, never drawn */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 #linkbar b { font-weight: 600; }
 #linkbar .why { color: var(--accent-ink); }
 
@@ -777,8 +819,7 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
   box-shadow: var(--shadow);
 }
 
-/* Node details is a right-side flyout, same edge as the Data panel — only
-   one of the two is ever open, so they never have to share the width. */
+/* Node details is a right-side flyout. */
 #inspector {
   top: 0;
   right: 0;
@@ -1034,15 +1075,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 button.primary { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
 button.primary:disabled { color: var(--ink-3); border-color: var(--line); background: var(--surface-2); }
 .row.wrap { flex-wrap: wrap; }
-#fileName {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  color: var(--ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 #insActions { margin-top: 12px; }
 
 #notesWrap { margin-top: 12px; }
@@ -1311,52 +1343,7 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
 }
 #insWhere button { margin-left: auto; padding: 2px 9px; flex: none; }
 
-#data {
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(440px, 100%);
-  border-radius: 0;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  transform: translateX(100%);
-  transition: transform .22s ease;
-}
-
-#data.open { transform: none; }
-
-#data h2 { margin: 0; font-size: 15px; font-weight: 600; }
-#data p { margin: 0; font-size: 13px; color: var(--ink-2); }
-
-#json {
-  flex: 1;
-  min-height: 160px;
-  resize: none;
-  width: 100%;
-  padding: 10px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11.5px;
-  line-height: 1.55;
-  color: var(--ink);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  tab-size: 2;
-}
-
-#json:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-#msg { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--accent-ink); min-height: 16px; }
 .row { display: flex; gap: 8px; align-items: center; }
-
-@media (prefers-reduced-motion: reduce) {
-  #data { transition: none; }
-}
 
 /* ---------- templates panel ---------- */
 
