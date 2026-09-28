@@ -590,8 +590,10 @@ red/orange accent styling used elsewhere for an active toggle.
 
 ## 7. Starting a new bid
 
-One **Reset** button in the Data panel. It asks for a second click and says
-exactly what it is about to do. In one pass it:
+The **Reset** item in the file menu (section 8). Its first click
+keeps the menu open, relabels the item "Reset — click again" and shows,
+directly beneath it, exactly what it is about to do; a second click does it.
+Closing the menu between the two clicks disarms it. In one pass it:
 
 1. reopens every completed task,
 2. deletes every task marked temporary, along with its links, freeing anything
@@ -610,26 +612,38 @@ marked temporary, it says so and changes nothing.
 
 ## 8. Files
 
-- **Link JSON file** — every edit from then on writes straight to that file.
+- **File menu.** An **…** (ellipsis) button sits immediately to the right of
+  the file name in the header, always shown, sized and set in the same type
+  as an ordinary button. Clicking it drops a menu down from under it, its
+  left edge aligned with the button's. Clicking the ellipsis again, choosing
+  an item, clicking anywhere outside the menu, or Escape closes it (Escape
+  closes the menu first, per section 9). The menu holds two groups divided
+  by a separator line, top to bottom:
+  1. **Open**, **Save now**, **Save as…**, **Unlink** — Save now
+     is disabled while nothing is pending, and Unlink while no file is linked.
+     In a browser that can't write files directly, this group is a single
+     **Download JSON** item.
+  2. **Reset** (section 7).
+- **Open** picks a JSON file, loads it onto the board and links it: every
+  edit from then on writes straight to that file.
 - The link is remembered across reloads; the header names the linked file, and an
-  unsaved badge appears when there is anything pending. The badge sits directly to
-  the left of the Data toggle, the two forming a single button group sized and
-  set in the same type as an ordinary button; the badge is never clickable.
+  unsaved badge appears when there is anything pending. The badge sits between
+  the file name and the ellipsis, the two forming a single button group; the
+  badge is never clickable.
 - **Whenever the header names a file that isn't linked** (a file remembered
   from before whose write access the browser needs re-granted), a **Relink**
-  button sits directly to the right of the file name. Relink asks the browser
+  button sits directly to the right of the file name, at the left end of the
+  same button group as the badge and ellipsis. Relink asks the browser
   for write access and, once granted, reconnects to that file and fits the
-  board to the screen (section 9). This header
-  button is the only Relink control; the Data panel has none. Relink forms a single
-  button group with an **…** (ellipsis) button on its right, sized and set in
-  the same type as an ordinary button; the ellipsis opens the Data panel.
-  Relink's red border runs unbroken on all four sides, including the edge
-  it shares with the ellipsis. The
-  group is gone whenever the file is linked, or when no file is named at all.
-- **Save as**, **Unlink**, **Load pasted JSON**, and **Revert** to the copy
-  built into the page.
+  board to the screen (section 9). This header button is the only Relink
+  control. Relink's red border runs unbroken on all four sides, including
+  the edge it shares with its neighbour. Relink is shown only while a named
+  file is unlinked.
+- **Status messages** — the outcome of a menu action (a file linked or
+  unlinked, a save failure) — appear as a short notice centred at the bottom of the
+  board, fading after a few seconds. An error stays until clicked.
 - A failed render never leaves an empty canvas: the last graph that worked is put
-  back and the error is shown.
+  back and the error is shown as a status message.
 
 ---
 
@@ -691,7 +705,7 @@ centring on a new task, a zoom, your own pan — calls the hold off rather than
 fighting it.
 
 **A freshly opened board is fitted to the screen.** Opening the page,
-reconnecting with Relink, and linking a JSON file each frame the whole board
+reconnecting with Relink, and opening a JSON file each frame the whole board
 exactly as the Fit button does, however far that has to zoom out. The fit
 lands after the webfonts finish loading, so the final framing matches the
 board as it is actually drawn.
@@ -804,21 +818,6 @@ not
 
 ## TODO
 
-- Clean up the Data flyout — too cluttered as-is (sections 7-8: Reset, the
-  linked-file control, Save as, Unlink, Load pasted JSON, Revert). Needs
-  a pass to decide what stays, what goes, and what gets tucked behind a menu
-  before this is actionable. One concrete idea floated: rename "Change
-  file…" to "Open", or better, move the file actions (Open, Save as, Unlink,
-  Load pasted JSON, Revert) behind a single "Menu" dropdown, the way
-  Acrobat's hamburger menu groups its file actions.
-- "Revert" (section 8 — reverts to the copy built into the page) is easily
-  confused with "Reset" (section 7 — clears project-specific stuff from the
-  linked file) and gets clicked by mistake when Reset was meant. Needs a
-  clearer label, more separation between the two, or a confirm step on
-  Revert; fold into the Data-flyout cleanup above.
-- Clicking outside the Data flyout should close it. This is specific to the
-  Data flyout only — not a general click-outside-to-close rule for every
-  right-side flyout (node details, Notes panel, Up Next Summary).
 - Drop the "HOLDS N" count from the box-picker rows in the Group field's
   Reassign and Duplicate pickers (section 6, "Duplicating into groups") — it's
   clutter in the picker list, the same way it was on the board's box headers.
