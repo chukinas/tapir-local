@@ -226,7 +226,8 @@ task cards, so it tints evenly.
   next most recently focused one still on the board is drawn as the focus.
   When completing the drawn focus hands the halo on to another task or box
   this way, the board also frames the new focus, exactly as the Fit Focus
-  button does (section 9). Reopening it leaves the flag cleared; Undo restores
+  button does (section 9) — unless the Fit Next Up mode is on, in which case
+  the board frames the Next Up Band instead. Reopening it leaves the flag cleared; Undo restores
   both the open status and the flag together.
 - A task group is hidden when every task inside it is either complete or
   parked in a temporary group (see "Temporary groups" below), which draws
@@ -507,7 +508,8 @@ as a bullet list, not a copy of the board:
   panel.
 - A **Fit** button in the flyout does the same thing the nav's Fit Next Up
   button does (section 9, "View controls"): frames the board to the Next Up
-  Band. It shares that button's disabled state when there is no Next Up Band.
+  Band, placing it just right of this flyout, and turns on the Fit Next Up
+  mode. It shares that button's disabled state when there is no Next Up Band.
 
 ### Template tasks
 
@@ -694,10 +696,42 @@ crosshair to link, and so on).
 The Fit Next Up button sits alongside the Fit button rather than replacing it.
 It frames the same rectangle the Next Up Band tint covers — the band's column
 plus its margins — so a task group's header and footer land in view along with
-the tasks in it. It is disabled, with an explanatory title, when there is no
-Next Up Band because nothing is outstanding. Like Fit, it is a deliberate view
-move: it cancels position-hold rather than fighting it (see "Position is held
-across rebuilds" below).
+the tasks in it. The zoom is the largest at which that whole rectangle fits in
+the visible part of the board. The band then sits vertically centred and as
+far left as it can go while staying fully in view: its left edge lands just
+right of whatever covers the board's left side — an open Up Next, Notes or
+Templates flyout — or just inside the board's left edge when none is open. It
+is disabled, with an explanatory title, when there is no Next Up Band because
+nothing is outstanding. Like Fit, it is a deliberate view move: it cancels
+position-hold rather than fighting it (see "Position is held across rebuilds"
+below).
+
+**Fit Next Up is a mode that stays on.** Clicking Fit Next Up — or the Up Next
+Summary's Fit button, which does the same thing — frames the band and turns
+the mode on, and the Fit Next Up button stays highlighted for as long as the
+mode is on. While it is on, the board re-frames the Next Up Band, exactly as
+the button does, after every change that redraws the board: ticking a task
+complete or reopening it, an edit, an Undo, toggling the finished-work
+filter, and so on. So when finishing the last outstanding task in the band's
+column moves the band on to the next column, the view follows it there. It
+also re-frames when a left-side flyout opens or closes and when the window is
+resized, so the band keeps its place just right of the flyout. Framing the
+band takes the place of position-hold and of the move onto a new focus when
+the drawn focus is completed (section 6, "Completion").
+
+The mode stays on until one of these turns it off, which also clears the
+button's highlight:
+
+- panning the board yourself, by drag or otherwise
+- zooming, by wheel or the + / − buttons
+- clicking Fit or Fit Focus
+- anything else that pans the board to a particular task, such as clicking a
+  bullet in the Up Next Summary or a row in the Notes panel
+- the whole-board fit that opening the page, Relink or opening a JSON file
+  makes
+
+When nothing is left outstanding the band disappears and the button disables;
+the mode turns off with it.
 
 **A task-group or temporary-group box's name holds its on-screen size as you
 zoom out**, rather than shrinking away with the rest of the board, so group
