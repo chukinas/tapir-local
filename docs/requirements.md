@@ -235,6 +235,33 @@ task cards, so it tints evenly.
   still counts as something to show, so the group stays on the board unless
   every task inside it is parked.
 
+### Reactivate
+
+**Reactivate** reopens a finished piece of work and everything that was
+built on it — for when a quote or a takeoff changes and the pricing and
+proposal work after it has to be done again. It is offered in two places:
+
+- **A task, box or gate** — *Reactivate* in the ⋯ menu of its Node Details
+  Flyout. The task itself is reopened, along with everything downstream of
+  it.
+- **A tag** — a **↻** button on each tag chip in the flyout's Tags row.
+  Every task carrying the tag is reopened, along with everything downstream
+  of each of them.
+
+"Downstream" follows every link out, through as many steps as the chain
+runs: a task's successors, their successors, and so on. It follows
+tag-links too — a task carrying a tag feeds whatever that tag links into.
+Links into a box feed every task inside it, so a box reached this way is
+reopened along with all of its tasks. A task inside a box reached this way
+also reopens that box and carries on through the box's own links out, while
+the box's other tasks keep their status. A gate is passed through, never
+ticked — it reopens by itself once work before it is open again. Templates
+play no part.
+
+Focus flags keep their state. The whole reactivation is one Ctrl+Z step,
+and a status message says how many tasks it reopened. When nothing it reaches
+is complete, it says so and changes nothing.
+
 ### The finished-work filter
 
 One button in the nav. By default it reads "Completed tasks hidden" and
@@ -298,8 +325,9 @@ Below that, it holds:
   (section 4), letting the filter hide the gate once none of its prerequisites
   is left on the board, even while work behind it is still outstanding. A task has no
   Hide when cleared row
-- **Tags** — only the tags this task carries, each as a removable chip,
-  followed by a **+** button that opens the tag picker (see below). Tags the
+- **Tags** — only the tags this task carries, each as a chip holding the
+  tag's name, a **↻** that reactivates the tag (see "Reactivate" above) and
+  an **×** that removes it from the task, followed by a **+** button that opens the tag picker (see below). Tags the
   task doesn't carry never appear in the flyout itself
 - **In** and **Out** — the real links, each removable
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
@@ -311,7 +339,8 @@ Below that, it holds:
 - Delete
 
 The **⋯ menu** holds *Add permanent note*, *Duplicate* (see below), *Make
-template* (see "Template tasks" below), and the *task / gate* switch.
+template* (see "Template tasks" below), *Reactivate* (see "Reactivate"
+above), and the *task / gate* switch.
 
 Deleting a task rejoins its parents to its children so the chain isn't broken.
 Deleting a box frees what it held rather than deleting it.
