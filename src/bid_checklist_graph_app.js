@@ -1873,6 +1873,63 @@
     if (ok && handOn && !nextUpOn && focusOf(G)) fitFocus();
   }
 
+  // Reactivate: reopen the seeds and everything downstream of them. Links
+  // into a box feed every task inside it, so a reached box brings its
+  // members along; a reached member reopens its box and carries on through
+  // the box's own links out. Gates are walked through, never ticked.
+  // `seeds` is a task uuid, or { tag } for every task carrying that tag.
+  function reactivate(seeds, label) {
+    const data = JSON.parse(serialize());
+    const byId = new Map();
+    data.nodes.forEach((x) => { if (!x.template) byId.set(x.uuid, x); });
+    const kidsOf = new Map();
+    data.nodes.forEach((x) => {
+      if (x.template || !x.group) return;
+      if (!kidsOf.has(x.group)) kidsOf.set(x.group, []);
+      kidsOf.get(x.group).push(x.uuid);
+    });
+    const succ = (x) => {
+      const out = [];
+      data.edges.forEach((e) => {
+        if (e.from === x.uuid || (e.fromTag !== undefined && (x.tags || []).includes(e.fromTag))) out.push(e.to);
+      });
+      return out;
+    };
+
+    const start = seeds.tag !== undefined
+      ? data.nodes.filter((x) => !x.template && (x.tags || []).includes(seeds.tag)).map((x) => x.uuid)
+      : [seeds];
+    const seen = new Set(), passed = new Set();
+    let reopened = 0;
+    const open = (x) => { if (x.done) { delete x.done; reopened++; } };
+    // `whole` walks a node with its members; a member's box is only passed through
+    const queue = start.map((id) => [id, true]);
+    while (queue.length) {
+      const [id, whole] = queue.shift();
+      const x = byId.get(id);
+      if (!x) continue;
+      if (whole) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        (kidsOf.get(id) || []).forEach((k) => queue.push([k, true]));
+      } else {
+        if (seen.has(id) || passed.has(id)) continue;
+        passed.add(id);
+      }
+      open(x);
+      succ(x).forEach((t) => queue.push([t, true]));
+      if (x.group) queue.push([x.group, false]);
+    }
+
+    if (!reopened) { note("Nothing after " + label + " is complete — nothing to reactivate."); return; }
+    pushHistory();
+    if (!safeBuild(JSON.stringify(data, null, 2),
+                   { keepView: true, keepFilter: true, select: selected, animate: true },
+                   "reactivating")) return;
+    setDirty(true);
+    note("Reactivated " + label + " — reopened " + plural(reopened, "task") + ". Ctrl+Z to undo.");
+  }
+
   // A checklist item's box on a card, its baseline at y. Clicking it only
   // flips the item — the task's selection and flyout stay as they are.
   function drawNoteCheck(parent, uuid, field, box, x, y) {
@@ -3613,6 +3670,14 @@
       const nm = document.createElement("span");
       nm.textContent = t;
       chip.appendChild(nm);
+      const re = document.createElement("button");
+      re.type = "button";
+      re.className = "cut";
+      re.textContent = "↻";
+      re.title = "Reactivate: reopen every task tagged " + t + " and everything after them";
+      re.setAttribute("aria-label", "Reactivate tag " + t);
+      re.addEventListener("click", () => reactivate({ tag: t }, "tag “" + t + "”"));
+      chip.appendChild(re);
       const x = document.createElement("button");
       x.type = "button";
       x.className = "cut";
@@ -4106,6 +4171,7 @@
     drawType(n);
     // plain tasks only (the inline display:block would beat a hidden attribute)
     $("makeTmplItem").style.display = n.gate || n.kids.length || n.synthetic ? "none" : "block";
+    $("reactItem").style.display = n.synthetic ? "none" : "block";
     drawNest(n);
     setMoreMenu(false);
     drawDetails(n);
@@ -4770,6 +4836,11 @@
   $("makeTmpl").addEventListener("click", () => {
     setMoreMenu(false);
     if (selected) makeTemplateFrom(selected);
+  });
+  $("reactNode").addEventListener("click", () => {
+    setMoreMenu(false);
+    const n = selected && nodeOf(selected);
+    if (n && !n.synthetic && !n.template) reactivate(n.uuid, short(n.uuid));
   });
   $("delNode").addEventListener("click", deleteNodeClicked);
   $("delEdge").addEventListener("click", deleteEdge);
