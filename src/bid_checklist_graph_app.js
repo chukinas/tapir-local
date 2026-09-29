@@ -2,6 +2,7 @@
   "use strict";
 
   const NS = "http://www.w3.org/2000/svg";
+  const EMPTY = JSON.stringify({ nodes: [], edges: [] }, null, 2);   // the board with no file linked
   const TEMP_BOX = "tempgroup:__display__:";   // prefix for the drawn-only group boxes
   const NODE_W = 216;
   const PAD_X = 14;
@@ -215,7 +216,6 @@
       byId.set(uuid, node);
       nodes.push(node);
     });
-    if (!nodes.length) throw new Error("The graph has no nodes.");
     // Old `landmark: true` flags rank below every focus number, in file order.
     const oldMarks = nodes.filter((n) => n.oldMark);
     if (oldMarks.length) {
@@ -4016,7 +4016,7 @@
   function linkedTo(handle) {
     fileHandle = handle;
     $("relink").hidden = true;
-    $("unlink").disabled = false;
+    $("closeFile").disabled = false;
     setFileTag(handle.name);
     showState();
   }
@@ -4682,8 +4682,15 @@
          + " — the notes-panel ticks are still set. Ctrl+Z to undo.");
   });
 
-  $("unlink").addEventListener("click", async () => {
+  $("closeFile").addEventListener("click", async () => {
     setFileMenu(false);
+    if (!fileHandle) return;
+    // Anything pending goes to the file first; a save that fails keeps it linked.
+    clearTimeout(saveTimer);
+    while (saving) await new Promise((r) => setTimeout(r, 50));
+    if (dirty) await runSave();
+    if (dirty) return;
+    const name = fileHandle.name;
     fileHandle = null;
     try {
       const db = await idb();
@@ -4695,11 +4702,12 @@
       });
     } catch (e) { /* nothing stored */ }
     $("relink").hidden = true;
-    $("unlink").disabled = true;
+    $("closeFile").disabled = true;
     setFileTag(null);
-    safeBuild(JSON.stringify(SEED, null, 2), null, "loading the built-in copy");
+    history.length = 0;                 // undo can't reach back into a closed file
+    safeBuild(EMPTY, null, "closing the file");
     setDirty(false);
-    toast("Unlinked. Showing the copy built into this page.");
+    toast("Closed " + name + ".");
   });
 
   $("openFile").addEventListener("click", () => { setFileMenu(false); openFile(); });
@@ -4709,7 +4717,7 @@
   if (!CAN_SAVE_FILES) {
     $("openFile").hidden = true;
     $("save").hidden = true;
-    $("unlink").hidden = true;
+    $("closeFile").hidden = true;
     $("relink").hidden = true;
     $("saveAs").textContent = "Download JSON";
     $("saveAs").title = "This browser can't write files directly — download, then overwrite your file with it.";
@@ -4955,15 +4963,16 @@
     if (!gNodes.childNodes.length && !gGroups.childNodes.length && !gGates.childNodes.length && g.nodes.length) {
       throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
     }
+    $("emptyHint").hidden = !!fileHandle || g.allNodes.some((n) => !n.synthetic);
     lastGood = raw;
   }
 
-  build(JSON.stringify(SEED, null, 2));
+  build(EMPTY);
   restoreLink();
   // Re-wrap labels once the webfonts land, since text measurement changes.
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
-      const src = lastGood || JSON.stringify(SEED, null, 2);
+      const src = lastGood || EMPTY;
       const untouched = openedView && tf.x === openedView.x && tf.y === openedView.y
         && tf.k === openedView.k;
       if (safeBuild(src, { keepView: true, keepFilter: true }, "re-measuring after fonts loaded")

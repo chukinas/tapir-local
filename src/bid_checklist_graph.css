@@ -748,6 +748,20 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 }
 
 #toast[hidden] { display: none; }
+
+/* the one line an empty board carries: no file is linked */
+#emptyHint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 32px);
+  font-size: 14px;
+  color: var(--ink-3);
+  text-align: center;
+  pointer-events: none;
+}
+#emptyHint[hidden] { display: none; }
 #toast.fade { opacity: 0; }
 #toast.error { color: #fff; background: #b8382a; border-color: #8f2a1b; cursor: pointer; }
 

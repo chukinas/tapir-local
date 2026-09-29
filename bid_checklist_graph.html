@@ -42,7 +42,7 @@
             <button type="button" class="wide" id="openFile">Open</button>
             <button type="button" class="wide" id="save" disabled>Save now</button>
             <button type="button" class="wide" id="saveAs">Save as…</button>
-            <button type="button" class="wide" id="unlink" disabled>Unlink</button>
+            <button type="button" class="wide" id="closeFile" disabled>Close</button>
             <div class="sep"></div>
             <button type="button" class="wide" id="resetBid">Reset</button>
             <p id="resetWhat" hidden></p>
@@ -97,6 +97,7 @@
       </g>
     </svg>
 
+    <div id="emptyHint" hidden>No file open — choose Open from the … menu beside the file name.</div>
     <div id="toast" role="status" hidden></div>
     <div id="msg" class="sr-only" role="status"></div>
 
@@ -283,7 +284,6 @@
   </main>
 </div>
 
-<script src="src/bid_checklist_graph_seed.js"></script>
 <script src="src/bid_checklist_graph_app.js"></script>
 
 </body>
