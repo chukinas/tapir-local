@@ -11,14 +11,14 @@ This document describes what the app does as of 23 September 2026.
 
 |              |                                                                     |
 | ------------ | ------------------------------------------------------------------- |
-| Deliverable  | `bid_checklist_graph.html`, opened directly in a browser, plus a `src/` folder beside it holding `bid_checklist_graph.css`, `bid_checklist_graph_seed.js` and `bid_checklist_graph_app.js` |
+| Deliverable  | `bid_checklist_graph.html`, opened directly in a browser, plus a `src/` folder beside it holding `bid_checklist_graph.css` and `bid_checklist_graph_app.js` |
 | Data         | A JSON file per bid, edited in place through the browser's file API |
 | Users        | Liberty Integrated Solutions estimators, one at a time, offline     |
 | Not in scope | Server, login, multi-user editing, mobile layout                    |
 
-`bid_checklist_graph_seed.js` holds a starter checklist so the app is usable
-before any file is linked. Nothing is written anywhere until the estimator
-links or saves a file.
+The board shows only what comes from a JSON file; until one is linked it is
+empty (section 8). Nothing is written anywhere until the estimator links or
+saves a file.
 
 ---
 
@@ -662,13 +662,22 @@ marked temporary, it says so and changes nothing.
   an item, clicking anywhere outside the menu, or Escape closes it (Escape
   closes the menu first, per section 9). The menu holds two groups divided
   by a separator line, top to bottom:
-  1. **Open**, **Save now**, **Save as…**, **Unlink** — Save now
-     is disabled while nothing is pending, and Unlink while no file is linked.
+  1. **Open**, **Save now**, **Save as…**, **Close** — Save now
+     is disabled while nothing is pending, and Close while no file is linked.
      In a browser that can't write files directly, this group is a single
      **Download JSON** item.
   2. **Reset** (section 7).
 - **Open** picks a JSON file, loads it onto the board and links it: every
   edit from then on writes straight to that file.
+- **Close** writes anything pending to the linked file, then disconnects from
+  it: the file is forgotten across reloads, the header names no file, the
+  board is emptied, and Ctrl+Z starts over with nothing to undo. When that
+  save fails, the file stays linked and open.
+- **The board is empty whenever no file is linked** — on opening the page
+  with no file remembered, while a remembered file waits on Relink, and
+  after Close. An empty board shows a single centred line pointing to the
+  file menu's Open. **+ Task** still adds tasks to it, and Save as… writes
+  them to a new file.
 - The link is remembered across reloads; the header names the linked file, and an
   unsaved badge appears when there is anything pending. The badge sits between
   the file name and the ellipsis, the two forming a single button group; the
@@ -683,10 +692,10 @@ marked temporary, it says so and changes nothing.
   the edge it shares with its neighbour. Relink is shown only while a named
   file is unlinked.
 - **Status messages** — the outcome of a menu action (a file linked or
-  unlinked, a save failure) — appear as a short notice centred at the bottom of the
+  closed, a save failure) — appear as a short notice centred at the bottom of the
   board, fading after a few seconds. An error stays until clicked.
-- A failed render never leaves an empty canvas: the last graph that worked is put
-  back and the error is shown as a status message.
+- A failed render puts back the last graph that worked and shows the error as
+  a status message.
 
 ---
 
@@ -913,11 +922,6 @@ not
   currently drops a parked task's prerequisites from the drawing entirely
   (only its downstream links are kept); this would keep incoming links to
   the temp-group box instead of dropping them.
-- Replace the starter checklist in `bid_checklist_graph_seed.js` (section 1)
-  with a smaller example that still shows off every feature: completed
-  tasks, task groups, gates, a loop, a temporary group, temporary tasks and
-  links, a permanent note, and a pinned note — small enough to take in at a
-  glance, not a real bid's worth of content.
 - Rename the app's file(s) and the folder they live in to match its actual
   name (section 1) — target name not decided yet.
 - Set up a remote for this repo and push it there — no remote is configured
