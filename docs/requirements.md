@@ -35,6 +35,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
 | **Focus**         | The one task or task group drawn to stand out on the board as the place to re-orient from: the most recently focused one still on the board (section 10) |
 | **Template task** | A task kept off the board, listed in the Templates flyout, and copied onto the board on demand (section 6, "Template tasks") |
+| **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
 
 ---
 
@@ -261,6 +262,67 @@ play no part.
 Focus flags keep their state. The whole reactivation is one Ctrl+Z step,
 and a status message says how many tasks it reopened. When nothing it reaches
 is complete, it says so and changes nothing.
+
+### Prereq chain
+
+The **Prereqs** view narrows the board to one thing and everything it
+waits on, hiding the rest — for seeing exactly what stands between the
+estimator and a given milestone.
+
+A **Prereqs** toggle button in the nav (section 9, "View controls") turns
+it on and off, and works the same whatever is selected:
+
+- **Off**, with a task, box, gate or link selected, clicking it shows that
+  item's chain. With nothing selected it is disabled, with an explanatory
+  title. Selecting a fanned line standing for a tag-link picks the tag-link
+  as a whole.
+- **On**, it reads **Prereqs:** followed by the name of the item the chain
+  is built for — its description, or both ends of a link — and takes the
+  red/orange accent highlight, like any active toggle. Clicking it shows the
+  whole board again. To look at a different item's chain, turn the view
+  off, select that item, and turn it on again.
+
+The chain is the chosen item plus everything upstream of it: its
+predecessors, their predecessors, and so on, as far back as the links run.
+
+- For a **task or gate**, the chain starts at it.
+- For a **link**, the chain holds the link itself, the task or gate it
+  feeds, and everything upstream of its `from` end. For a tag-link, that is
+  every task currently carrying the tag and everything upstream of each.
+- For a **box**, the chain holds the box, every task inside it, and
+  everything upstream of the box and of each of those tasks — a box is
+  finished only once everything inside it is.
+
+Walking upstream follows every link in, tag-links included: a tag-link
+brings in every task currently carrying its tag. A box reached on the way
+upstream brings in every task inside it, the same as a box chosen for the
+view. A link into a box is a
+prerequisite of every task inside it, so a task inside a box brings in the
+box's own predecessors as well; the box is drawn around whichever of its
+tasks are in the chain, and its other tasks stay hidden. A gate is passed
+through like any task. The walk follows the links stored in the file, so a
+task parked in a temporary group still brings in its prerequisites, even
+though the board leaves those links undrawn. Templates play no part.
+
+While the view is on:
+
+- Only the chain is drawn, laid out on its own by the usual rules
+  (section 5), so it packs together rather than leaving gaps where hidden
+  work would sit. The Next Up Band, Fit Next Up and the Up Next Summary work
+  from what is drawn.
+- The finished-work filter still applies: completed work in the chain stays
+  hidden while the filter hides finished work, and shows when it doesn't. A
+  box drawn only to hold chain tasks is shown only while at least one of
+  those tasks is.
+- The chain is worked out afresh on every redraw, so a link added, removed
+  or retagged while the view is on grows or shrinks the chain to match.
+  Selecting, editing, ticking and Undo work as usual on whatever is drawn.
+
+Turning the view on or off frames the board to what is drawn, exactly as
+the Fit button does. The view turns off — showing the whole board — when
+the nav's Prereqs button is clicked, when the item it is built for is
+deleted, and when a file is opened or closed. It is a view,
+never an edit: nothing about it is saved, and it is not a Ctrl+Z step.
 
 ### The finished-work filter
 
@@ -708,6 +770,7 @@ marked temporary, it says so and changes nothing.
 | Fit               | The Fit button                                                           |
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
 | Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
+| Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
@@ -717,6 +780,8 @@ their own button group at the left edge of the nav. Fit Focus, Fit Next Up, Fit,
 sitting together as a second horizontal button group. The title reads closer
 to the header's center as a result, rather than flush against the left edge.
 Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
+The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
+immediately after that group.
 
 The Fit Focus button frames the focus (section 10) — the task card or
 task-group box drawn with the halo — as tightly as Fit frames the whole
