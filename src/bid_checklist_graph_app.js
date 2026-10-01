@@ -388,15 +388,60 @@
              && parentsOf.get(n.uuid).concat(kids.get(n.uuid)).every(done);
     });
 
+    // The Prereqs view: the chosen item and everything upstream of it, walked
+    // through the stored links (tag-links fanned out). A box waits on
+    // everything inside it; a task inside a box waits on the box's own
+    // predecessors. A box drawn only to hold a chain task is a container —
+    // its other tasks stay out.
+    const outside = new Set();
+    const holders = new Set();     // boxes in the chain only to hold chain tasks
+    if (prereqFor) {
+      const chain = new Set();
+      const reached = new Set();
+      const ownKids = (id) => allNodes.filter((k) => k.groupSelf === id).map((k) => k.uuid);
+      const reach = (id) => {
+        if (reached.has(id) || !byId.has(id)) return;
+        reached.add(id);
+        chain.add(id);
+        parentsOf.get(id).forEach(reach);
+        const n = byId.get(id);
+        if (!n.synthetic) ownKids(id).forEach(reach);
+        if (n.groupSelf) { chain.add(n.groupSelf); parentsOf.get(n.groupSelf).forEach(reach); }
+      };
+      const p = prereqFor;
+      let found;
+      if (p.uuid) {
+        found = byId.has(p.uuid) && !byId.get(p.uuid).synthetic;
+        if (found) reach(p.uuid);
+      } else {
+        found = allEdges.some((e) => e.to === p.to
+          && (p.tag !== undefined ? e.fromTag === p.tag : e.from === p.from));
+        if (found) {
+          if (p.tag !== undefined) (byTag.get(p.tag) || []).forEach(reach);
+          else reach(p.from);
+          chain.add(p.to);
+          if (byId.get(p.to).groupSelf) chain.add(byId.get(p.to).groupSelf);
+        }
+      }
+      if (!found) prereqFor = null;
+      else {
+        // whatever a chain task is drawn inside comes along as its container
+        [...chain].forEach((id) => { const g = byId.get(id).group; if (g) chain.add(g); });
+        chain.forEach((id) => { if (!reached.has(id) && id !== p.to) holders.add(id); });
+        allNodes.forEach((n) => { if (!chain.has(n.uuid)) outside.add(n.uuid); });
+      }
+    }
+
     const inactive = (n) => n.done || n.spent;
     const inactiveCount = allNodes.filter(inactive).length;
     const hidden = new Set(hideInactive ? allNodes.filter(inactive).map((n) => n.uuid) : []);
     allNodes.forEach((n) => { if (n.emptied) hidden.add(n.uuid); });
     let filterOverridden = false;
-    if (hidden.size === allNodes.length) {   // nothing would be left — show it all
-      hidden.clear();
+    if (allNodes.every((n) => hidden.has(n.uuid) || outside.has(n.uuid))) {
+      hidden.clear();                        // nothing would be left — show it all
       filterOverridden = true;
     }
+    outside.forEach((id) => hidden.add(id));
 
     // A box that is hidden takes what it holds with it. Ticking a box off also
     // closes it — but only while finished work is being hidden: asking to see
@@ -406,6 +451,10 @@
       if (hidden.has(n.uuid) || (hideInactive && n.doneSelf)) n.kids.forEach((k) => hidden.add(k));
     });
     collapse();
+    // A box drawn only to hold chain tasks goes once none of them is left.
+    holders.forEach((id) => {
+      if (byId.get(id).kids.every((k) => hidden.has(k))) hidden.add(id);
+    });
 
     // A gate flagged hide-when-cleared goes once nothing in front of it is
     // left on the board. Repeated until it settles, so a chain of flagged
@@ -424,7 +473,8 @@
     let shown = allNodes.filter((n) => !hidden.has(n.uuid));
     if (!shown.length) {
       hidden.clear();
-      shown = allNodes.slice();
+      outside.forEach((id) => hidden.add(id));
+      shown = allNodes.filter((n) => !hidden.has(n.uuid));
       filterOverridden = true;
     }
     allNodes.forEach((n) => {
@@ -1306,6 +1356,9 @@
   }
 
   let hideInactive = true;    // hides finished work; on by default
+  // The Prereqs view's item: { uuid } for a task, box or gate, or
+  // { from, to } / { tag, to } for a link. Null while the whole board shows.
+  let prereqFor = null;
   let focus = null;
   let query = "";
   let matches = new Set();
@@ -1781,7 +1834,7 @@
 
   function selectEdge(e) {
     if (selected) deselect();
-    selEdge = { from: e.from, to: e.to, tagLink: !!e.tagSrc };
+    selEdge = { from: e.from, to: e.to, tagLink: !!e.tagSrc, tag: e.tagSrc ? e.tagSrc.fromTag : undefined };
     $("edgeFrom").textContent = G.byId.get(e.from).description;
     $("edgeTo").textContent = G.byId.get(e.to).description;
 
@@ -1810,6 +1863,7 @@
       kind.appendChild(seg);
     }
     $("edgeCard").classList.add("show");
+    refreshPrereqs();
     paint();
   }
 
@@ -1828,7 +1882,7 @@
   function clearEdge() {
     selEdge = null;
     $("edgeCard").classList.remove("show");
-    if (G) paint();
+    if (G) { paint(); refreshPrereqs(); }
   }
 
   function removeEdge(from, to, keepSelected) {
@@ -1990,6 +2044,50 @@
     if (G && G.filterOverridden) {
       note("Everything is complete or out of scope — showing all of it.");
     }
+  }
+
+  /* ---------- the Prereqs view ---------- */
+
+  // What the selection would build a chain for, or null when nothing on the
+  // board is selected.
+  function prereqPick() {
+    if (selEdge) {
+      return selEdge.tag !== undefined ? { tag: selEdge.tag, to: selEdge.to }
+                                       : { from: selEdge.from, to: selEdge.to };
+    }
+    if (selected && G.allNodes.some((n) => n.uuid === selected && !n.synthetic)) return { uuid: selected };
+    return null;
+  }
+
+  function prereqName(p) {
+    if (p.uuid) return short(p.uuid);
+    return (p.tag !== undefined ? "tag “" + p.tag + "”" : short(p.from)) + " → " + short(p.to);
+  }
+
+  function refreshPrereqs() {
+    const b = $("prereqs");
+    const on = !!prereqFor;
+    b.textContent = on ? "Prereqs: " + prereqName(prereqFor) : "Prereqs";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.disabled = !on && !(G && prereqPick());
+    b.title = on ? "Show the whole board again"
+      : b.disabled ? "Select a task, box, gate or link to show only what it waits on"
+      : "Show only the selection and everything it waits on";
+  }
+
+  function togglePrereqs() {
+    const keep = selected, keepEdge = selEdge;
+    const next = prereqFor ? null : prereqPick();
+    if (!prereqFor && !next) return;
+    prereqFor = next;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true },
+              "showing prerequisites");
+    if (keepEdge) {
+      const again = G.edges.find((x) => x.from === keepEdge.from && x.to === keepEdge.to);
+      if (again) selectEdge(again);
+    }
+    fit();
   }
 
   /* ---------- adding a task ---------- */
@@ -4154,6 +4252,7 @@
     $("inspector").classList.toggle("tmpl", !!n.template);
     const here = onCanvas(uuid) || !!n.template;
     selected = uuid;
+    refreshPrereqs();
     setFocus(onCanvas(uuid) ? uuid : null);
     G.nodes.forEach((x) => {
       x.node.classList.toggle("sel", x.uuid === uuid);
@@ -4290,6 +4389,7 @@
     });
     $("inspector").classList.remove("show");
     markTmplSel();
+    refreshPrereqs();
   }
 
   function esc(s) {
@@ -4515,6 +4615,7 @@
   });
 
   $("hideFilter").addEventListener("click", toggleFilter);
+  $("prereqs").addEventListener("click", togglePrereqs);
   $("linkCreate").addEventListener("click", createNamed);
   $("linkTemp").addEventListener("click", () => {
     linkTemp = !linkTemp;
@@ -4922,6 +5023,7 @@
       $("linkbar").classList.remove("show");
       $("ghost").removeAttribute("d");
     }
+    if (!opts.keepView) prereqFor = null;     // a newly opened or closed file shows whole
     const g = layout(parse(raw));
     if (before) captureGhosts(g); else clearGhosts();
     G = g;
@@ -4935,6 +5037,7 @@
     render(g);
     stats(g);
     refreshFilter();
+    refreshPrereqs();
     buildNotesList();
     buildNowColumn();
     buildTmplList();

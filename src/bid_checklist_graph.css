@@ -254,6 +254,13 @@ header {
 .viewctrls button:last-child { border-radius: 0 5px 5px 0; }
 .viewctrls button:hover, .viewctrls button:focus-visible { position: relative; z-index: 1; }
 
+#prereqs {
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .tools { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 
 .find { position: relative; display: inline-flex; align-items: center; }
