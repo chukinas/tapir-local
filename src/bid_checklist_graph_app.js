@@ -4078,6 +4078,23 @@
     $("detailsHint").textContent = next ? "saved" : "details cleared";
   }
 
+  // Enter on a checklist line in a note box starts the next item: a newline
+  // plus an unindented "- [ ] ". Returns true when it handled the key.
+  function continueChecklist(box, e) {
+    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
+    const at = box.selectionStart;
+    const lineStart = box.value.lastIndexOf("\n", at - 1) + 1;
+    if (!/^ *- \[[ xX]\] /.test(box.value.slice(lineStart))) return false;
+    e.preventDefault();
+    const text = "\n- [ ] ";
+    box.focus();
+    if (!document.execCommand("insertText", false, text)) {   // execCommand keeps native undo
+      box.setRangeText(text, at, box.selectionEnd, "end");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    return true;
+  }
+
   function sizeNotes() {
     const box = $("insNotes");
     box.style.height = "auto";
@@ -4875,6 +4892,7 @@
   detailsBox.addEventListener("input", () => { sizeDetails(); $("detailsHint").textContent = "unsaved"; });
   detailsBox.addEventListener("blur", commitDetails);
   detailsBox.addEventListener("keydown", (e) => {
+    if (continueChecklist(detailsBox, e)) return;
     if (e.key === "Escape") {
       e.stopPropagation();
       if (detailsFor && nodeOf(detailsFor)) detailsBox.value = nodeOf(detailsFor).details || "";
@@ -4891,6 +4909,7 @@
   notesBox.addEventListener("input", () => { sizeNotes(); $("notesHint").textContent = "unsaved"; });
   notesBox.addEventListener("blur", commitNotes);
   notesBox.addEventListener("keydown", (e) => {
+    if (continueChecklist(notesBox, e)) return;
     if (e.key === "Escape") {
       e.stopPropagation();
       if (notesFor && nodeOf(notesFor)) notesBox.value = nodeOf(notesFor).notes || "";
