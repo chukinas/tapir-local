@@ -59,7 +59,7 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `tempGroup`       | string                 | Parks the task in a named display-only group       |
 | `projectSpecific` | true                   | Belongs to this job only; Reset deletes it         |
 | `notes`           | string                 | Per-job scratch. Reset clears it                   |
-| `details`         | string                 | Permanent note, carried job to job. Reset keeps it |
+| `details`         | string                 | Permanent note, carried job to job. Reset keeps it, unticking its checklist items |
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
@@ -705,11 +705,18 @@ Closing the menu between the two clicks disarms it. In one pass it:
    nested inside a deleted box,
 3. clears all notes,
 4. releases every task from its temporary group, clearing every group's
-   column setting with it, and
-5. clears every focus flag.
+   column setting with it,
+5. clears every focus flag, and
+6. unticks every checklist item in every permanent note (section 10,
+   "Checklists in notes"), rewriting each `[x]` marker as `[ ]`.
 
-Permanent notes, the "list in notes panel" ticks, each gate's "hide when
-cleared" tick and every template task are left alone. Ctrl+Z undoes
+- **GIVEN** a board with tasks that have permanent notes containing
+  completed checklist items, **WHEN** the board is reset, **THEN** all
+  checklist items are unchecked.
+
+The rest of each permanent note's text, the "list in notes panel" ticks,
+each gate's "hide when cleared" tick and every template task are left
+alone. Ctrl+Z undoes
 the whole thing in one step. If there is nothing to reset, or if every task is
 marked temporary, it says so and changes nothing.
 
