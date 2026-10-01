@@ -1466,7 +1466,8 @@
   // A rebuild can move every node on the board. Whatever you were working on
   // should stay under your eyes rather than sliding off somewhere you have to
   // go find it, so we note where it sits on screen now and pan the view after
-  // the relayout to put it back in the same place.
+  // the relayout to put it back in the same place. `preferred` is a uuid, or a
+  // list of them to try in order — a ticked task first, then its box.
   function anchorNow(preferred) {
     if (!G || !G.nodes.length) return null;
     const r = svg.getBoundingClientRect();
@@ -1474,8 +1475,8 @@
     const mark = (n) => ({ uuid: n.uuid,
                            sx: n.x * tf.k + tf.x, sy: n.y * tf.k + tf.y });
     const picks = [];
-    const want = preferred ? G.byId.get(preferred) : null;
-    if (want) picks.push(mark(want));
+    const wants = [].concat(preferred || []).map((id) => G.byId.get(id)).filter(Boolean);
+    wants.forEach((n) => picks.push(mark(n)));
     // The task you were on may be about to vanish — completing it, say, hides
     // it, and so might its neighbours. These are the fallbacks, nearest the
     // middle of the view first.
@@ -1484,7 +1485,7 @@
       const x = (n.x + n.w / 2) * tf.k + tf.x, y = (n.y + n.h / 2) * tf.k + tf.y;
       return { n: n, d: (x - cx) * (x - cx) + (y - cy) * (y - cy) };
     }).sort((a, b) => a.d - b.d).slice(0, 16).forEach((c) => {
-      if (c.n !== want) picks.push(mark(c.n));
+      if (!wants.includes(c.n)) picks.push(mark(c.n));
     });
     return picks.length ? picks : null;
   }
@@ -1920,8 +1921,11 @@
     // Ticking a node on the canvas lets it go; doing it from the details box
     // keeps the box open on that task, off-canvas or not.
     const keep = (hideInactive && value && !stay) ? null : uuid;
+    // Hold the ticked task where it sits on screen; if ticking it hides it,
+    // hold its box instead, so the box stays put while the board rearranges.
     const ok = safeBuild(serialize(),
-      { keepView: true, keepFilter: true, select: keep, animate: true },
+      { keepView: true, keepFilter: true, select: keep, animate: true,
+        hold: [uuid, n.group] },
       value ? "completing a task" : "reopening a task");
     setDirty(true);
     if (ok && handOn && !nextUpOn && focusOf(G)) fitFocus();
@@ -5016,7 +5020,7 @@
   function build(raw, opts) {
     opts = opts || {};
     const before = opts.animate ? positionsNow() : null;
-    const anchor = opts.keepView ? anchorNow(opts.select || selected) : null;
+    const anchor = opts.keepView ? anchorNow(opts.hold || opts.select || selected) : null;
     if (linking) {
       linking = null;
       svg.classList.remove("linking");
