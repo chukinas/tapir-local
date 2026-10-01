@@ -935,6 +935,14 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
   flyout as they are. The note's text is the source of truth: the flyout's
   note fields show and edit the raw text, markers included, and every other
   line of the note is drawn as plain text.
+  - **GIVEN** the cursor is in either the permanent note or the per-job
+    note text box in the flyout, and **GIVEN** the cursor is on a line
+    beginning with `- [ ] ` or `- [x] `, **WHEN** Enter is pressed, **THEN** the cursor
+    moves to the next line after a newly inserted `- [ ] `. A line whose
+    marker follows leading spaces counts too; the inserted `- [ ] ` starts
+    at the beginning of its line, unindented. With the cursor partway
+    through the item's text, the text after the cursor moves onto the new
+    item's line, following the inserted `- [ ] `.
 
 ---
 
