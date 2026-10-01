@@ -853,6 +853,10 @@ task to the middle of the view is held instead. A deliberate view move — Fit,
 centring on a new task, a zoom, your own pan — calls the hold off rather than
 fighting it.
 
+- **GIVEN** a task is in a task group, **WHEN** I complete that task (from its
+  card or from the details panel), **THEN** that group box stays fixed to its
+  position on screen while the board rearranges around it.
+
 **A freshly opened board is fitted to the screen.** Opening the page,
 reconnecting with Relink, and opening a JSON file each frame the whole board
 exactly as the Fit button does, however far that has to zoom out. The fit

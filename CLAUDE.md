@@ -38,6 +38,11 @@
   when a change (like removing a control or a gesture) is the whole reason
   for the edit: describe the resulting behavior, not the removal.
 
+- **GIVEN/WHEN/THEN wording:** when I describe a behavior as
+  GIVEN/WHEN/THEN, write it into `docs/requirements.md` in that same form —
+  a bullet reading "**GIVEN** …, **WHEN** …, **THEN** …" — rather than
+  rephrasing it into prose.
+
 - **Say what a thing IS, not what it ISN'T:** in `docs/requirements.md`,
   don't write sentences about absent things ("has no header", "no close
   button", "there is no Status row", "with no explanatory text", "does not
