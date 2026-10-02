@@ -4749,10 +4749,14 @@
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
     const marks = live.filter((n) => n.focusAt && stays(n));
+    // ticked checklist items in permanent notes go back to "[ ]"
+    const TICKED_RE = /^( *- \[)[xX]\]/gm;
+    const ticked = live.reduce((sum, n) =>
+      sum + (stays(n) && n.details ? (n.details.match(TICKED_RE) || []).length : 0), 0);
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
-    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length) {
+    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !ticked) {
       setFileMenu(false);
       toast("Nothing to reset — the file is already clear.");
       return;
@@ -4771,6 +4775,7 @@
     if (notes.length) parts.push("clear " + plural(notes.length, "note"));
     if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
     if (marks.length) parts.push("clear " + plural(marks.length, "focus flag"));
+    if (ticked) parts.push("untick " + plural(ticked, "checklist item") + " in permanent notes");
 
     if (!armedReset) {
       armedReset = true;
@@ -4793,6 +4798,7 @@
       delete x.tempGroup;            // nothing stays parked in a group
       delete x.focus;                // focus is for this job only
       delete x.landmark;
+      if (x.details) x.details = x.details.replace(TICKED_RE, "$1 ]");
     });
     data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
     if (!safeBuild(JSON.stringify(data, null, 2),
