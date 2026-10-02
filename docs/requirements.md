@@ -158,6 +158,19 @@ nothing, and it is never removed from the file.
   up by its own link ends, so a link from one box to another runs level
   between the two box edges. A task or box only settles in space nothing else
   holds; when the level spot is taken, it takes the free spot nearest to it.
+- **GIVEN** two or more tasks or boxes in the same column, **THEN** they sit
+  as close together as possible, as if springs between neighbours drew them
+  together. Each column reads as one tight stack, neighbours separated by
+  the standard gap between cards. Pulling a column together outranks
+  running a link level: level links decide the order of a column's stack
+  and where the stack sits up and down the page, and a link runs level only
+  where that leaves its column tight. A box is a neighbour in every column
+  it spans, so the springs in all of those columns pull on it at once.
+- **Left-most columns pull hardest.** When two columns' springs pull a box
+  different ways, the column further left wins, and the columns to its right
+  make do with the space left over. The Next Up Band's column and those
+  beside it are the tightest stacks on the board, so all the current tasks
+  sit together where they can be read at a glance.
 - Inside a box, members line up the same way: a member fed by another member
   of the same box sits level with it (the middle one, if several), the rest
   stack from the top of the box, and the box grows to hold them.
