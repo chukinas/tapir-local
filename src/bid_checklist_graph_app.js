@@ -1515,15 +1515,18 @@
   let viewTween = null;
   function stopViewTween() { viewTween = null; }
 
-  // Fit Next Up stays on once clicked: every rebuild, flyout toggle and
-  // window resize frames the Next Up Band again, until a pan, a zoom, another
-  // fit or a centre-on turns it off.
-  let nextUpOn = false;
-  function setNextUpMode(on) {
-    nextUpOn = on;
-    const b = $("fitNextUp");
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
+  // Fit Next Up and Fit Focus each stay on once clicked: every rebuild and
+  // window resize frames the band (or the focus) again — the band also on a
+  // flyout toggle — until a pan, a zoom, another fit or a centre-on turns it
+  // off. At most one of the two is on at a time.
+  let viewMode = null;          // "nextUp" | "focus" | null
+  function setViewMode(mode) {
+    viewMode = mode;
+    [["fitNextUp", "nextUp"], ["fitFocus", "focus"]].forEach(([id, m]) => {
+      const b = $(id);
+      b.classList.toggle("on", mode === m);
+      b.setAttribute("aria-pressed", String(mode === m));
+    });
   }
 
   // Pan so the anchor lands back where it was: the task you had open, or —
@@ -1947,7 +1950,7 @@
         hold: [uuid, n.group] },
       value ? "completing a task" : "reopening a task");
     setDirty(true);
-    if (ok && handOn && !nextUpOn && focusOf(G)) fitFocus();
+    if (ok && handOn && !viewMode && focusOf(G)) { stopViewTween(); if (placeFocus()) applyTf(); }
   }
 
   // Reactivate: reopen the seeds and everything downstream of them. Links
@@ -2131,7 +2134,7 @@
     const r = svg.getBoundingClientRect();
     if (!r.width || !n) return;
     stopViewTween();
-    setNextUpMode(false);
+    setViewMode(null);
     if (tf.k < 0.6) tf.k = 0.75;
     tf.x = r.width / 2 - (n.fx + n.w / 2) * tf.k;
     tf.y = r.height / 2 - (n.fy + n.h / 2) * tf.k;
@@ -4462,20 +4465,25 @@
     updateGroupLabelFonts();
   }
 
-  function frame(list) {
+  // The view that frames `list` as tightly as Fit frames the whole board.
+  function frameView(list) {
     const r = svg.getBoundingClientRect();
-    if (!r.width || !list.length) return;
-    stopViewTween();
-    setNextUpMode(false);
+    if (!r.width || !list || !list.length) return null;
     const pad = 48;
     const x0 = Math.min(...list.map((n) => n.x));
     const x1 = Math.max(...list.map((n) => n.x + n.w));
     const y0 = Math.min(...list.map((n) => n.y)) - 10;
     const y1 = Math.max(...list.map((n) => n.y + n.h));
-    const k = Math.min((r.width - pad * 2) / (x1 - x0), (r.height - pad * 2) / (y1 - y0), 1.35);
-    tf.k = Math.max(0.1, k);
-    tf.x = (r.width - (x1 - x0) * tf.k) / 2 - x0 * tf.k;
-    tf.y = (r.height - (y1 - y0) * tf.k) / 2 - y0 * tf.k;
+    const k = Math.max(0.1, Math.min((r.width - pad * 2) / (x1 - x0), (r.height - pad * 2) / (y1 - y0), 1.35));
+    return { k: k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k };
+  }
+
+  function frame(list) {
+    const v = frameView(list);
+    if (!v) return;
+    stopViewTween();
+    setViewMode(null);
+    tf.x = v.x; tf.y = v.y; tf.k = v.k;
     applyTf();
   }
 
@@ -4510,13 +4518,14 @@
     stopViewTween();
     if (!placeBand()) return;
     applyTf();
-    setNextUpMode(true);
+    setViewMode("nextUp");
   }
 
   // Re-frame the band while the mode is on, after anything that changes the
   // room it has on screen.
   function refitNextUp() {
-    if (nextUpOn) fitNextUp();
+    if (viewMode === "nextUp") fitNextUp();
+    else if (viewMode === "focus") fitFocus();
   }
 
   function updateFitNextUp() {
@@ -4524,18 +4533,75 @@
     const title = off ? "Nothing is outstanding — no Next Up Band to fit to"
                        : "Fit the Next Up Band to view";
     [$("fitNextUp"), $("nowFit")].forEach((b) => { b.disabled = off; b.title = title; });
-    if (off && nextUpOn) setNextUpMode(false);
+    if (off && viewMode === "nextUp") setViewMode(null);
+  }
+
+  // What Fit Focus frames. A focused task is framed on its own. A focused
+  // box is framed by its Next Up tasks: its outstanding members in the
+  // left-most column that holds any of them. A box with nothing outstanding
+  // left showing is framed whole. `nextUp` marks a box's Next Up tasks, which
+  // sit left-aligned rather than centred (see focusView).
+  function focusPick() {
+    const top = focusOf(G);
+    if (!top) return { list: null, nextUp: false };
+    if (!(top.openKids && top.openKids.length)) return { list: [top], nextUp: false };
+    const leaves = [];
+    const walk = (b) => b.openKids.forEach((id) => {
+      const k = G.byId.get(id);
+      if (!k) return;
+      if (k.openKids && k.openKids.length) walk(k);
+      else if (!k.gate) leaves.push(k);
+    });
+    walk(top);
+    const open = leaves.filter((k) => !k.done);
+    if (!open.length) return { list: [top], nextUp: false };
+    const first = Math.min(...open.map((k) => k.layer));
+    return { list: open.filter((k) => k.layer === first), nextUp: true };
+  }
+
+  // A box's Next Up tasks sit vertically centred but left-aligned, with a
+  // wide margin between them and whatever covers the board's left side — an
+  // open flyout, or the board's own edge — so what follows them in the box
+  // has room to show on the right. Anything else is framed as Fit would.
+  function focusView() {
+    const pick = focusPick();
+    if (!pick.nextUp) return frameView(pick.list);
+    const r = svg.getBoundingClientRect();
+    if (!r.width) return null;
+    const list = pick.list;
+    const pad = 48;
+    const panel = [notesPanel, nowPanel, tmplPanel].find((p) => p.classList.contains("open"));
+    let inset = panel ? panel.offsetWidth : 0;
+    if (r.width - inset < 160) inset = 0;
+    const left = NODE_W * 1.5;      // board units, so it zooms with the cards
+    const x0 = Math.min(...list.map((n) => n.x));
+    const x1 = Math.max(...list.map((n) => n.x + n.w));
+    const y0 = Math.min(...list.map((n) => n.y)) - 10;
+    const y1 = Math.max(...list.map((n) => n.y + n.h));
+    const k = Math.max(0.1, Math.min((r.width - inset - pad) / (left + x1 - x0),
+                                     (r.height - pad * 2) / (y1 - y0), 1.35));
+    return { k: k, x: inset + (left - x0) * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k };
+  }
+
+  function placeFocus() {
+    const v = focusView();
+    if (!v) return false;
+    tf.x = v.x; tf.y = v.y; tf.k = v.k;
+    return true;
   }
 
   function fitFocus() {
-    const top = focusOf(G);
-    if (top) frame([top]);
+    stopViewTween();
+    if (!placeFocus()) return;
+    applyTf();
+    setViewMode("focus");
   }
 
   function updateFitFocus() {
     const b = $("fitFocus");
     b.disabled = !focusOf(G);
     b.title = b.disabled ? "Nothing on the board is the focus" : "Fit the focus to view";
+    if (b.disabled && viewMode === "focus") setViewMode(null);
   }
 
   // a whole-graph fit can be too small to read; open near the sources instead
@@ -4552,7 +4618,7 @@
 
   function zoomAt(cx, cy, factor) {
     stopViewTween();
-    setNextUpMode(false);
+    setViewMode(null);
     const k = Math.min(3, Math.max(0.12, tf.k * factor));
     const s = k / tf.k;
     tf.x = cx - (cx - tf.x) * s;
@@ -4568,7 +4634,7 @@
     if (!drag) return;
     if (e.clientX === drag.x && e.clientY === drag.y) return;
     stopViewTween();
-    setNextUpMode(false);
+    setViewMode(null);
     tf.x = drag.ox + (e.clientX - drag.x);
     tf.y = drag.oy + (e.clientY - drag.y);
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) dragged = true;
@@ -4729,7 +4795,11 @@
     if (tgOpen) { closeTgPanel(); return; }
     if (query) { $("search").value = ""; runSearch(""); return; }
   });
-  window.addEventListener("resize", () => { if (nextUpOn) refitNextUp(); else fit(); });
+  window.addEventListener("resize", () => {
+    if (viewMode === "nextUp") refitNextUp();
+    else if (viewMode === "focus") fitFocus();
+    else fit();
+  });
 
   /* ---------- file menu ---------- */
 
@@ -5095,9 +5165,12 @@
     let shift = null;
     if (opts.keepView) {
       const was = { x: tf.x, y: tf.y, k: tf.k };
-      // With Fit Next Up on, the view follows the band rather than holding
-      // the anchor still.
-      if ((nextUpOn ? placeBand() : holdAnchor(anchor))
+      // With Fit Next Up or Fit Focus on, the view follows the band or the
+      // focus rather than holding the anchor still.
+      const placed = viewMode === "nextUp" ? placeBand()
+                   : viewMode === "focus" ? placeFocus()
+                   : holdAnchor(anchor);
+      if (placed
           && (tf.x !== was.x || tf.y !== was.y || tf.k !== was.k) && before) {
         shift = { x0: was.x, y0: was.y, k0: was.k, x1: tf.x, y1: tf.y, k1: tf.k };
         tf.x = was.x; tf.y = was.y; tf.k = was.k;   // animateFrom walks it across
