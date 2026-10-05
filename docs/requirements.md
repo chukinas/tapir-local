@@ -64,6 +64,7 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 | `focus`           | positive integer       | Flagged as focused (section 10); the number is its place in focus order, higher meaning more recently focused. Not valid on a gate. Marking the task complete clears it; so does Reset |
+| `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate. Reset keeps it |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
 
@@ -92,6 +93,7 @@ rewritten as a `focus` number on the next save.
   required, and `to` must still name a node that's there.
 - An edge naming a node that isn't there is dropped, and the header says so.
 - A gate can neither hold nested tasks nor sit inside a box.
+- A `width` that isn't a positive integer, or a `width` on a gate, is an error.
 - Nesting is one level deep. A task inside a box cannot itself hold tasks.
 - A template is a plain task: `gate`, `group`, `done`, `tempGroup`,
   `projectSpecific`, `focus`, or a task nested inside it, is an error.
@@ -149,6 +151,14 @@ nothing, and it is never removed from the file.
   its own can come to rest inside it.
 - Columns are as wide as their widest member, and each column's contents are
   centred within it.
+- **Wide tasks.** A task with a `width` of N sits in its own column and spans
+  that column plus the N − 1 columns to its right. Its card stretches across
+  all of them, gaps included, and its description and notes wrap at that
+  wider measure, so the card is shorter. The card counts as a member of every
+  column it spans: it reserves its band in each, and each of those columns'
+  springs pull on it, the same as a box spanning several columns. A task fed
+  by a wide task sits one column right of the last column the wide task spans.
+  A wide task inside a box widens the box to hold it.
 - **Links run level wherever they can.** Once every task has its column, the
   board is worked left to right and each task and each box slides up or down
   so the end of its incoming link sits level with the other end — the link
@@ -400,6 +410,13 @@ Below that, it holds:
   (section 4), letting the filter hide the gate once none of its prerequisites
   is left on the board, even while work behind it is still outstanding. A task has no
   Hide when cleared row
+- **Width** — tasks only: a number field holding how many columns the task's
+  card spans (section 5, "Wide tasks"), reading 1 for a task with no `width`.
+  It takes a positive integer; committing it (Enter or leaving the field)
+  applies the width and redraws the board as one Ctrl+Z step, and anything
+  else — blank, zero, negative or fractional — puts the previous value back.
+  Setting it to 1 removes `width` from the task. For a task holding a box, the
+  width applies while the task is drawn as a card
 - **Tags** — only the tags this task carries, each as a chip holding the
   tag's name, a **↻** that reactivates the tag (see "Reactivate" above) and
   an **×** that removes it from the task, followed by a **+** button that opens the tag picker (see below). Tags the
