@@ -896,42 +896,21 @@
     // below, and a margin either side.
     open.forEach((n) => { measureHead(n, NODE_W); });
 
-    // Reserve a band for each box across every column it reaches, so nothing
-    // that isn't its own can come to rest inside it. Bands are claimed in the
-    // order the boxes sit down the page, and each takes the first free run of
-    // height that clears its wish — the middle of where its members landed.
-    const colOf = new Map();
-    items.forEach((it) => {
-      if (!colOf.has(it.layer)) colOf.set(it.layer, []);
-      colOf.get(it.layer).push(it);
-    });
-
+    // Each box reserves a band across every column it reaches, so nothing that
+    // isn't its own can come to rest inside it.
     const taken = new Map();     // column -> [{top, bottom}]
     const claim = (cols, top, bottom) => cols.forEach((c) => {
       if (!taken.has(c)) taken.set(c, []);
       taken.get(c).push({ top: top, bottom: bottom });
     });
-    const free = (cols, top, bottom) => cols.every((c) =>
-      (taken.get(c) || []).every((r) => bottom + V_GAP <= r.top || top >= r.bottom + V_GAP));
 
-    // find the nearest run of `need` height, at or either side of `wish`
-    const slot = (cols, wish, need) => {
-      const edges = [wish];
-      cols.forEach((c) => (taken.get(c) || []).forEach((r) => {
-        edges.push(r.bottom + V_GAP);
-        edges.push(r.top - V_GAP - need);
-      }));
-      edges.sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish));
-      for (const y of edges) if (free(cols, y, y + need)) return y;
-      let y = wish;
-      while (!free(cols, y, y + need)) y += V_GAP;
-      return y;
-    };
-
-    // Links run level wherever they can. Each box and each loose task is a
-    // unit, and units settle left to right: each slides so the end of its
-    // incoming link sits level with where that link starts (the middle one, if
-    // several), then takes the nearest free run to that.
+    // Links run level wherever they can, but each column is pulled into one
+    // tight stack first. Each box and each loose task is a unit, and units are
+    // placed a column at a time, left to right, in the column they begin in —
+    // so a box spanning several columns answers to the left-most of them, and
+    // the columns to its right make do around it. A unit wants the spot where
+    // its incoming link runs level (the middle one, if several); that wish
+    // only orders the column and decides where its stack sits.
     const itemOf = new Map(items.map((it) => [it.id, it]));
     const mid = (n) => n.y + n.h / 2;
     // the middle one, never a blend: with two, lining up with one of them keeps
@@ -978,24 +957,64 @@
       it.node.y = 0;
       units.push({ n: it.node, ks: [], cols: [it.layer], first: it.layer, wish: it.y });
     });
-    units.sort((a, b) => a.first - b.first || a.wish - b.wish);
+    const byFirst = new Map();
+    units.forEach((u) => {
+      if (!byFirst.has(u.first)) byFirst.set(u.first, []);
+      byFirst.get(u.first).push(u);
+    });
 
     const settled = new Set();
-    units.forEach((u) => {
-      const self = new Set([u.n.uuid, ...u.ks.map((x) => x.uuid)]);
-      // each settled link in, as the top this unit would need to meet it level
-      const tops = [];
-      g.edges.forEach((e) => {
-        if (!self.has(e.to) || self.has(e.from) || !settled.has(e.from)) return;
-        const a = g.byId.get(e.from), b = g.byId.get(e.to);
-        if (!a || !b || a.x + a.w >= b.x) return;       // a back link has no level
-        tops.push(mid(a) - mid(b));                     // b is still measured from 0
-      });
-      const top = slot(u.cols, tops.length ? median(tops) : u.wish, u.n.h);
+    const put = (u, top) => {
       claim(u.cols, top, top + u.n.h);
       u.n.y += top;
       u.ks.forEach((x) => { x.y += top; });
-      self.forEach((id) => settled.add(id));
+      u.self.forEach((id) => settled.add(id));
+    };
+    [...byFirst.keys()].sort((a, b) => a - b).forEach((c) => {
+      const fresh = byFirst.get(c);
+      fresh.forEach((u) => {
+        u.self = new Set([u.n.uuid, ...u.ks.map((x) => x.uuid)]);
+        // each settled link in, as the top this unit would need to meet it level
+        const tops = [];
+        g.edges.forEach((e) => {
+          if (!u.self.has(e.to) || u.self.has(e.from) || !settled.has(e.from)) return;
+          const a = g.byId.get(e.from), b = g.byId.get(e.to);
+          if (!a || !b || a.x + a.w >= b.x) return;     // a back link has no level
+          tops.push(mid(a) - mid(b));                   // b is still measured from 0
+        });
+        u.want = tops.length ? median(tops) : u.wish;
+      });
+      fresh.sort((a, b) => (a.want + a.n.h / 2) - (b.want + b.n.h / 2));
+
+      // A rigid stack, cards one gap apart, sat where it best meets the wishes.
+      const stack = (L) => {
+        let acc = 0;
+        const off = L.map((u) => { const o = acc; acc += u.n.h + V_GAP; return o; });
+        return { off: off, h: acc - V_GAP,
+                 best: L.reduce((s, u, i) => s + u.want - off[i], 0) / L.length };
+      };
+      const held = taken.get(c) || [];
+      if (!held.length) {
+        const s = stack(fresh);
+        fresh.forEach((u, i) => put(u, s.best + s.off[i]));
+        return;
+      }
+      // Boxes from columns further left already hold part of this column, and
+      // they don't move for it. The rest packs tight against them, above or
+      // below by which side of them it would rather sit.
+      const lo = Math.min(...held.map((r) => r.top));
+      const hi = Math.max(...held.map((r) => r.bottom));
+      const centre = (lo + hi) / 2;
+      const above = fresh.filter((u) => u.want + u.n.h / 2 < centre);
+      const below = fresh.filter((u) => u.want + u.n.h / 2 >= centre);
+      if (above.length) {
+        const s = stack(above);
+        above.forEach((u, i) => put(u, lo - V_GAP - s.h + s.off[i]));
+      }
+      if (below.length) {
+        const s = stack(below);
+        below.forEach((u, i) => put(u, hi + V_GAP + s.off[i]));
+      }
     });
 
     // normalise to positive coordinates
