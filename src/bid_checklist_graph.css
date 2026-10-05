@@ -467,6 +467,7 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
   font-weight: 600;
 }
 .tempstack button:disabled { opacity: .45; cursor: default; }
+#insWidth input { width: 4.5em; font: inherit; }
 .tempnew { display: flex; gap: 4px; }
 .tempnew input { flex: 1 1 auto; min-width: 0; }
 

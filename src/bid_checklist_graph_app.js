@@ -169,6 +169,12 @@
       const uuid = n.uuid;
       if (typeof uuid !== "string" || !uuid) throw new Error("nodes[" + i + "] has no uuid.");
       if (byId.has(uuid) || tmplById.has(uuid)) throw new Error("Duplicate uuid: " + uuid);
+      if (n.width !== undefined) {
+        if (n.gate === true) throw new Error("Gate " + uuid + " can't carry a width.");
+        if (!Number.isInteger(n.width) || n.width < 1) {
+          throw new Error("Task " + uuid + " has width " + JSON.stringify(n.width) + " — it must be a positive integer.");
+        }
+      }
       if (n.template === true) {
         const bad = ["gate", "done", "projectSpecific", "landmark", "review"].filter((k) => n[k] === true)
           .concat(["group", "parent", "tempGroup"].filter((k) => typeof n[k] === "string" && n[k]))
@@ -183,7 +189,7 @@
           details: typeof n.details === "string" ? n.details : "",
           pinned: false, focusAt: 0, hideCleared: false,
           groupSelf: null, group: null, tgroup: null, pSpec: false,
-          tags: tagsOf(n),
+          tags: tagsOf(n), span: n.width || 1,
           kids: [], raw: n, template: true, in: [], out: [], layer: 0
         };
         tmplById.set(uuid, t);
@@ -209,6 +215,7 @@
         tgroup: tempGroupOf(n),
         pSpec: n.projectSpecific === true,
         tags: tagsOf(n),
+        span: n.width || 1,           // columns the card stretches across
         kids: [],
         raw: n,                       // kept so unknown fields survive a save
         in: [], out: [], layer: 0
@@ -258,7 +265,7 @@
         doneSelf: false, done: false, gate: false,
         notes: "", details: "", pinned: false, focusAt: 0,
         groupSelf: null, group: null, tgroup: null, pSpec: false,
-        tags: [],
+        tags: [], span: 1,
         kids: [], raw: null, synthetic: true, in: [], out: [], layer: 0
       };
       byId.set(id, box);
@@ -655,7 +662,11 @@
     order.forEach((id) => {
       const it = byId.get(id);
       let L = it.floor || 0;               // a column this item can't start before
-      feeds(id).forEach((sc) => { L = Math.max(L, byId.get(sc).layer + spanOf(sc, id)); });
+      // a wide task feeds on from the last column it spans, not its first
+      feeds(id).forEach((sc) => {
+        const s = byId.get(sc);
+        L = Math.max(L, s.layer + (s.span || 1) - 1 + spanOf(sc, id));
+      });
       it.layer = L;
     });
     // a floor that every item shares says nothing — slide the block back to 0
@@ -663,17 +674,29 @@
     if (floorL > 0) items.forEach((it) => { it.layer -= floorL; });
     out.cyclic = back.size > 0;
 
-    const depth = Math.max(...items.map((it) => it.layer)) + 1;
+    const depth = Math.max(...items.map((it) => it.layer + (it.span || 1)));
     const layers = Array.from({ length: depth }, () => []);
     items.forEach((it) => layers[it.layer].push(it));
 
     // Columns are as wide as their widest box, so a box holding nested tasks
-    // pushes the next column clear of it instead of being overlapped.
+    // pushes the next column clear of it instead of being overlapped. A wide
+    // task doesn't set any column's width; it stretches across the columns it
+    // spans, gaps included, and is measured again at that width.
+    const narrow = (it) => (it.span || 1) === 1;
+    const colX = [], colW = [];
     let x = 0;
-    layers.forEach((L) => {
-      let wide = 0;
-      L.forEach((it) => { it.x = x; wide = Math.max(wide, it.w); });
-      x += wide + H_GAP;
+    layers.forEach((L, c) => {
+      const ws = L.filter(narrow).map((it) => it.w);
+      colX[c] = x;
+      colW[c] = ws.length ? Math.max(...ws) : NODE_W;
+      L.forEach((it) => { it.x = x; });
+      x += colW[c] + H_GAP;
+    });
+    items.forEach((it) => {
+      if (narrow(it)) return;
+      const last = it.layer + it.span - 1;
+      it.w = colX[last] + colW[last] - colX[it.layer];
+      if (it.fit) it.h = it.fit(it.w);
     });
     out.w = Math.max(0, x - H_GAP);
 
@@ -765,10 +788,8 @@
     // with all the slack dumped on its right. Split the slack instead, so a
     // column reads as one centred stack. Nothing can reach past the column's
     // own right edge, so this can't collide with the column that follows.
-    layers.forEach((L) => {
-      if (!L.length) return;
-      const wide = Math.max(...L.map((it) => it.w));
-      L.forEach((it) => { it.x += (wide - it.w) / 2; });
+    layers.forEach((L, c) => {
+      L.forEach((it) => { if (narrow(it)) it.x += (colW[c] - it.w) / 2; });
     });
 
     out.w = Math.max(...items.map((it) => it.x + it.w));
@@ -857,6 +878,8 @@
     // whole group box in the first column — the column that belongs to the work
     // that genuinely starts the job. Hold it one column in.
     const items = leaves.map((n) => ({ id: n.uuid, w: n.w, h: n.h, node: n,
+                                       span: n.gate ? 1 : n.span,
+                                       fit: (w) => { measureHead(n, w); return n.head; },
                                        group: boxOf.get(n.uuid) || null,
                                        floor: n.tgroup ? 1 : 0,
                                        pick: n.tgroup ? g.tgCols.get(n.tgroup) || null : null }));
@@ -890,7 +913,16 @@
       if (l.src) l.src.loop = true;
       [l.from, l.to].forEach((id) => { const n = g.byId.get(id); if (n) n.loop = true; });
     });
-    items.forEach((it) => { it.node.x = it.x; it.node.y = it.y; it.node.layer = it.layer; });
+    items.forEach((it) => {
+      it.node.x = it.x; it.node.y = it.y; it.node.layer = it.layer;
+      it.node.w = it.w; it.node.h = it.h;
+    });
+    // the columns a card covers: just its own, or several for a wide task
+    const colsOf = (n) => {
+      const out = [];
+      for (let c = n.layer; c < n.layer + (n.gate ? 1 : n.span); c++) out.push(c);
+      return out;
+    };
 
     // Chrome a box needs around what it holds: a title bar above, a margin
     // below, and a margin either side.
@@ -924,14 +956,18 @@
       // first member and its last, not just the ones it has members in
       const used = [...new Set(ks.map((c) => c.layer))].sort((a, b) => a - b);
       const cols = [];
-      for (let c = used[0]; c <= used[used.length - 1]; c++) cols.push(c);
+      const end = Math.max(...ks.map((x) => colsOf(x).pop()));
+      for (let c = used[0]; c <= end; c++) cols.push(c);
       n.x = Math.min(...ks.map((x) => x.x)) - GROUP_PAD;
       n.w = Math.max(...ks.map((x) => x.x + x.w)) + GROUP_PAD - n.x;
       measureHead(n, n.w);
       const was = ks.reduce((a, x) => a + itemOf.get(x.uuid).y + x.h / 2, 0) / ks.length;
 
       // Members, measured from the top of the box's inner area. One fed by
-      // another member sits level with it; the rest stack from the top.
+      // another member sits level with it; the rest stack from the top. A wide
+      // member placed in a column further left holds its stretch of every
+      // column it reaches, and the members there move down clear of it.
+      const wideIn = new Map();     // column -> [{top, bottom}]
       used.forEach((c) => {
         const col = ks.filter((x) => x.layer === c).map((x) => {
           const src = g.edges.filter((e) => e.to === x.uuid && mine.has(e.from)
@@ -944,7 +980,24 @@
           ? (p.want === null ? -1 : 1)
           : (p.want === null ? p.at - q.at : p.want - q.want));
         placeRun(col, col.map((r) => (r.want === null ? r.h / 2 : r.want)));
-        col.forEach((r) => { r.x.y = r.y; });
+        const held = wideIn.get(c) || [];
+        let below = -Infinity;
+        col.forEach((r) => {
+          let y = Math.max(r.y, below);
+          for (let hit = true; hit;) {
+            hit = false;
+            held.forEach((b) => {
+              if (y < b.bottom + V_GAP && y + r.h + V_GAP > b.top) { y = b.bottom + V_GAP; hit = true; }
+            });
+          }
+          r.y = y;
+          below = y + r.h + V_GAP;
+          r.x.y = r.y;
+          colsOf(r.x).slice(1).forEach((k) => {
+            if (!wideIn.has(k)) wideIn.set(k, []);
+            wideIn.get(k).push({ top: y, bottom: y + r.h });
+          });
+        });
       });
       const lo = Math.min(...ks.map((x) => x.y));
       const hi = Math.max(...ks.map((x) => x.y + x.h));
@@ -955,7 +1008,7 @@
     });
     items.filter((it) => !it.group).forEach((it) => {
       it.node.y = 0;
-      units.push({ n: it.node, ks: [], cols: [it.layer], first: it.layer, wish: it.y });
+      units.push({ n: it.node, ks: [], cols: colsOf(it.node), first: it.layer, wish: it.y });
     });
     const byFirst = new Map();
     units.forEach((u) => {
@@ -993,7 +1046,11 @@
         return { off: off, h: acc - V_GAP,
                  best: L.reduce((s, u, i) => s + u.want - off[i], 0) / L.length };
       };
-      const held = taken.get(c) || [];
+      // what's already held here, and in the further columns a wide task or a
+      // box beginning here reaches into
+      const reach = new Set([c]);
+      fresh.forEach((u) => u.cols.forEach((k) => reach.add(k)));
+      const held = [...reach].flatMap((k) => taken.get(k) || []);
       if (!held.length) {
         const s = stack(fresh);
         fresh.forEach((u, i) => put(u, s.best + s.off[i]));
@@ -2212,6 +2269,7 @@
     if (src.difficulty) t.difficulty = src.difficulty;
     if (src.tags.length) t.tags = src.tags.slice();
     if (src.details) t.details = src.details;
+    if (src.span > 1) t.width = src.span;
     pushHistory();
     const data = JSON.parse(serialize());
     data.nodes.push(t);
@@ -2510,6 +2568,8 @@
         else delete out.focus;
         if (n.hideCleared && n.gate) out.hideWhenCleared = true;
         else delete out.hideWhenCleared;
+        if (n.span > 1 && !n.gate) out.width = n.span;
+        else delete out.width;
         return out;
       }),
       edges: G.allEdges.map((e) => {
@@ -2920,6 +2980,45 @@
     n.hideCleared = value;
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing when a gate hides");
+    setDirty(true);
+  }
+
+  // Tasks only: how many columns the card stretches across. Anything but a
+  // positive integer puts the current width back.
+  function drawWidth(n) {
+    const box = $("insWidth");
+    box.textContent = "";
+    box.hidden = $("insWidthLabel").hidden = n.gate || !!n.synthetic;
+    if (box.hidden) return;
+    const inp = document.createElement("input");
+    inp.type = "number";
+    inp.min = "1";
+    inp.step = "1";
+    inp.value = String(n.span);
+    inp.setAttribute("aria-label", "Columns this task spans");
+    inp.title = "How many columns this task's card spans on the board";
+    const commit = () => {
+      const t = inp.value.trim();
+      const v = /^\d+$/.test(t) ? Number(t) : 0;
+      if (v < 1) { inp.value = String(n.span); return; }
+      setWidth(n.uuid, v);
+    };
+    inp.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); commit(); }
+      else if (e.key === "Escape") { inp.value = String(n.span); inp.blur(); }
+    });
+    inp.addEventListener("change", commit);
+    box.appendChild(inp);
+  }
+
+  function setWidth(uuid, value) {
+    const n = nodeOf(uuid);
+    if (!n || n.gate || n.synthetic || n.span === value) return;
+    pushHistory();
+    n.span = value;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
+              "changing a task's width");
     setDirty(true);
   }
 
@@ -3677,7 +3776,7 @@
     if (!n || n.gate === value) return;
     pushHistory();
     n.gate = value;
-    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.focusAt = 0; }   // gates carry none of these
+    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.focusAt = 0; n.span = 1; }   // gates carry none of these
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing task type");
     setDirty(true);
@@ -4321,6 +4420,7 @@
     drawDifficulty(n);
     drawFocus(n);
     drawHideCleared(n);
+    drawWidth(n);
     drawTags(n);
     resetDeleteButton(n);
     drawWhereabouts(uuid, here);
