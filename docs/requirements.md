@@ -240,8 +240,8 @@ task cards, so it tints evenly.
   next most recently focused one still on the board is drawn as the focus.
   When completing the drawn focus hands the halo on to another task or box
   this way, the board also frames the new focus, exactly as the Fit Focus
-  button does (section 9) — unless the Fit Next Up mode is on, in which case
-  the board frames the Next Up Band instead. Reopening it leaves the flag cleared; Undo restores
+  button does (section 9), leaving Fit Focus mode as it was — unless the Fit
+  Next Up mode is on, in which case the board frames the Next Up Band instead. Reopening it leaves the flag cleared; Undo restores
   both the open status and the flag together.
 - A task group is hidden when every task inside it is either complete or
   parked in a temporary group (see "Temporary groups" below), which draws
@@ -807,9 +807,38 @@ The Fit Focus button frames the focus (section 10) — the task card or
 task-group box drawn with the halo — as tightly as Fit frames the whole
 board. It is disabled, with an explanatory title, when nothing is drawn as
 the focus.
+
+- **GIVEN** a group has focus, **WHEN** "Fit Focus" mode is active, **THEN**
+  the board zooms into the Next Up tasks in the group.
+
+A group's Next Up tasks are its outstanding members, at any depth of nesting,
+in the left-most column that holds any of them; Fit Focus frames exactly those
+cards. They sit vertically centred and left-aligned, with a very generous
+left margin — about one and a half task cards wide, at the same zoom as the
+cards — between them and any open Up Next, Notes or Templates flyout, or the
+board's left edge when none is open. The zoom is the largest at which that
+margin and those cards together fit beside the flyout, so the rest of the
+group trails off to their right.
+A focused group with nothing outstanding left showing is framed whole, box and
+all, centred as Fit frames the board. A focused task is framed on its own, the
+same way.
+
 Like Fit, it is a deliberate view move and cancels position-hold. Completing
-the drawn focus while another task or box carries a focus flag makes the same
-move onto the new focus (section 6, "Completion").
+the drawn focus while another task or box carries a focus flag, with neither
+Fit Next Up nor Fit Focus mode on, makes the same move onto the new focus
+(section 6, "Completion").
+
+**Fit Focus is a mode that stays on**, the same way Fit Next Up is (below).
+Clicking Fit Focus frames the focus and turns the mode on, and the button
+stays highlighted for as long as the mode is on. While it is on, the board
+re-frames the focus, exactly as the button does, after every change that
+redraws the board — so ticking a focused group's Next Up tasks complete moves
+the view on to the group's next column, and completing or changing the focus
+moves the view onto the new focus. It also re-frames when a left-side flyout
+opens or closes and when the window is resized. The mode turns off the same ways Fit Next Up mode does, with clicking
+Fit Next Up taking the place of clicking Fit Focus; it also turns off when
+nothing is left drawn as the focus. At most one of Fit Next Up and Fit Focus
+mode is on at a time: turning one on turns the other off.
 
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
