@@ -2937,7 +2937,8 @@
     b.onclick = () => setFocusFlag(n.uuid, !on);
   }
 
-  // On: to the top of the focus stack. Off: out of it altogether.
+  // On: to the top of the focus stack, and Fit Focus mode on. Off: out of it
+  // altogether.
   function setFocusFlag(uuid, value) {
     const n = nodeOf(uuid);
     if (!n || n.gate) return;
@@ -2946,6 +2947,7 @@
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: false },
               value ? "focusing a task" : "unfocusing a task");
     setDirty(true);
+    if (value) fitFocus();
   }
 
   // Gates only: the row isn't shown for a task at all.
