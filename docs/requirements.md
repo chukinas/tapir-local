@@ -387,7 +387,7 @@ order:
   task, or the box, is the one drawn as the focus (section 10). Clicking it
   unpressed makes that task or box the most recently focused, so it becomes
   the drawn focus and the one drawn before keeps its flag but is drawn
-  plain. Clicking it pressed clears that task's or box's focus flag, and the
+  plain, and turns Fit Focus mode on (section 9). Clicking it pressed clears that task's or box's focus flag, and the
   next most recently focused one still on the board becomes the drawn focus
 - **Difficulty** — tasks and boxes only: a button reading **Small**,
   **Medium** or **Large** for a task marked `easy`, `medium` or `hard`, and
@@ -856,6 +856,9 @@ opens or closes and when the window is resized. The mode turns off the same ways
 Fit Next Up taking the place of clicking Fit Focus; it also turns off when
 nothing is left drawn as the focus. At most one of Fit Next Up and Fit Focus
 mode is on at a time: turning one on turns the other off.
+
+- **GIVEN** a task or group, **WHEN** I focus that task or group, **THEN**
+  "Fit Focus" activates.
 
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
