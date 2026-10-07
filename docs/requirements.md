@@ -455,6 +455,12 @@ above), and the *task / gate* switch.
 Deleting a task rejoins its parents to its children so the chain isn't broken.
 Deleting a box frees what it held rather than deleting it.
 
+#### Card delete button
+
+- **WHEN** the pointer is over a task's card, or the task is selected,
+  **THEN** a red **×** button appears in the bottom-left corner of the card.
+  Clicking it deletes the task, the same as the flyout's Delete.
+
 #### Tag picker
 
 The Tags row's **+** button opens a modal over the board listing every tag
