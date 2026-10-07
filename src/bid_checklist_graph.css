@@ -623,6 +623,13 @@ svg#canvas.linking .rankbar { display: none; }
 .rankbtn.off { cursor: default; opacity: .4; }
 .rankbtn.off:hover rect { fill: var(--surface); stroke: var(--line-strong); }
 .rankbtn.off:hover text { fill: var(--ink-2); }
+.cardel { display: none; cursor: pointer; }
+.node.sel .cardel, .node:hover .cardel { display: inline; }
+svg#canvas.linking .cardel { display: none; }
+.cardel rect { fill: var(--loop); stroke: var(--loop); stroke-width: 1.25; }
+.cardel text { font: 600 13px Archivo, sans-serif; fill: #fff; pointer-events: none; }
+.cardel:hover rect, .cardel:focus-visible rect { filter: brightness(1.15); }
+.cardel:focus { outline: none; }
 #linkbar.rankpick .linknew, #linkbar.rankpick #linkTemp { display: none; }
 
 svg#canvas.linking { cursor: crosshair; }

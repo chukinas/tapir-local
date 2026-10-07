@@ -1449,6 +1449,27 @@
           });
       }
 
+      // The red × in the card's bottom-left corner deletes the task in one
+      // click (section 6, "Card delete button"); shown with the rank buttons.
+      if (!n.gate && !n.synthetic && !holds) {
+        const DB = 18;
+        const del = el("g", {
+          class: "cardel",
+          transform: `translate(${-DB / 2},${n.h - DB / 2})`,
+          tabindex: "0", role: "button", "aria-label": "Delete this task"
+        }, grp);
+        el("rect", { x: 0, y: 0, width: DB, height: DB, rx: 4 }, del);
+        const dt = el("text", { x: DB / 2, y: DB / 2 + 4.5, "text-anchor": "middle" }, del);
+        dt.textContent = "×";
+        el("title", {}, del).textContent = "Delete this task — Ctrl+Z to undo";
+        const go = (ev) => { ev.stopPropagation(); ev.preventDefault(); deleteNode(n.uuid); };
+        del.addEventListener("click", go);
+        del.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+        del.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") go(ev);
+        });
+      }
+
 
       // Hover only previews a link in progress — it never dims the graph.
       // The upstream/downstream highlight belongs to clicking a node. Wired
@@ -1903,8 +1924,17 @@
         : "Delete task and " + plural(links, "link") + " — click again";
       return;
     }
+    deleteNode(selected);
+  }
 
-    const uuid = selected;
+  // Deletes a task straight away, rejoining its parents to its children and
+  // freeing anything it held. The flyout's Delete arms first; the card's red
+  // × (section 6, "Card delete button") calls this directly.
+  function deleteNode(uuid) {
+    const n = G.byId.get(uuid);
+    if (!n || G.nodes.length < 2) return;
+    const links = n.in.length + n.out.length;
+    const bridges = bridgesFor(n);
     const label = short(uuid);
     pushHistory();
     const data = JSON.parse(serialize());
