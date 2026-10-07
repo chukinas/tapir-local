@@ -713,16 +713,23 @@
     // tasks, ranked tasks move one column right, lowest rank first, taking
     // what they feed with them, and the next column is checked counting the
     // newcomers. Unranked tasks and the column's highest-ranked task never
-    // move. Only items marked `spill` count or move.
+    // move. Only items marked `spill` count or move. A task spilled more
+    // times outranks one spilled fewer (any spill beats none); equal counts
+    // fall back to rank. Being pushed as a successor isn't a spill.
     const CROWD = 3;
     if (items.some((it) => it.spill && it.rank)) {
-      const rankOrder = (a, b) => byRank({ rank: a.rank, uuid: a.id }, { rank: b.rank, uuid: b.id });
+      const spills = new Map();            // id -> times spilled this layout
+      const rankOrder = (a, b) => ((spills.get(b.id) || 0) - (spills.get(a.id) || 0))
+        || byRank({ rank: a.rank, uuid: a.id }, { rank: b.rank, uuid: b.id });
       for (let c = 0; c <= Math.max(...items.map((it) => it.layer)); c++) {
         const col = items.filter((it) => it.spill && it.layer === c);
         const ranked = col.filter((it) => it.rank).sort(rankOrder);
         const out = Math.min(col.length - CROWD, ranked.length - 1);
         if (out <= 0) continue;
-        ranked.slice(-out).forEach((it) => bump.set(it.id, c + 1));
+        ranked.slice(-out).forEach((it) => {
+          bump.set(it.id, c + 1);
+          spills.set(it.id, (spills.get(it.id) || 0) + 1);
+        });
         layerAll();
       }
     }
