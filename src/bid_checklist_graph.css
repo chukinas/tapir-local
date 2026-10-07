@@ -610,6 +610,21 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 .port.armed circle { fill: var(--accent); stroke: var(--accent); }
 .port.armed path { stroke: var(--surface); }
 
+/* Rank buttons straddle the bottom border of a task card that is selected or hovered. */
+.rankbar { display: none; }
+.node.sel .rankbar, .node:hover .rankbar { display: inline; }
+svg#canvas.linking .rankbar { display: none; }
+.rankbtn { cursor: pointer; }
+.rankbtn rect { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.25; }
+.rankbtn text { font: 600 13px Archivo, sans-serif; fill: var(--ink-2); pointer-events: none; }
+.rankbtn:hover rect, .rankbtn:focus-visible rect { fill: var(--accent-soft); stroke: var(--accent); }
+.rankbtn:hover text, .rankbtn:focus-visible text { fill: var(--accent-ink); }
+.rankbtn:focus { outline: none; }
+.rankbtn.off { cursor: default; opacity: .4; }
+.rankbtn.off:hover rect { fill: var(--surface); stroke: var(--line-strong); }
+.rankbtn.off:hover text { fill: var(--ink-2); }
+#linkbar.rankpick .linknew, #linkbar.rankpick #linkTemp { display: none; }
+
 svg#canvas.linking { cursor: crosshair; }
 svg#canvas.linking .port { opacity: 0; pointer-events: none; }
 svg#canvas.linking .node.armed .port.armed { opacity: 1; }

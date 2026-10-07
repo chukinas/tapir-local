@@ -146,6 +146,35 @@
     return out;
   }
 
+  // A rank is a fractional-index key: digits from RANK_DIGITS read as the
+  // fraction after a decimal point, compared character by character. A key
+  // never ends in the zero digit, so there is always room between two keys —
+  // a task moved in the order takes a fresh key between its new neighbours'
+  // and every other key stays as it was.
+  const RANK_DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  const RANK_RE = /^[0-9A-Za-z]*[1-9A-Za-z]$/;
+  const isRankKey = (k) => typeof k === "string" && RANK_RE.test(k);
+
+  // A key strictly between a and b; a may be "" (the bottom) and b null (the top).
+  function rankBetween(a, b) {
+    if (b !== null) {
+      let n = 0;
+      while ((a[n] || "0") === b[n]) n++;
+      if (n > 0) return b.slice(0, n) + rankBetween(a.slice(n), b.slice(n));
+    }
+    const da = a ? RANK_DIGITS.indexOf(a[0]) : 0;
+    const db = b !== null ? RANK_DIGITS.indexOf(b[0]) : RANK_DIGITS.length;
+    if (db - da > 1) return RANK_DIGITS[Math.round((da + db) / 2)];
+    if (b && b.length > 1) return b.slice(0, 1);
+    return RANK_DIGITS[da] + rankBetween(a.slice(1), null);
+  }
+
+  // Most important first; two tasks sharing a key fall back to uuid order.
+  function byRank(a, b) {
+    if (a.rank !== b.rank) return a.rank < b.rank ? -1 : 1;
+    return a.uuid < b.uuid ? -1 : a.uuid > b.uuid ? 1 : 0;
+  }
+
   function parse(raw) {
     let data;
     try {
@@ -175,8 +204,15 @@
           throw new Error("Task " + uuid + " has width " + JSON.stringify(n.width) + " — it must be a positive integer.");
         }
       }
+      if (n.rank !== undefined) {
+        if (n.gate === true) throw new Error("Gate " + uuid + " can't carry a rank.");
+        if (n.template === true) throw new Error("Template " + uuid + " can't carry a rank.");
+        if (!isRankKey(n.rank)) {
+          throw new Error("Task " + uuid + " has rank " + JSON.stringify(n.rank) + " — it isn't a valid fractional-index key.");
+        }
+      }
       if (n.template === true) {
-        const bad = ["gate", "done", "projectSpecific", "landmark", "review"].filter((k) => n[k] === true)
+        const bad =["gate", "done", "projectSpecific", "landmark", "review"].filter((k) => n[k] === true)
           .concat(["group", "parent", "tempGroup"].filter((k) => typeof n[k] === "string" && n[k]))
           .concat(n.focus !== undefined ? ["focus"] : []);
         if (bad.length) throw new Error("Template " + uuid + " can't carry " + bad.join(", ") + ".");
@@ -216,6 +252,7 @@
         pSpec: n.projectSpecific === true,
         tags: tagsOf(n),
         span: n.width || 1,           // columns the card stretches across
+        rank: n.gate === true ? null : (n.rank || null),   // fractional-index key, null when unranked
         kids: [],
         raw: n,                       // kept so unknown fields survive a save
         in: [], out: [], layer: 0
@@ -659,9 +696,11 @@
     }
     const reached = new Set(order);
     items.forEach((it) => { if (!reached.has(it.id)) order.push(it.id); });
-    order.forEach((id) => {
+    const bump = new Map();                // id -> a column a crowded column spilled it to
+    const layerAll = () => order.forEach((id) => {
       const it = byId.get(id);
-      let L = it.floor || 0;               // a column this item can't start before
+      // a column this item can't start before
+      let L = Math.max(it.floor || 0, bump.get(id) || 0);
       // a wide task feeds on from the last column it spans, not its first
       feeds(id).forEach((sc) => {
         const s = byId.get(sc);
@@ -669,6 +708,24 @@
       });
       it.layer = L;
     });
+    layerAll();
+    // Crowded columns spill right by rank, left-most column first: past three
+    // tasks, ranked tasks move one column right, lowest rank first, taking
+    // what they feed with them, and the next column is checked counting the
+    // newcomers. Unranked tasks and the column's highest-ranked task never
+    // move. Only items marked `spill` count or move.
+    const CROWD = 3;
+    if (items.some((it) => it.spill && it.rank)) {
+      const rankOrder = (a, b) => byRank({ rank: a.rank, uuid: a.id }, { rank: b.rank, uuid: b.id });
+      for (let c = 0; c <= Math.max(...items.map((it) => it.layer)); c++) {
+        const col = items.filter((it) => it.spill && it.layer === c);
+        const ranked = col.filter((it) => it.rank).sort(rankOrder);
+        const out = Math.min(col.length - CROWD, ranked.length - 1);
+        if (out <= 0) continue;
+        ranked.slice(-out).forEach((it) => bump.set(it.id, c + 1));
+        layerAll();
+      }
+    }
     // a floor that every item shares says nothing — slide the block back to 0
     const floorL = Math.min(...items.map((it) => it.layer));
     if (floorL > 0) items.forEach((it) => { it.layer -= floorL; });
@@ -882,6 +939,9 @@
                                        fit: (w) => { measureHead(n, w); return n.head; },
                                        group: boxOf.get(n.uuid) || null,
                                        floor: n.tgroup ? 1 : 0,
+                                       // the Priority view lets ranks spill a crowded column
+                                       spill: priorityView && !n.gate && !n.tgroup && !n.synthetic,
+                                       rank: priorityView ? n.rank : null,
                                        pick: n.tgroup ? g.tgCols.get(n.tgroup) || null : null }));
     let blk = arrange(items, links);
     // A group pinned to a column is measured from the Next Up Band, which is
@@ -1355,6 +1415,40 @@
         });
       });
 
+      // The rank buttons straddle the bottom border of a task card (section 6,
+      // "Ranking"); CSS shows them while the card is selected or hovered.
+      if (!n.gate && !n.synthetic && !holds) {
+        const bar = el("g", { class: "rankbar", transform: `translate(${n.w / 2},${n.h})` }, grp);
+        const RB_W = 24, RB_H = 18, RB_GAP = 4;
+        [["after", "←", -1, "Rank this task immediately after the task you click next"],
+         ["clear", "×", 0, n.rank ? "Remove this task's rank" : "This task has no rank"],
+         ["before", "→", 1, "Rank this task immediately before the task you click next"]]
+          .forEach(([what, glyph, slot, tip]) => {
+            const off = n.rank === null && what === "clear";
+            const b = el("g", {
+              class: "rankbtn " + what + (off ? " off" : ""),
+              transform: `translate(${slot * (RB_W + RB_GAP) - RB_W / 2},${-RB_H / 2})`,
+              tabindex: off ? "-1" : "0", role: "button",
+              "aria-label": tip, "aria-disabled": String(off)
+            }, bar);
+            el("rect", { x: 0, y: 0, width: RB_W, height: RB_H, rx: 4 }, b);
+            const t = el("text", { x: RB_W / 2, y: RB_H / 2 + 4.5, "text-anchor": "middle" }, b);
+            t.textContent = glyph;
+            el("title", {}, b).textContent = tip;
+            const go = (ev) => {
+              ev.stopPropagation(); ev.preventDefault();
+              if (off) return;
+              if (what === "clear") setRank(n.uuid, null, "removing a rank");
+              else beginRankPick(n.uuid, what);
+            };
+            b.addEventListener("click", go);
+            b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+            b.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter" || ev.key === " ") go(ev);
+            });
+          });
+      }
+
 
       // Hover only previews a link in progress — it never dims the graph.
       // The upstream/downstream highlight belongs to clicking a node. Wired
@@ -1382,6 +1476,7 @@
           hdrGrp.setAttribute("aria-label", "Temporary group " + n.description);
           const openTg = (ev) => {
             ev.stopPropagation();
+            if (rankPick) { cancelRankPick(); return; }
             if (dragged || linking || nesting) return;
             toggleTgPanel(n.description);
           };
@@ -1395,6 +1490,7 @@
         const onClick = (ev) => {
           ev.stopPropagation();
           if (dragged) return;
+          if (rankPick) { completeRankPick(n.uuid); return; }
           if (linking) { completeLink(n.uuid); return; }
           if (nesting) { completeNest(n.uuid); return; }
           select(n.uuid);
@@ -1416,7 +1512,7 @@
         // empty canvas).
         if (dragEligible(n)) {
           grp.addEventListener("pointerdown", (ev) => {
-            if (ev.button !== 0 || linking || nesting || duping) return;
+            if (ev.button !== 0 || linking || nesting || duping || rankPick) return;
             ev.stopPropagation();
             beginCardDrag(n.uuid, ev);
           });
@@ -1432,6 +1528,7 @@
   }
 
   let hideInactive = true;    // hides finished work; on by default
+  let priorityView = true;    // crowded columns spill right by rank; on by default
   // The Prereqs view's item: { uuid } for a task, box or gate, or
   // { from, to } / { tag, to } for a link. Null while the whole board shows.
   let prereqFor = null;
@@ -1866,6 +1963,7 @@
         delete c.done;                                 // a fresh copy is work still to do
         delete c.focus;                                // the original stays the one to re-orient from
         delete c.landmark;
+        delete c.rank;                                 // a copy starts unranked
         if (id === src.uuid && targetGroup !== undefined) c.group = targetGroup;
         else if (c.group) c.group = fresh.get(c.group) || c.group;
         if (id === src.uuid) c.description = (from.description || "") + " (copy)";
@@ -2570,6 +2668,8 @@
         else delete out.hideWhenCleared;
         if (n.span > 1 && !n.gate) out.width = n.span;
         else delete out.width;
+        if (n.rank && !n.gate && !n.template) out.rank = n.rank;
+        else delete out.rank;
         return out;
       }),
       edges: G.allEdges.map((e) => {
@@ -3022,6 +3122,84 @@
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing a task's width");
     setDirty(true);
+  }
+
+  /* ---------- ranking ---------- */
+
+  let rankPick = null;   // { uuid, side: "after" | "before" } while waiting for the task to rank against
+
+  function setRank(uuid, key, what) {
+    const n = nodeOf(uuid);
+    if (!n || n.gate || n.synthetic || n.template || n.rank === key) return;
+    pushHistory();
+    n.rank = key;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true }, what);
+    setDirty(true);
+  }
+
+  function beginRankPick(uuid, side) {
+    if (linking) cancelLink();
+    if (nesting) cancelNest();
+    if (duping) cancelDupe();
+    cancelRankPick();
+    rankPick = { uuid: uuid, side: side };
+    svg.classList.add("linking");
+    $("linkbar").classList.add("show", "rankpick");
+    $("linkMsg").innerHTML = "Click the task " + esc(short(uuid))
+      + " should rank immediately <b>" + side + "</b>";
+    const n = G.byId.get(uuid);
+    if (n && n.node) n.node.classList.add("armed");
+  }
+
+  function cancelRankPick() {
+    if (!rankPick) return;
+    const n = G.byId.get(rankPick.uuid);
+    rankPick = null;
+    svg.classList.remove("linking");
+    $("linkbar").classList.remove("show", "rankpick");
+    if (n && n.node) n.node.classList.remove("armed");
+  }
+
+  // The picked task takes the key just after (or just before) the clicked
+  // one, between it and its neighbour in the order; nothing else is rekeyed
+  // unless the clicked task was unranked, when it first joins at the bottom.
+  function completeRankPick(other) {
+    const pick = rankPick;
+    cancelRankPick();
+    const me = nodeOf(pick.uuid), o = nodeOf(other);
+    if (!me || !o || o === me || o.gate || o.synthetic || o.template
+        || (o.openKids && o.openKids.length)) return;
+    const order = G.allNodes.filter((x) => x.rank && x !== me).sort(byRank);
+    const ranked = (x) => x.rank;
+    pushHistory();
+    if (!o.rank) {
+      o.rank = rankBetween(order.length ? ranked(order[order.length - 1]) : "", null);
+      order.push(o);
+    }
+    const i = order.indexOf(o);
+    me.rank = pick.side === "after"
+      ? rankBetween(o.rank, i + 1 < order.length ? order[i + 1].rank : null)
+      : rankBetween(i > 0 ? order[i - 1].rank : "", o.rank);
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: me.uuid, animate: true },
+              "ranking a task");
+    setDirty(true);
+  }
+
+  function togglePriority() {
+    priorityView = !priorityView;
+    refreshPriority();
+    const keep = selected;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true },
+              "toggling the Priority view");
+  }
+
+  function refreshPriority() {
+    const b = $("priority");
+    b.classList.toggle("on", priorityView);
+    b.setAttribute("aria-pressed", String(priorityView));
+    b.title = priorityView
+      ? "Crowded columns spill right by rank — click to lay out by links alone"
+      : "Laid out by links alone — click to let ranks spill crowded columns right";
   }
 
   function setProjectSpecific(uuid, value) {
@@ -4790,7 +4968,8 @@
   $("linkbar").addEventListener("pointerdown", (e) => e.stopPropagation());
   svg.addEventListener("click", (e) => {
     if (e.target !== svg || dragged) return;
-    if (linking) cancelLink();
+    if (rankPick) cancelRankPick();
+    else if (linking) cancelLink();
     else if (selEdge) clearEdge();
     else { deselect(); closeTgPanel(); }
   });
@@ -4824,6 +5003,8 @@
 
   $("hideFilter").addEventListener("click", toggleFilter);
   $("prereqs").addEventListener("click", togglePrereqs);
+  $("priority").addEventListener("click", togglePriority);
+  refreshPriority();
   $("linkCreate").addEventListener("click", createNamed);
   $("linkTemp").addEventListener("click", () => {
     linkTemp = !linkTemp;
@@ -4889,6 +5070,7 @@
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
+    if (rankPick) { cancelRankPick(); return; }
     if (linking) { cancelLink(); return; }
     if (nesting) { cancelNest(); return; }
     if (duping) { cancelDupe(); return; }
@@ -4940,6 +5122,7 @@
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
     const marks = live.filter((n) => n.focusAt && stays(n));
+    const ranked = live.filter((n) => n.rank && stays(n));
     // ticked checklist items in permanent notes go back to "[ ]"
     const TICKED_RE = /^( *- \[)[xX]\]/gm;
     const ticked = live.reduce((sum, n) =>
@@ -4947,7 +5130,7 @@
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
-    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !ticked) {
+    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !ranked.length && !ticked) {
       setFileMenu(false);
       toast("Nothing to reset — the file is already clear.");
       return;
@@ -4966,6 +5149,7 @@
     if (notes.length) parts.push("clear " + plural(notes.length, "note"));
     if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
     if (marks.length) parts.push("clear " + plural(marks.length, "focus flag"));
+    if (ranked.length) parts.push("clear " + plural(ranked.length, "rank"));
     if (ticked) parts.push("untick " + plural(ticked, "checklist item") + " in permanent notes");
 
     if (!armedReset) {
@@ -4989,6 +5173,7 @@
       delete x.tempGroup;            // nothing stays parked in a group
       delete x.focus;                // focus is for this job only
       delete x.landmark;
+      delete x.rank;                 // ranks are for this job only
       if (x.details) x.details = x.details.replace(TICKED_RE, "$1 ]");
     });
     data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
@@ -5242,6 +5427,11 @@
       svg.classList.remove("linking");
       $("linkbar").classList.remove("show");
       $("ghost").removeAttribute("d");
+    }
+    if (rankPick) {
+      rankPick = null;
+      svg.classList.remove("linking");
+      $("linkbar").classList.remove("show", "rankpick");
     }
     if (!opts.keepView) prereqFor = null;     // a newly opened or closed file shows whole
     const g = layout(parse(raw));
