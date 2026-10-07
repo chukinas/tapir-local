@@ -1016,6 +1016,58 @@ board as it is actually drawn.
 
 Nodes glide to their new places on a structural edit; anything leaving fades out.
 
+### Keyboard shortcuts
+
+A **?** button sits at the right end of the nav, after **+ Task**. Clicking
+it drops a small panel down from under it listing every single-key
+shortcut, one row per key, the key on the left and what it does on the
+right. Clicking **?** again, clicking anywhere outside the panel, or Escape
+closes it.
+
+| Key    | Does                                                        |
+| ------ | ----------------------------------------------------------- |
+| T      | Toggles **Temporary** on the active task, gate, box or link |
+| Delete | Deletes the active task, gate, box or link                  |
+| N      | Adds a new task, as **+ Task** does                         |
+
+The **active** item is the one currently selected: the task, gate or box
+whose Node Details Flyout is open, or the selected link.
+
+- **GIVEN** a task, gate or box is selected, **WHEN** T is pressed, **THEN**
+  its Temporary flag (`projectSpecific`) flips exactly as clicking the
+  flyout's **Temporary** button does — the card's temporary outline and the
+  button's pressed state follow, and it is one Ctrl+Z step.
+- **GIVEN** a link is selected, **WHEN** T is pressed, **THEN** its
+  temporary flag (`temp`) flips exactly as clicking the link panel's
+  temporary toggle does.
+- **GIVEN** nothing is selected, **WHEN** T is pressed, **THEN** nothing
+  happens.
+- **GIVEN** a task, gate or box is selected, **WHEN** Delete is pressed,
+  **THEN** it is deleted straight away, exactly as clicking its card's red
+  **×** does (section 6, "Card delete button") — parents rejoined to
+  children, anything it held freed, the flyout closed — as one Ctrl+Z step.
+- **GIVEN** a link is selected, **WHEN** Delete is pressed, **THEN** the link
+  is deleted, as clicking the link panel's Delete does (section 6, "Selecting
+  a link").
+- **GIVEN** nothing is selected, or the selected item is a template or a
+  task the finished-work filter has hidden from the board, **WHEN** Delete
+  is pressed, **THEN** nothing happens.
+- **WHEN** N is pressed, **THEN** a new task is added exactly as clicking
+  **+ Task** does — whatever is selected — with its flyout open and the
+  cursor in its description, ready to type its name. The N itself is never
+  typed into that description.
+- **GIVEN** the cursor is outside every text field, and **GIVEN** N has been
+  pressed to add a new task, **WHEN** Escape is pressed, **THEN** the new
+  task disappears. This holds while the cursor is still in the new task's
+  description, where N put it, whatever has been typed there: the board goes
+  back to how it was before N, leaving no Ctrl+Z step behind. Once the
+  description is committed (Enter, or leaving the field), the task is an
+  ordinary one and Escape acts on it as on any other.
+- Shortcuts act only while the cursor is outside every text field — typing
+  T into a description, note, search box or any other field types the
+  letter. They respond to the bare key only; with Ctrl, Alt or Meta held the
+  key goes to the browser. Shift is ignored, so T and t both act.
+
 ---
 
 ## 10. Presentation
