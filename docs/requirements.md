@@ -207,6 +207,15 @@ nothing, and it is never removed from the file.
   column to the right is then checked the same way, counting the tasks
   moved into it, and so on across the board. Only task cards count: gates,
   and tasks parked in a temporary group, are neither counted nor moved.
+- **Spilled tasks outrank the rest.** For spilling, a task's **spill
+  count** is the number of times the rule above has moved it one column
+  right during this layout; being pushed right as the successor of a moved
+  task leaves the count as it is. Within a column, a task that has spilled
+  any number of times outranks every task that hasn't, and between two
+  spilled tasks, the one spilled more times outranks the other. Tasks with
+  the same spill count keep the order of their ranks. This combined order
+  decides "lowest rank first" and "highest-ranked task" in the rule above;
+  the stored ranks themselves stay as they are.
 
 ### Loops
 
