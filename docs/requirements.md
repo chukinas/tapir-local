@@ -36,6 +36,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Focus**         | The one task or task group drawn to stand out on the board as the place to re-orient from: the most recently focused one still on the board (section 10) |
 | **Template task** | A task kept off the board, listed in the Templates flyout, and copied onto the board on demand (section 6, "Template tasks") |
 | **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
+| **Rank**          | A task's place in a single importance order shared by every ranked task, most important first; a task without one is unranked (section 6, "Ranking") |
 
 ---
 
@@ -67,6 +68,7 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate. Reset keeps it |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
+| `rank`            | string                 | The task's rank (section 6, "Ranking"), as a fractional-index key: ranked tasks sort by `rank`, compared character by character, most important first. Absent means unranked. Not valid on a gate or a template. Reset clears it |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -101,6 +103,9 @@ rewritten as a `focus` number on the next save.
   `from` or `to` is dropped, and the header says so.
 - Self-links and duplicate links — including a duplicate tag-link naming the same tag
   and `to` — are dropped.
+- A `rank` that isn't a valid fractional-index key, or a `rank` on a gate or
+  a template, is an error. Two tasks sharing the same `rank` sort by uuid
+  between themselves.
 
 ---
 
@@ -189,6 +194,19 @@ nothing, and it is never removed from the file.
   sits in that column.
 - A task or gate fed by a tag-link sits one column right of the latest task
   currently carrying that tag — the same rule an ordinary prerequisite earns it.
+- **Crowded columns spill right by rank.** While the Priority view is on
+  (section 9), once every task has its column from the rules above, the
+  columns are worked left to right, starting with the left-most. **GIVEN** a
+  column holding more than three tasks, **WHEN** the board is laid out,
+  **THEN** its ranked tasks move one column right, lowest rank first, one
+  at a time, until the column holds three tasks or only its highest-ranked
+  task is left of its ranked ones. Unranked tasks never move this way, and
+  the column's highest-ranked task never moves this way, so a column can
+  keep more than three tasks. A task moved this way pushes whatever it
+  feeds right too, so each successor still sits right of it. The next
+  column to the right is then checked the same way, counting the tasks
+  moved into it, and so on across the board. Only task cards count: gates,
+  and tasks parked in a temporary group, are neither counted nor moved.
 
 ### Loops
 
@@ -596,6 +614,45 @@ fed node's In list.
 A tag is only ever edited task by task, on the Tags field — there's no rename
 or merge across every task carrying it.
 
+### Ranking
+
+A task can carry a **rank**: its place in one importance order shared by
+every ranked task, most important first. Gates and templates are never
+ranked. While the Priority view is on (section 9), the ranks decide which
+tasks spill out of a crowded column (section 5, "Layout"). Gate clearing,
+Reactivate and the Prereqs view follow links only.
+
+**Storage.** A rank is a fractional-index key (`rank`, section 3). A task
+given a new rank takes a fresh key falling between the keys of its new
+neighbours in the order, so setting, changing or removing one task's rank
+rewrites only that task's `rank` — every other ranked task keeps its key
+and its place relative to the rest.
+
+**Rank buttons.** While a task is selected, and while the pointer is over
+its card, three buttons sit along its card's bottom border: **←**, **×**
+and **→**. Hovering a card shows them without selecting it, so they can be
+used straight from the hover.
+
+- **×** removes the task's rank, leaving it unranked. It is disabled while
+  the task is unranked.
+- **←** starts picking: the next task clicked becomes the one this task
+  ranks immediately after. This task takes the rank just below the clicked
+  one, ahead of whatever ranked there before.
+- **→** works the same way the other way round: this task takes the rank
+  immediately before the clicked task.
+
+The arrows are always enabled, and work the same whether the task is ranked
+already (moving it) or not (ranking it). When the clicked task is unranked,
+it is first ranked at the bottom of the order, and this task ranks beside
+it. While picking, clicking the task itself, a gate, a box header or empty
+canvas, or pressing Escape, cancels without changing anything. Each rank
+change is one Ctrl+Z step, and works the same whether the Priority view is
+on or off.
+
+Deleting a ranked task leaves every other rank as it is. Duplicating a
+task, making a template from it, and injecting a template each make an
+unranked task.
+
 ### Notes panel
 
 A **Notes** tab in the nav (section 9, "View controls") opens a flyout listing
@@ -736,8 +793,9 @@ Closing the menu between the two clicks disarms it. In one pass it:
 3. clears all notes,
 4. releases every task from its temporary group, clearing every group's
    column setting with it,
-5. clears every focus flag, and
-6. unticks every checklist item in every permanent note (section 10,
+5. clears every focus flag,
+6. clears every rank, and
+7. unticks every checklist item in every permanent note (section 10,
    "Checklists in notes"), rewriting each `[x]` marker as `[ ]`.
 
 - **GIVEN** a board with tasks that have permanent notes containing
@@ -808,6 +866,7 @@ marked temporary, it says so and changes nothing.
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
 | Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
 | Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
+| Priority view     | The Priority button, letting ranks spill crowded columns right           |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
@@ -818,7 +877,15 @@ sitting together as a second horizontal button group. The title reads closer
 to the header's center as a result, rather than flush against the left edge.
 Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
 The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
-immediately after that group.
+immediately after that group, followed by the **Priority** toggle button.
+
+**The Priority view** is on when the page opens. While it is on, the
+Priority button takes the red/orange accent highlight and crowded columns
+spill right by rank (section 5, "Layout"). Clicking it turns the view off,
+and the board lays out by its links alone; clicking it again turns the view
+back on. Either way, the board relays with the usual glide, and Fit Next Up
+and Fit Focus modes re-frame as after any other redraw. It is a view, never
+an edit: nothing about it is saved, and it is not a Ctrl+Z step.
 
 The Fit Focus button frames the focus (section 10) — the task card or
 task-group box drawn with the halo — as tightly as Fit frames the whole
