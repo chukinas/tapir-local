@@ -833,8 +833,13 @@ highlight, and a **Start!** button appears immediately to its right.
   closes.
 - **Start!** is disabled until at least one task is picked; it opens the
   screen with one or two.
+- **GIVEN** a pick is remembered (see "The remembered pick" below),
+  **WHEN** the Tunnel Vision button is clicked, **THEN** picking starts
+  with the remembered tasks already picked and numbered in their saved
+  order, so **Start!** opens the screen on them straight away; they can be
+  unpicked and others picked as usual.
 - Clicking the Tunnel Vision button again, or Escape, cancels picking and
-  clears the pick.
+  leaves the remembered pick as it was when picking started.
 
 **The Tunnel Vision screen.** Clicking **Start!** ends picking and opens a
 full-window layer over everything else in the app — board, nav and flyouts
@@ -862,8 +867,20 @@ show through.
   and returns to the board, as does Escape. The board then shows every
   change made on the screen.
 
-It is a view, never an edit: the pick is not saved, and opening or closing
-the screen is not a Ctrl+Z step.
+**The remembered pick.** Opening the screen, whether by **Start!** or by
+picking a third task, remembers that pick in the browser on this machine,
+apart from the bid file.
+
+- Closing the screen with **×** or Escape keeps the pick remembered, ready
+  for the next time the Tunnel Vision button is clicked.
+- **GIVEN** the Tunnel Vision screen is open, **WHEN** the page is
+  reloaded, **THEN** the screen opens again on the same tasks in the same
+  order once the bid has loaded.
+- A remembered task that is no longer on the board (deleted, or removed by
+  **Reset**) drops out of the pick, and the rest keep their order.
+
+It is a view, never an edit: the pick lives outside the bid file, and
+opening or closing the screen is not a Ctrl+Z step.
 
 ---
 
