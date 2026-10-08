@@ -1540,6 +1540,7 @@
           hdrGrp.setAttribute("aria-label", "Temporary group " + n.description);
           const openTg = (ev) => {
             ev.stopPropagation();
+            if (tvPick) return;
             if (rankPick) { cancelRankPick(); return; }
             if (dragged || linking || nesting) return;
             toggleTgPanel(n.description);
@@ -1554,6 +1555,7 @@
         const onClick = (ev) => {
           ev.stopPropagation();
           if (dragged) return;
+          if (tvPick) { toggleTvPick(n.uuid); return; }
           if (rankPick) { completeRankPick(n.uuid); return; }
           if (linking) { completeLink(n.uuid); return; }
           if (nesting) { completeNest(n.uuid); return; }
@@ -1576,7 +1578,7 @@
         // empty canvas).
         if (dragEligible(n)) {
           grp.addEventListener("pointerdown", (ev) => {
-            if (ev.button !== 0 || linking || nesting || duping || rankPick) return;
+            if (ev.button !== 0 || linking || nesting || duping || rankPick || tvPick) return;
             ev.stopPropagation();
             beginCardDrag(n.uuid, ev);
           });
@@ -3302,6 +3304,192 @@
       ? "Crowded columns spill right by rank — click to lay out by links alone"
       : "Laid out by links alone — click to let ranks spill crowded columns right";
   }
+
+  /* ---------- Tunnel Vision ---------- */
+
+  // The uuids picked so far, in pick order, while picking; null otherwise.
+  let tvPick = null;
+  // The uuids shown on the Tunnel Vision screen while it is open; null otherwise.
+  let tvShown = null;
+  const TV_MAX = 3;
+
+  const tvPickable = (n) => !!n && !n.gate && !n.synthetic && !n.template && !n.kids.length;
+
+  function beginTvPick() {
+    if (cardDrag) cancelCardDrag();
+    if (rankPick) cancelRankPick();
+    if (linking) cancelLink();
+    if (nesting) cancelNest();
+    if (duping) cancelDupe();
+    if (selEdge) clearEdge();
+    deselect();
+    closeTgPanel();
+    setNowPanel(false);
+    setNotesPanel(false);
+    setTmplPanel(false);
+    tvPick = [];
+    svg.classList.add("tvpicking");
+    refreshTvPick();
+  }
+
+  function cancelTvPick() {
+    if (!tvPick) return;
+    tvPick = null;
+    svg.classList.remove("tvpicking");
+    refreshTvPick();
+  }
+
+  function toggleTvPick(uuid) {
+    const n = nodeOf(uuid);
+    if (!tvPickable(n)) return;
+    const i = tvPick.indexOf(uuid);
+    if (i !== -1) tvPick.splice(i, 1);
+    else tvPick.push(uuid);
+    if (tvPick.length >= TV_MAX) { startTunnel(); return; }
+    refreshTvPick();
+  }
+
+  // The nav buttons and the picked cards' outline and order badge.
+  function refreshTvPick() {
+    const b = $("tunnel"), go = $("tunnelStart");
+    b.classList.toggle("on", !!tvPick);
+    b.setAttribute("aria-pressed", String(!!tvPick));
+    go.hidden = !tvPick;
+    go.disabled = !tvPick || !tvPick.length;
+    go.title = go.disabled ? "Pick at least one task first" : "Open these tasks in Tunnel Vision";
+    G.nodes.forEach((n) => {
+      if (!n.node) return;
+      const old = n.node.querySelector(":scope > .tvbadge");
+      if (old) old.remove();
+      const at = tvPick ? tvPick.indexOf(n.uuid) : -1;
+      n.node.classList.toggle("tvpicked", at !== -1);
+      if (at === -1) return;
+      const badge = el("g", { class: "tvbadge", transform: `translate(${n.w},0)` }, n.node);
+      el("circle", { cx: 0, cy: 0, r: 9 }, badge);
+      el("text", { x: 0, y: 0 }, badge).textContent = String(at + 1);
+    });
+  }
+
+  function startTunnel() {
+    if (!tvPick || !tvPick.length) return;
+    tvShown = tvPick.slice();
+    cancelTvPick();
+    $("tvScreen").hidden = false;
+    buildTunnel();
+    $("tvClose").focus();
+  }
+
+  function closeTunnel() {
+    if (!tvShown) return;
+    if (document.activeElement && document.activeElement.closest("#tvList")) {
+      document.activeElement.blur();   // saves a notes edit in progress
+    }
+    tvShown = null;
+    $("tvScreen").hidden = true;
+    $("tvList").innerHTML = "";
+  }
+
+  // Saves a Tunnel Vision card's per-job note, as the flyout's Notes field does.
+  function commitTvNotes(uuid, area) {
+    const n = nodeOf(uuid);
+    if (!n) return;
+    const next = area.value.replace(/\s+$/, "");   // trailing blank lines add nothing
+    if (next === (n.notes || "")) return;
+    pushHistory();
+    n.notes = next;
+    safeBuild(serialize(), { keepView: true, keepFilter: true }, "saving notes");
+    setDirty(true);
+  }
+
+  // The cards are made once per opening and refreshed in place after each
+  // rebuild, so a rebuild never takes the cursor out of a notes box.
+  function buildTunnel() {
+    const list = $("tvList");
+    list.innerHTML = "";
+    tvShown.forEach((uuid) => {
+      const n = nodeOf(uuid);
+      if (!n) return;
+      const li = document.createElement("li");
+      li.dataset.uuid = uuid;
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.id = "tv-" + uuid;
+      box.addEventListener("change", () => {
+        setDone(uuid, box.checked);
+        if (selected) deselect();   // the board behind stays as it was
+      });
+      const label = document.createElement("label");
+      label.htmlFor = box.id;
+      const head = document.createElement("div");
+      head.className = "tvhead";
+      head.append(box, label);
+
+      const perm = document.createElement("div");
+      perm.className = "tvperm";
+      const permText = document.createElement("p");
+      perm.append(tvNoteLabel("Permanent note"), permText);
+
+      const area = document.createElement("textarea");
+      area.rows = 3;
+      area.spellcheck = false;
+      area.setAttribute("aria-label", "Notes for this task");
+      const fit = () => { area.style.height = "auto"; area.style.height = area.scrollHeight + 2 + "px"; };
+      area.addEventListener("input", fit);
+      area.addEventListener("blur", () => commitTvNotes(uuid, area));
+      area.addEventListener("keydown", (e) => {
+        if (continueChecklist(area, e)) { fit(); return; }
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          const m = nodeOf(uuid);
+          area.value = (m && m.notes) || "";
+          fit();
+          area.blur();
+        } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          area.blur();
+        }
+      });
+      const notes = document.createElement("div");
+      notes.className = "tvnotes";
+      notes.append(tvNoteLabel("Notes"), area);
+
+      li.append(head, perm, notes);
+      list.append(li);
+    });
+    drawTunnel();
+  }
+
+  function tvNoteLabel(text) {
+    const s = document.createElement("span");
+    s.className = "tvnotelabel";
+    s.textContent = text;
+    return s;
+  }
+
+  function drawTunnel() {
+    if (!tvShown) return;
+    $("tvList").querySelectorAll("li").forEach((li) => {
+      const n = nodeOf(li.dataset.uuid);
+      if (!n) { li.hidden = true; return; }
+      li.hidden = false;
+      li.classList.toggle("done", !!n.done);
+      li.querySelector("input[type=checkbox]").checked = !!n.done;
+      li.querySelector("label").textContent = n.description || "(untitled task)";
+      const perm = li.querySelector(".tvperm");
+      perm.hidden = !n.details;
+      perm.querySelector("p").textContent = n.details || "";
+      const area = li.querySelector("textarea");
+      if (document.activeElement !== area) {
+        area.value = n.notes || "";
+        area.style.height = "auto";
+        area.style.height = area.scrollHeight + 2 + "px";
+      }
+    });
+  }
+
+  $("tunnel").addEventListener("click", () => { if (tvPick) cancelTvPick(); else beginTvPick(); });
+  $("tunnelStart").addEventListener("click", startTunnel);
+  $("tvClose").addEventListener("click", closeTunnel);
 
   function setProjectSpecific(uuid, value) {
     const n = nodeOf(uuid);
@@ -5069,6 +5257,7 @@
   $("linkbar").addEventListener("pointerdown", (e) => e.stopPropagation());
   svg.addEventListener("click", (e) => {
     if (e.target !== svg || dragged) return;
+    if (tvPick) return;
     if (rankPick) cancelRankPick();
     else if (linking) cancelLink();
     else if (selEdge) clearEdge();
@@ -5095,7 +5284,7 @@
   // "/" jumps to the search box, as it does in most tools
   document.addEventListener("keydown", (e) => {
     const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
-    if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) {
+    if (e.key === "/" && !typing && !tvShown && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       searchBox.focus();
       searchBox.select();
@@ -5163,6 +5352,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    if (tvShown) { closeTunnel(); return; }
     if ($("tagPicker").open) return;           // the picker's own cancel closes it
     if (document.activeElement === $("insTitle")) return;
     if (document.activeElement === $("insNotes")) return;
@@ -5172,6 +5362,7 @@
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
+    if (tvPick) { cancelTvPick(); return; }
     if (rankPick) { cancelRankPick(); return; }
     if (linking) { cancelLink(); return; }
     if (nesting) { cancelNest(); return; }
@@ -5225,6 +5416,7 @@
   // Bare single keys only — never while typing in a field, or with a modifier held
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    if (tvShown) return;   // nothing on the board is reachable behind the Tunnel Vision screen
     const t = e.target;
     if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT"
               || t.isContentEditable)) return;
@@ -5609,6 +5801,8 @@
     $("edgeCard").classList.remove("show");
     $("inspector").classList.remove("show");
     render(g);
+    if (tvPick) refreshTvPick();
+    drawTunnel();
     stats(g);
     refreshFilter();
     refreshPrereqs();
