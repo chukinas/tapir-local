@@ -850,8 +850,9 @@ show through.
     box, or on Ctrl+Enter, the same as the Node Details Flyout's Notes field
     and as one Ctrl+Z step; Escape in the box puts back the saved text and
     leaves the box, keeping the screen open. Enter on a checklist line
-    starts the next `- [ ] ` item, as in the flyout (section 10, "Checklists
-    in notes").
+    starts the next `- [ ] ` item, and Ctrl+L adds or toggles the current
+    line's checklist marker, as in the flyout (section 10, "Checklists in
+    notes").
 - The checkbox is wired to the task's status, the same as the card's tick
   box on the board: ticking it marks the task complete, and unticking it
   reopens it, each as one Ctrl+Z step.
@@ -1220,6 +1221,22 @@ whose Node Details Flyout is open, or the selected link.
     at the beginning of its line, unindented. With the cursor partway
     through the item's text, the text after the cursor moves onto the new
     item's line, following the inserted `- [ ] `.
+  - **GIVEN** the cursor is in either note text box in the flyout and on a
+    line not starting with `- [ ] ` or `- [x] `, **WHEN** Ctrl+L is pressed,
+    **THEN** `- [ ] ` is added to the start of the line.
+  - **GIVEN** the cursor is in either note text box in the flyout and on a
+    line starting with `- [ ] `, **WHEN** Ctrl+L is pressed, **THEN** `- [ ] `
+    is replaced with `- [x] `.
+  - **GIVEN** the cursor is in either note text box in the flyout and on a
+    line starting with `- [x] `, **WHEN** Ctrl+L is pressed, **THEN** `- [x] `
+    is replaced with `- [ ] `.
+  - For Ctrl+L, a marker that follows leading spaces counts as starting the
+    line, and is rewritten where it stands. A line starting with `- [ ]` or
+    `- [x]` with no space after the bracket counts as starting with the
+    marker too: Ctrl+L toggles its `[ ]` ↔ `[x]` and adds the space after
+    the bracket, so `- [ ]foo` becomes `- [x] foo`. The cursor stays with the text it
+    was in, and the box keeps focus; the change saves like any other typing
+    in the box. Inside a note box, Ctrl+L acts on the note only.
 
 ---
 
