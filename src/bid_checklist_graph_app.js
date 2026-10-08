@@ -3437,7 +3437,7 @@
       area.addEventListener("input", fit);
       area.addEventListener("blur", () => commitTvNotes(uuid, area));
       area.addEventListener("keydown", (e) => {
-        if (continueChecklist(area, e)) { fit(); return; }
+        if (continueChecklist(area, e) || toggleChecklistMarker(area, e)) { fit(); return; }
         if (e.key === "Escape") {
           e.stopPropagation();
           const m = nodeOf(uuid);
@@ -4685,6 +4685,29 @@
     return true;
   }
 
+  // Ctrl+L in a note box cycles the current line's checklist marker: a plain
+  // line gains "- [ ] " at its start, and "[ ]" <-> "[x]" on an item line.
+  // The cursor stays with its text. Returns true when it handled the key.
+  function toggleChecklistMarker(box, e) {
+    if (e.key.toLowerCase() !== "l" || !e.ctrlKey || e.shiftKey || e.metaKey || e.altKey || e.isComposing) return false;
+    e.preventDefault();
+    const start = box.selectionStart, end = box.selectionEnd;
+    const lineStart = box.value.lastIndexOf("\n", start - 1) + 1;
+    const m = /^( *)- \[([ xX])\]( ?)/.exec(box.value.slice(lineStart));   // a missing trailing space is added
+    let at, len, text;
+    if (m) { at = lineStart + m[1].length + 3; len = 2 + m[3].length; text = (m[2] === " " ? "x" : " ") + "] "; }
+    else { at = lineStart; len = 0; text = "- [ ] "; }
+    const shift = text.length - len;
+    box.focus();
+    box.setSelectionRange(at, at + len);
+    if (!document.execCommand("insertText", false, text)) {   // execCommand keeps native undo
+      box.setRangeText(text, at, at + len);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    box.setSelectionRange(start >= at + len ? start + shift : start, end >= at + len ? end + shift : end);
+    return true;
+  }
+
   function sizeNotes() {
     const box = $("insNotes");
     box.style.height = "auto";
@@ -5620,7 +5643,7 @@
   detailsBox.addEventListener("input", () => { sizeDetails(); $("detailsHint").textContent = "unsaved"; });
   detailsBox.addEventListener("blur", commitDetails);
   detailsBox.addEventListener("keydown", (e) => {
-    if (continueChecklist(detailsBox, e)) return;
+    if (continueChecklist(detailsBox, e) || toggleChecklistMarker(detailsBox, e)) return;
     if (e.key === "Escape") {
       e.stopPropagation();
       if (detailsFor && nodeOf(detailsFor)) detailsBox.value = nodeOf(detailsFor).details || "";
@@ -5637,7 +5660,7 @@
   notesBox.addEventListener("input", () => { sizeNotes(); $("notesHint").textContent = "unsaved"; });
   notesBox.addEventListener("blur", commitNotes);
   notesBox.addEventListener("keydown", (e) => {
-    if (continueChecklist(notesBox, e)) return;
+    if (continueChecklist(notesBox, e) || toggleChecklistMarker(notesBox, e)) return;
     if (e.key === "Escape") {
       e.stopPropagation();
       if (notesFor && nodeOf(notesFor)) notesBox.value = nodeOf(notesFor).notes || "";
