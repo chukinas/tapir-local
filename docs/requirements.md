@@ -36,7 +36,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Focus**         | The one task or task group drawn to stand out on the board as the place to re-orient from: the most recently focused one still on the board (section 10) |
 | **Template task** | A task kept off the board, listed in the Templates flyout, and copied onto the board on demand (section 6, "Template tasks") |
 | **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
-| **Rank**          | A task's place in a single importance order shared by every ranked task, most important first; a task without one is unranked (section 6, "Ranking") |
+| **Rank**          | A pairing that puts one task directly above another in importance. Pairs join into chains; tasks in separate chains have no order between them. A task in no pair is unranked (section 6, "Ranking") |
 
 ---
 
@@ -68,7 +68,7 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate. Reset keeps it |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
-| `rank`            | string                 | The task's rank (section 6, "Ranking"), as a fractional-index key: ranked tasks sort by `rank`, compared character by character, most important first. Absent means unranked. Not valid on a gate or a template. Reset clears it |
+| `outrankedBy`     | uuid[]                 | The tasks ranked directly above this one (section 6, "Ranking"). Written only when non-empty. Not valid on a gate or a template. Reset clears it |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -79,6 +79,11 @@ next save.
 `landmark: true` is the old spelling of `focus`. It still loads, ranked below
 every `focus` number in the file (in file order among themselves), and is
 rewritten as a `focus` number on the next save.
+
+`rank` (a fractional-index key) is the old spelling of `outrankedBy`. The
+tasks carrying one load as a single chain: sorted by key, compared character
+by character (uuid order between equal keys), each is ranked directly below
+the one before it. It is rewritten as `outrankedBy` on the next save.
 
 ### Edge fields
 
@@ -103,9 +108,11 @@ rewritten as a `focus` number on the next save.
   `from` or `to` is dropped, and the header says so.
 - Self-links and duplicate links — including a duplicate tag-link naming the same tag
   and `to` — are dropped.
-- A `rank` that isn't a valid fractional-index key, or a `rank` on a gate or
-  a template, is an error. Two tasks sharing the same `rank` sort by uuid
-  between themselves.
+- An `outrankedBy` on a gate or a template is an error. An `outrankedBy`
+  entry naming the task itself, a task that isn't there, a gate or a
+  template is dropped, and the header says so; a repeated entry is dropped.
+  Ranks that close a loop (a task ranked above itself through a chain) are
+  an error.
 
 ---
 
@@ -198,24 +205,34 @@ nothing, and it is never removed from the file.
   (section 9), once every task has its column from the rules above, the
   columns are worked left to right, starting with the left-most. **GIVEN** a
   column holding more than three tasks, **WHEN** the board is laid out,
-  **THEN** its ranked tasks move one column right, lowest rank first, one
-  at a time, until the column holds three tasks or only its highest-ranked
-  task is left of its ranked ones. Unranked tasks never move this way, and
-  the column's highest-ranked task never moves this way, so a column can
-  keep more than three tasks. A task moved this way pushes whatever it
+  **THEN** its outranked tasks — each one outranked by another task in the
+  same column — move one column right, lowest first, one at a time, until
+  the column holds three tasks or none of its tasks is outranked by another
+  task there. The lowest is the task outranked by the most tasks in its
+  column, with ties broken by uuid order. A task outranked by nothing in its
+  column never moves this way, so a column can keep more than three tasks,
+  and two tasks in separate chains never push each other out. A task moved this way pushes whatever it
   feeds right too, so each successor still sits right of it. The next
   column to the right is then checked the same way, counting the tasks
   moved into it, and so on across the board. Only task cards count: gates,
   and tasks parked in a temporary group, are neither counted nor moved.
+- **GIVEN** an otherwise empty board with four new, unlinked tasks (A, B, C
+  and D) all in the first column, **WHEN** A is ranked higher than B,
+  **THEN** A, C and D stay in the first column and B moves to the second.
+- **GIVEN** an otherwise empty board with five new, unlinked tasks (A, B,
+  C, X and Y) all in the first column, **WHEN** A is ranked higher than X
+  and B is ranked higher than Y, **THEN** the first column holds A, B and C
+  and the second column holds X and Y.
 - **Spilled tasks outrank the rest.** For spilling, a task's **spill
   count** is the number of times the rule above has moved it one column
   right during this layout; being pushed right as the successor of a moved
-  task leaves the count as it is. Within a column, a task that has spilled
-  any number of times outranks every task that hasn't, and between two
-  spilled tasks, the one spilled more times outranks the other. Tasks with
-  the same spill count keep the order of their ranks. This combined order
-  decides "lowest rank first" and "highest-ranked task" in the rule above;
-  the stored ranks themselves stay as they are.
+  task leaves the count as it is. Within a column, between two ranked
+  tasks, the one spilled more times outranks the other, whichever chains
+  they belong to; between two with the same spill count, the one ranked
+  above the other, directly or through a chain of ranks, outranks it.
+  Unranked tasks neither outrank nor are outranked. This is the meaning of
+  "outranked" in the rule above; the stored ranks themselves stay as they
+  are.
 
 ### Loops
 
@@ -631,40 +648,41 @@ or merge across every task carrying it.
 
 ### Ranking
 
-A task can carry a **rank**: its place in one importance order shared by
-every ranked task, most important first. Gates and templates are never
-ranked. While the Priority view is on (section 9), the ranks decide which
+Ranks are pairs: each one puts one task directly above another in
+importance. A task can be ranked directly above or below any number of
+others, and pairs join into chains — A above X and X above Z puts A above Z
+through the chain. Tasks in separate chains have no order between them. A
+task in no pair is unranked. Gates and templates are never ranked. While the Priority view is on (section 9), the ranks decide which
 tasks spill out of a crowded column (section 5, "Layout"). Gate clearing,
 Reactivate and the Prereqs view follow links only.
 
-**Storage.** A rank is a fractional-index key (`rank`, section 3). A task
-given a new rank takes a fresh key falling between the keys of its new
-neighbours in the order, so setting, changing or removing one task's rank
-rewrites only that task's `rank` — every other ranked task keeps its key
-and its place relative to the rest.
+**Storage.** Each task lists the tasks ranked directly above it
+(`outrankedBy`, section 3).
 
 **Rank buttons.** While a task is selected, and while the pointer is over
 its card, three buttons sit along its card's bottom border: **←**, **×**
 and **→**. Hovering a card shows them without selecting it, so they can be
 used straight from the hover.
 
-- **×** removes the task's rank, leaving it unranked. It is disabled while
-  the task is unranked.
-- **←** starts picking: the next task clicked becomes the one this task
-  ranks immediately after. This task takes the rank just below the clicked
-  one, ahead of whatever ranked there before.
-- **→** works the same way the other way round: this task takes the rank
-  immediately before the clicked task.
+- **×** removes every pair the task is in, leaving it unranked. Each task
+  it was directly above is then ranked directly below each task it was
+  directly below, so the chains through it hold. It is disabled while the
+  task is unranked.
+- **←** starts picking: the next task clicked is ranked directly above this
+  task, adding that one pair. This task's other pairs stay.
+- **→** works the same way the other way round: the next task clicked is
+  ranked directly below this task.
 
-The arrows are always enabled, and work the same whether the task is ranked
-already (moving it) or not (ranking it). When the clicked task is unranked,
-it is first ranked at the bottom of the order, and this task ranks beside
-it. While picking, clicking the task itself, a gate, a box header or empty
+The arrows are always enabled, whether either task is ranked already or
+not. **GIVEN** the clicked task is already ranked directly the other way
+round, **WHEN** it is picked, **THEN** that pair flips. While picking, a
+task that would close a longer loop — one already ranked the other way
+round through a chain — is dimmed, and clicking it cancels. While picking, clicking the task itself, a gate, a box header or empty
 canvas, or pressing Escape, cancels without changing anything. Each rank
 change is one Ctrl+Z step, and works the same whether the Priority view is
 on or off.
 
-Deleting a ranked task leaves every other rank as it is. Duplicating a
+Deleting a ranked task keeps the chains through it, the same way × does. Duplicating a
 task, making a template from it, and injecting a template each make an
 unranked task.
 
