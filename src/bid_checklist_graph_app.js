@@ -5103,6 +5103,7 @@
     if (document.activeElement === $("insTitle")) return;
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;
+    if (!$("keysPanel").hidden) { setKeysPanel(false); return; }
     if (!$("fileMenu").hidden) { setFileMenu(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
@@ -5138,6 +5139,57 @@
     if (e.target.closest && e.target.closest(".filemore")) return;
     setFileMenu(false);
   }, true);
+
+  /* ---------- keyboard shortcuts ---------- */
+
+  // A task N just added, still waiting on its first description commit —
+  // Escape in that description takes it back off the board.
+  let freshTask = null;
+
+  function setKeysPanel(open) {
+    $("keysPanel").hidden = !open;
+    $("keysHelp").setAttribute("aria-expanded", String(!!open));
+    $("keysHelp").classList.toggle("on", !!open);
+  }
+  $("keysHelp").addEventListener("click", () => setKeysPanel($("keysPanel").hidden));
+  document.addEventListener("pointerdown", (e) => {
+    if ($("keysPanel").hidden) return;
+    if (e.target.closest && e.target.closest(".keyshelp")) return;
+    setKeysPanel(false);
+  }, true);
+
+  // Bare single keys only — never while typing in a field, or with a modifier held
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+    const t = e.target;
+    if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT"
+              || t.isContentEditable)) return;
+    if (e.key.toLowerCase() === "t") {
+      if (selEdge) {
+        if (selEdge.tagLink) return;
+        const edge = G.allEdges.filter((x) => x.from === selEdge.from && x.to === selEdge.to)[0];
+        if (!edge) return;
+        e.preventDefault();
+        setEdgeTemp(edge.from, edge.to, !edge.temp);
+      } else if (selected && !$("inspector").classList.contains("tmpl")) {
+        const n = nodeOf(selected);
+        if (!n || n.synthetic) return;
+        e.preventDefault();
+        setProjectSpecific(n.uuid, !n.pSpec);
+      }
+    } else if (e.key === "Delete" && selected && !selEdge) {
+      // Straight away, like the card's red × — Ctrl+Z brings it back
+      const n = G.byId.get(selected);
+      if (!n || n.synthetic || !onCanvas(n.uuid)) return;
+      e.preventDefault();
+      deleteNode(n.uuid);
+    } else if (e.key.toLowerCase() === "n") {
+      if ($("addNode").disabled) return;
+      e.preventDefault();   // keeps the n out of the new task's description
+      addNode();
+      if (selected) freshTask = selected;
+    }
+  });
 
   /* --- starting a fresh bid: one sweep over the whole document -------- */
 
@@ -5352,11 +5404,20 @@
       titleBox.blur();
     } else if (e.key === "Escape") {
       e.stopPropagation();
+      const discard = freshTask && freshTask === editing;
       if (editing && nodeOf(editing)) titleBox.value = nodeOf(editing).description;
       sizeBox(titleBox);
       titleBox.blur();
+      // The add was the last history step, so popping it puts the board back
+      // exactly as it was before N, with nothing left over to undo.
+      if (discard && history.length) {
+        build(history.pop(), { keepView: true, keepFilter: true, animate: true });
+        setDirty(true);
+        note("New task discarded.");
+      }
     }
   });
+  titleBox.addEventListener("blur", () => { freshTask = null; });
 
   document.addEventListener("keydown", (e) => {
     const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");

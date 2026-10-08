@@ -63,6 +63,17 @@
       <button id="hideFilter" aria-pressed="false"
               title="Show or hide completed tasks, out-of-scope work and passed gates"></button>
       <button id="addNode" title="Add a new task">+ Task</button>
+      <span class="keyshelp">
+        <button id="keysHelp" aria-haspopup="true" aria-expanded="false"
+                title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
+        <div id="keysPanel" hidden>
+          <table>
+            <tr><td><kbd>T</kbd></td><td>Toggle <b>Temporary</b> on the active task, gate, box or link</td></tr>
+            <tr><td><kbd>Delete</kbd></td><td>Delete the active task, gate, box or link</td></tr>
+            <tr><td><kbd>N</kbd></td><td>Add a new task, as <b>+ Task</b> does</td></tr>
+          </table>
+        </div>
+      </span>
     </div>
   </header>
 
