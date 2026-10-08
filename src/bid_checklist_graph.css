@@ -666,6 +666,7 @@ svg#canvas.linking .port { opacity: 0; pointer-events: none; }
 svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 .node.target .box { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
 .node.blocked { cursor: not-allowed; }
+.node.rankblocked { opacity: var(--dim); }
 .node.carddrag { opacity: .85; cursor: grabbing; }
 
 #ghost { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }

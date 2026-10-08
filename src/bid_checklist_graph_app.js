@@ -146,30 +146,28 @@
     return out;
   }
 
-  // A rank is a fractional-index key: digits from RANK_DIGITS read as the
-  // fraction after a decimal point, compared character by character. A key
-  // never ends in the zero digit, so there is always room between two keys —
-  // a task moved in the order takes a fresh key between its new neighbours'
-  // and every other key stays as it was.
-  const RANK_DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-  const RANK_RE = /^[0-9A-Za-z]*[1-9A-Za-z]$/;
-  const isRankKey = (k) => typeof k === "string" && RANK_RE.test(k);
-
-  // A key strictly between a and b; a may be "" (the bottom) and b null (the top).
-  function rankBetween(a, b) {
-    if (b !== null) {
-      let n = 0;
-      while ((a[n] || "0") === b[n]) n++;
-      if (n > 0) return b.slice(0, n) + rankBetween(a.slice(n), b.slice(n));
-    }
-    const da = a ? RANK_DIGITS.indexOf(a[0]) : 0;
-    const db = b !== null ? RANK_DIGITS.indexOf(b[0]) : RANK_DIGITS.length;
-    if (db - da > 1) return RANK_DIGITS[Math.round((da + db) / 2)];
-    if (b && b.length > 1) return b.slice(0, 1);
-    return RANK_DIGITS[da] + rankBetween(a.slice(1), null);
+  // Ranks are pairs: each task lists the tasks ranked directly above it
+  // (`above`, saved as `outrankedBy`), and pairs join into chains. Every
+  // task's set of tasks ranked above it through a chain, keyed by uuid.
+  function ranksAbove(nodes) {
+    const direct = new Map(nodes.map((n) => [n.uuid, n.above || []]));
+    const out = new Map();
+    nodes.forEach((n) => {
+      const s = new Set();
+      const todo = direct.get(n.uuid).slice();
+      while (todo.length) {
+        const p = todo.pop();
+        if (s.has(p)) continue;
+        s.add(p);
+        (direct.get(p) || []).forEach((q) => todo.push(q));
+      }
+      out.set(n.uuid, s);
+    });
+    return out;
   }
 
-  // Most important first; two tasks sharing a key fall back to uuid order.
+  // The old `rank` field: fractional-index keys compared character by
+  // character, most important first; equal keys fall back to uuid order.
   function byRank(a, b) {
     if (a.rank !== b.rank) return a.rank < b.rank ? -1 : 1;
     return a.uuid < b.uuid ? -1 : a.uuid > b.uuid ? 1 : 0;
@@ -204,12 +202,12 @@
           throw new Error("Task " + uuid + " has width " + JSON.stringify(n.width) + " — it must be a positive integer.");
         }
       }
-      if (n.rank !== undefined) {
+      if (n.outrankedBy !== undefined || n.rank !== undefined) {
         if (n.gate === true) throw new Error("Gate " + uuid + " can't carry a rank.");
         if (n.template === true) throw new Error("Template " + uuid + " can't carry a rank.");
-        if (!isRankKey(n.rank)) {
-          throw new Error("Task " + uuid + " has rank " + JSON.stringify(n.rank) + " — it isn't a valid fractional-index key.");
-        }
+      }
+      if (n.outrankedBy !== undefined && !Array.isArray(n.outrankedBy)) {
+        throw new Error("Task " + uuid + " has outrankedBy " + JSON.stringify(n.outrankedBy) + " — it must be a list of uuids.");
       }
       if (n.template === true) {
         const bad =["gate", "done", "projectSpecific", "landmark", "review"].filter((k) => n[k] === true)
@@ -226,7 +224,7 @@
           pinned: false, focusAt: 0, hideCleared: false,
           groupSelf: null, group: null, tgroup: null, pSpec: false,
           tags: tagsOf(n), span: n.width || 1,
-          kids: [], raw: n, template: true, in: [], out: [], layer: 0
+          kids: [], raw: n, template: true, above: [], ranked: false, in: [], out: [], layer: 0
         };
         tmplById.set(uuid, t);
         templates.push(t);
@@ -252,7 +250,8 @@
         pSpec: n.projectSpecific === true,
         tags: tagsOf(n),
         span: n.width || 1,           // columns the card stretches across
-        rank: n.gate === true ? null : (n.rank || null),   // fractional-index key, null when unranked
+        above: Array.isArray(n.outrankedBy) ? n.outrankedBy.slice() : [],   // tasks ranked directly above
+        oldRank: typeof n.rank === "string" ? n.rank : null,                // the old spelling, folded in below
         kids: [],
         raw: n,                       // kept so unknown fields survive a save
         in: [], out: [], layer: 0
@@ -267,6 +266,33 @@
       oldMarks.forEach((n, i) => { n.focusAt = i + 1; });
     }
     nodes.forEach((n) => { delete n.oldMark; });
+
+    // Old `rank` keys load as one chain, each ranked directly below the one
+    // before it in key order.
+    const oldRanked = nodes.filter((n) => n.oldRank !== null)
+      .sort((a, b) => byRank({ rank: a.oldRank, uuid: a.uuid }, { rank: b.oldRank, uuid: b.uuid }));
+    oldRanked.forEach((n, i) => { if (i) n.above.push(oldRanked[i - 1].uuid); });
+    nodes.forEach((n) => { delete n.oldRank; });
+    // A rank naming itself, a missing task, a gate or a template is dropped
+    // (templates aren't in byId yet); a repeat goes quietly.
+    let rankDropped = 0;
+    nodes.forEach((n) => {
+      const keep = [];
+      n.above.forEach((p) => {
+        const o = typeof p === "string" ? byId.get(p) : null;
+        if (!o || o === n || o.gate) { rankDropped++; return; }
+        if (keep.indexOf(p) === -1) keep.push(p);
+      });
+      n.above = keep;
+    });
+    const rankUp = ranksAbove(nodes);
+    nodes.forEach((n) => {
+      if (rankUp.get(n.uuid).has(n.uuid)) {
+        throw new Error("Task " + n.uuid + " is ranked above itself through a loop of ranks.");
+      }
+    });
+    nodes.forEach((n) => { n.ranked = n.above.length > 0; });
+    nodes.forEach((n) => n.above.forEach((p) => { byId.get(p).ranked = true; }));
     nodes.forEach((n) => {
       if (n.group && tmplById.has(n.group)) {
         throw new Error("Task " + n.uuid + " sits inside template " + n.group + " — templates hold nothing.");
@@ -303,7 +329,7 @@
         notes: "", details: "", pinned: false, focusAt: 0,
         groupSelf: null, group: null, tgroup: null, pSpec: false,
         tags: [], span: 1,
-        kids: [], raw: null, synthetic: true, in: [], out: [], layer: 0
+        kids: [], raw: null, synthetic: true, above: [], ranked: false, in: [], out: [], layer: 0
       };
       byId.set(id, box);
       nodes.push(box);
@@ -561,7 +587,8 @@
              templates: templates, tgCols: tgCols,
              allEdges: allEdges, inactiveCount: inactiveCount,
              filterOverridden: filterOverridden,
-             hiddenCount: hidden.size, dropped: dropped, source: data };
+             hiddenCount: hidden.size, dropped: dropped, rankDropped: rankDropped,
+             rankUp: rankUp, source: data };
   }
 
   /* ---------- layout ---------- */
@@ -710,27 +737,35 @@
     });
     layerAll();
     // Crowded columns spill right by rank, left-most column first: past three
-    // tasks, ranked tasks move one column right, lowest rank first, taking
-    // what they feed with them, and the next column is checked counting the
-    // newcomers. Unranked tasks and the column's highest-ranked task never
-    // move. Only items marked `spill` count or move. A task spilled more
-    // times outranks one spilled fewer (any spill beats none); equal counts
-    // fall back to rank. Being pushed as a successor isn't a spill.
+    // tasks, a task outranked by another in its column moves one column
+    // right, taking what it feeds with it, one at a time, lowest first (the
+    // one outranked by the most there; ties by uuid). The next column is
+    // checked counting the newcomers. A task nothing in its column outranks
+    // never moves. Only items marked `spill` count or move. Between ranked
+    // tasks, one spilled more times outranks one spilled fewer (any spill
+    // beats none); equal counts fall back to the chains of ranks (`above`,
+    // everything ranked above the item). Being pushed as a successor isn't a
+    // spill.
     const CROWD = 3;
-    if (items.some((it) => it.spill && it.rank)) {
+    if (items.some((it) => it.spill && it.ranked)) {
       const spills = new Map();            // id -> times spilled this layout
-      const rankOrder = (a, b) => ((spills.get(b.id) || 0) - (spills.get(a.id) || 0))
-        || byRank({ rank: a.rank, uuid: a.id }, { rank: b.rank, uuid: b.id });
+      const count = (it) => spills.get(it.id) || 0;
+      const outranks = (p, q) => p.ranked && q.ranked
+        && (count(p) !== count(q) ? count(p) > count(q) : q.above.has(p.id));
       for (let c = 0; c <= Math.max(...items.map((it) => it.layer)); c++) {
-        const col = items.filter((it) => it.spill && it.layer === c);
-        const ranked = col.filter((it) => it.rank).sort(rankOrder);
-        const out = Math.min(col.length - CROWD, ranked.length - 1);
-        if (out <= 0) continue;
-        ranked.slice(-out).forEach((it) => {
-          bump.set(it.id, c + 1);
-          spills.set(it.id, (spills.get(it.id) || 0) + 1);
-        });
-        layerAll();
+        for (;;) {
+          const col = items.filter((it) => it.spill && it.layer === c);
+          if (col.length <= CROWD) break;
+          let low = null, lowBy = 0;
+          col.forEach((q) => {
+            const by = col.filter((p) => p !== q && outranks(p, q)).length;
+            if (by && (by > lowBy || (by === lowBy && q.id > low.id))) { low = q; lowBy = by; }
+          });
+          if (!low) break;
+          bump.set(low.id, c + 1);
+          spills.set(low.id, count(low) + 1);
+          layerAll();
+        }
       }
     }
     // a floor that every item shares says nothing — slide the block back to 0
@@ -948,7 +983,8 @@
                                        floor: n.tgroup ? 1 : 0,
                                        // the Priority view lets ranks spill a crowded column
                                        spill: priorityView && !n.gate && !n.tgroup && !n.synthetic,
-                                       rank: priorityView ? n.rank : null,
+                                       ranked: priorityView && n.ranked,
+                                       above: g.rankUp.get(n.uuid) || new Set(),
                                        pick: n.tgroup ? g.tgCols.get(n.tgroup) || null : null }));
     let blk = arrange(items, links);
     // A group pinned to a column is measured from the Next Up Band, which is
@@ -1427,11 +1463,11 @@
       if (!n.gate && !n.synthetic && !holds) {
         const bar = el("g", { class: "rankbar", transform: `translate(${n.w / 2},${n.h})` }, grp);
         const RB_W = 24, RB_H = 18, RB_GAP = 4;
-        [["after", "←", -1, "Rank this task immediately after the task you click next"],
-         ["clear", "×", 0, n.rank ? "Remove this task's rank" : "This task has no rank"],
-         ["before", "→", 1, "Rank this task immediately before the task you click next"]]
+        [["after", "←", -1, "Rank the task you click next directly above this one"],
+         ["clear", "×", 0, n.ranked ? "Remove this task's ranks" : "This task has no rank"],
+         ["before", "→", 1, "Rank the task you click next directly below this one"]]
           .forEach(([what, glyph, slot, tip]) => {
-            const off = n.rank === null && what === "clear";
+            const off = !n.ranked && what === "clear";
             const b = el("g", {
               class: "rankbtn " + what + (off ? " off" : ""),
               transform: `translate(${slot * (RB_W + RB_GAP) - RB_W / 2},${-RB_H / 2})`,
@@ -1445,7 +1481,7 @@
             const go = (ev) => {
               ev.stopPropagation(); ev.preventDefault();
               if (off) return;
-              if (what === "clear") setRank(n.uuid, null, "removing a rank");
+              if (what === "clear") clearRank(n.uuid);
               else beginRankPick(n.uuid, what);
             };
             b.addEventListener("click", go);
@@ -1944,6 +1980,7 @@
     const bridges = bridgesFor(n);
     const label = short(uuid);
     pushHistory();
+    unrank(n);                                  // the chains of ranks through it hold
     const data = JSON.parse(serialize());
     data.nodes = data.nodes.filter((x) => x.uuid !== uuid);
     // whatever it held comes back out to the canvas rather than going with it
@@ -2000,7 +2037,8 @@
         delete c.done;                                 // a fresh copy is work still to do
         delete c.focus;                                // the original stays the one to re-orient from
         delete c.landmark;
-        delete c.rank;                                 // a copy starts unranked
+        delete c.outrankedBy;                          // a copy starts unranked
+        delete c.rank;
         if (id === src.uuid && targetGroup !== undefined) c.group = targetGroup;
         else if (c.group) c.group = fresh.get(c.group) || c.group;
         if (id === src.uuid) c.description = (from.description || "") + " (copy)";
@@ -2705,8 +2743,9 @@
         else delete out.hideWhenCleared;
         if (n.span > 1 && !n.gate) out.width = n.span;
         else delete out.width;
-        if (n.rank && !n.gate && !n.template) out.rank = n.rank;
-        else delete out.rank;
+        delete out.rank;                // the old spelling of outrankedBy
+        if (n.above && n.above.length && !n.gate && !n.template) out.outrankedBy = n.above.slice();
+        else delete out.outrankedBy;
         return out;
       }),
       edges: G.allEdges.map((e) => {
@@ -3165,13 +3204,36 @@
 
   let rankPick = null;   // { uuid, side: "after" | "before" } while waiting for the task to rank against
 
-  function setRank(uuid, key, what) {
+  // Drops every pair n is in, ranking each task it was directly above
+  // directly below each task it was directly below, so chains through it hold.
+  function unrank(n) {
+    G.allNodes.forEach((x) => {
+      const i = x.above.indexOf(n.uuid);
+      if (i === -1) return;
+      x.above.splice(i, 1);
+      n.above.forEach((p) => { if (p !== x.uuid && x.above.indexOf(p) === -1) x.above.push(p); });
+    });
+    n.above = [];
+  }
+
+  function clearRank(uuid) {
     const n = nodeOf(uuid);
-    if (!n || n.gate || n.synthetic || n.template || n.rank === key) return;
+    if (!n || !n.ranked) return;
     pushHistory();
-    n.rank = key;
-    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true }, what);
+    unrank(n);
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
+              "removing a rank");
     setDirty(true);
+  }
+
+  // The pair the pick would add: ← ranks the clicked task above this one,
+  // → ranks it below.
+  const rankPair = (pick, me, o) => pick.side === "after" ? [o, me] : [me, o];
+
+  // Ranking hi directly above lo would close a loop longer than the direct
+  // pair the other way round (which simply flips).
+  function closesRankLoop(hi, lo) {
+    return hi.above.some((p) => p !== lo.uuid && G.rankUp.get(p).has(lo.uuid));
   }
 
   function beginRankPick(uuid, side) {
@@ -3182,10 +3244,17 @@
     rankPick = { uuid: uuid, side: side };
     svg.classList.add("linking");
     $("linkbar").classList.add("show", "rankpick");
-    $("linkMsg").innerHTML = "Click the task " + esc(short(uuid))
-      + " should rank immediately <b>" + side + "</b>";
+    $("linkMsg").innerHTML = "Click the task that should rank directly <b>"
+      + (side === "after" ? "above" : "below") + "</b> " + esc(short(uuid));
     const n = G.byId.get(uuid);
     if (n && n.node) n.node.classList.add("armed");
+    // tasks that would close a longer loop of ranks are dimmed; clicking one cancels
+    const me = nodeOf(uuid);
+    G.nodes.forEach((x) => {
+      if (x === me || x.gate || x.synthetic || !x.node) return;
+      const [hi, lo] = rankPair(rankPick, me, x);
+      x.node.classList.toggle("rankblocked", closesRankLoop(hi, lo));
+    });
   }
 
   function cancelRankPick() {
@@ -3195,28 +3264,23 @@
     svg.classList.remove("linking");
     $("linkbar").classList.remove("show", "rankpick");
     if (n && n.node) n.node.classList.remove("armed");
+    G.nodes.forEach((x) => { if (x.node) x.node.classList.remove("rankblocked"); });
   }
 
-  // The picked task takes the key just after (or just before) the clicked
-  // one, between it and its neighbour in the order; nothing else is rekeyed
-  // unless the clicked task was unranked, when it first joins at the bottom.
+  // Adds the one pair the pick asked for. A pair already standing the other
+  // way round flips; one that would close a longer loop cancels instead.
   function completeRankPick(other) {
     const pick = rankPick;
     cancelRankPick();
     const me = nodeOf(pick.uuid), o = nodeOf(other);
     if (!me || !o || o === me || o.gate || o.synthetic || o.template
         || (o.openKids && o.openKids.length)) return;
-    const order = G.allNodes.filter((x) => x.rank && x !== me).sort(byRank);
-    const ranked = (x) => x.rank;
+    const [hi, lo] = rankPair(pick, me, o);
+    if (closesRankLoop(hi, lo) || lo.above.indexOf(hi.uuid) !== -1) return;
     pushHistory();
-    if (!o.rank) {
-      o.rank = rankBetween(order.length ? ranked(order[order.length - 1]) : "", null);
-      order.push(o);
-    }
-    const i = order.indexOf(o);
-    me.rank = pick.side === "after"
-      ? rankBetween(o.rank, i + 1 < order.length ? order[i + 1].rank : null)
-      : rankBetween(i > 0 ? order[i - 1].rank : "", o.rank);
+    const flip = hi.above.indexOf(lo.uuid);
+    if (flip !== -1) hi.above.splice(flip, 1);
+    lo.above.push(hi.uuid);
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: me.uuid, animate: true },
               "ranking a task");
     setDirty(true);
@@ -3993,7 +4057,7 @@
     if (!n || n.gate === value) return;
     pushHistory();
     n.gate = value;
-    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.focusAt = 0; n.span = 1; }   // gates carry none of these
+    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.focusAt = 0; n.span = 1; unrank(n); }   // gates carry none of these
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing task type");
     setDirty(true);
@@ -5211,7 +5275,7 @@
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
     const marks = live.filter((n) => n.focusAt && stays(n));
-    const ranked = live.filter((n) => n.rank && stays(n));
+    const ranked = live.filter((n) => stays(n)).flatMap((n) => n.above.filter((p) => !gone.has(p)));
     // ticked checklist items in permanent notes go back to "[ ]"
     const TICKED_RE = /^( *- \[)[xX]\]/gm;
     const ticked = live.reduce((sum, n) =>
@@ -5262,7 +5326,8 @@
       delete x.tempGroup;            // nothing stays parked in a group
       delete x.focus;                // focus is for this job only
       delete x.landmark;
-      delete x.rank;                 // ranks are for this job only
+      delete x.outrankedBy;          // ranks are for this job only
+      delete x.rank;
       if (x.details) x.details = x.details.replace(TICKED_RE, "$1 ]");
     });
     data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
@@ -5473,6 +5538,7 @@
     const bad = [];
     if (g.cyclic) bad.push("contains a loop");
     if (g.dropped) bad.push("dropped " + plural(g.dropped, "bad link"));
+    if (g.rankDropped) bad.push("dropped " + plural(g.rankDropped, "bad rank"));
     const box = $("warn");
     box.textContent = bad.join(" · ");
     box.hidden = bad.length === 0;
