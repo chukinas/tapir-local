@@ -811,6 +811,59 @@ a non-matching task stays easily readable, set back just enough that the
 matches stand out. While a search is active, the search box itself takes the
 red/orange accent styling used elsewhere for an active toggle.
 
+### Tunnel Vision
+
+**Tunnel Vision** shuts out the rest of the board and shows just a few
+chosen tasks — for heads-down work on a short list.
+
+**Picking.** A **Tunnel Vision** toggle button in the nav (section 9, "View
+controls") starts picking: the button takes the red/orange accent
+highlight, and a **Start!** button appears immediately to its right.
+
+- Clicking a task card while picking adds it to the pick, and clicking a
+  picked card again takes it back out. A picked card is drawn with the
+  accent outline and a small number (1, 2 or 3) in its top-right corner
+  giving its place in the pick order.
+- Up to three tasks can be picked. **GIVEN** two tasks are picked, **WHEN**
+  a third is picked, **THEN** picking ends and the Tunnel Vision screen
+  opens straight away, exactly as clicking **Start!** does.
+- Only tasks can be picked: clicking a gate, a task holding a box, a box
+  header or empty canvas does nothing.
+- Picking opens no Node Details Flyout; any flyout open when picking starts
+  closes.
+- **Start!** is disabled until at least one task is picked; it opens the
+  screen with one or two.
+- Clicking the Tunnel Vision button again, or Escape, cancels picking and
+  clears the pick.
+
+**The Tunnel Vision screen.** Clicking **Start!** ends picking and opens a
+full-window layer over everything else in the app — board, nav and flyouts
+alike — with a near-black backdrop that lets only a faint trace of the board
+show through.
+
+- The picked tasks sit centred on it, stacked one on top of the other in
+  pick order, each as a large card holding a checkbox and the task's
+  description, then the task's notes below them:
+  - **Permanent note** — when the task has one, its whole text, read-only.
+  - **Notes** — the task's per-job note in a text box, editable in place,
+    blank until something is typed. An edit saves when the cursor leaves the
+    box, or on Ctrl+Enter, the same as the Node Details Flyout's Notes field
+    and as one Ctrl+Z step; Escape in the box puts back the saved text and
+    leaves the box, keeping the screen open. Enter on a checklist line
+    starts the next `- [ ] ` item, as in the flyout (section 10, "Checklists
+    in notes").
+- The checkbox is wired to the task's status, the same as the card's tick
+  box on the board: ticking it marks the task complete, and unticking it
+  reopens it, each as one Ctrl+Z step.
+- A completed task stays on the screen in its place, its description struck
+  through.
+- An **×** button in the top-right corner of the window closes the screen
+  and returns to the board, as does Escape. The board then shows every
+  change made on the screen.
+
+It is a view, never an edit: the pick is not saved, and opening or closing
+the screen is not a Ctrl+Z step.
+
 ---
 
 ## 7. Starting a new bid
@@ -900,6 +953,7 @@ marked temporary, it says so and changes nothing.
 | Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
 | Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
 | Priority view     | The Priority button, letting ranks spill crowded columns right           |
+| Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
@@ -911,6 +965,8 @@ to the header's center as a result, rather than flush against the left edge.
 Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
 The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
 immediately after that group, followed by the **Priority** toggle button.
+The **Tunnel Vision** toggle button (section 6, "Tunnel Vision") follows
+Priority, with its **Start!** button beside it while picking.
 
 **The Priority view** is on when the page opens. While it is on, the
 Priority button takes the red/orange accent highlight and crowded columns
