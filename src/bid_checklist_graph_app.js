@@ -3410,6 +3410,7 @@
     if (document.activeElement && document.activeElement.closest("#tvList")) {
       document.activeElement.blur();   // saves a notes edit in progress
     }
+    saveScratchpad();   // text left in the scratchpad becomes a task, not lost
     tvRemember(tvShown, false);
     tvShown = null;
     $("tvScreen").hidden = true;
@@ -3442,14 +3443,28 @@
       box.type = "checkbox";
       box.id = "tv-" + uuid;
       box.addEventListener("change", () => {
-        setDone(uuid, box.checked);
+        // A finished task sinks to the bottom, below any finished earlier.
+        const done = box.checked;   // read first: redrawing resets the box
+        setDone(uuid, done);
+        if (done) tvOrder(tvShown.filter((u) => u !== uuid).concat(uuid));
+        // Finishing the last open task ends the session, as the window's × does.
         if (selected) deselect();   // the board behind stays as it was
+        if (done && tvShown.filter((u) => nodeOf(u)).every(tvDone)) {
+          closeTunnel();
+          tvRemember([], false);   // a finished session leaves nothing to pick back up
+        }
       });
       const label = document.createElement("label");
       label.htmlFor = box.id;
+      const btns = document.createElement("div");
+      btns.className = "tvcardbtns";
+      btns.append(
+        tvCardBtn("↑", "tvup", "Move up", () => tvMove(uuid, -1)),
+        tvCardBtn("↓", "tvdown", "Move down", () => tvMove(uuid, 1)),
+        tvCardBtn("×", "tvremove", "Take off the screen (the task stays on the board)", () => tvRemove(uuid)));
       const head = document.createElement("div");
       head.className = "tvhead";
-      head.append(box, label);
+      head.append(box, label, btns);
 
       const perm = document.createElement("div");
       perm.className = "tvperm";
@@ -3486,6 +3501,92 @@
     drawTunnel();
   }
 
+  function tvCardBtn(text, cls, title, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = text;
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  // Sets the screen's order, which is the remembered pick order from then on.
+  function tvOrder(pick) {
+    tvShown = pick;
+    tvRemember(pick, true);
+    drawTunnel();
+  }
+
+  const tvDone = (uuid) => { const n = nodeOf(uuid); return !!(n && n.done); };
+  // Open tasks first, then completed ones, each keeping its own order.
+  const tvSorted = (pick) => pick.filter((u) => !tvDone(u)).concat(pick.filter(tvDone));
+
+  // A card moves only among cards of its own kind, open or completed.
+  function tvMove(uuid, step) {
+    const i = tvShown.indexOf(uuid), j = i + step;
+    if (i === -1 || j < 0 || j >= tvShown.length) return;
+    if (tvDone(tvShown[j]) !== tvDone(uuid)) return;
+    const next = tvShown.slice();
+    next[i] = next[j];
+    next[j] = uuid;
+    tvOrder(next);
+  }
+
+  function tvRemove(uuid) {
+    const li = $("tvList").querySelector(`li[data-uuid="${CSS.escape(uuid)}"]`);
+    if (li) {
+      if (li.contains(document.activeElement)) document.activeElement.blur();   // saves a notes edit
+      li.remove();
+    }
+    const next = tvShown.filter((u) => u !== uuid);
+    if (!next.length) { tvShown = next; closeTunnel(); return; }
+    tvOrder(next);
+  }
+
+  /* --- the scratchpad --- */
+
+  const tvStamp = (d) => {
+    const p = (x) => String(x).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())
+         + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  };
+
+  // Turns the scratchpad's text into a new temporary task on the board.
+  function saveScratchpad() {
+    const area = $("tvPadText");
+    const text = area.value.replace(/\s+$/, "");
+    if (!text.trim()) return;
+    pushHistory();
+    const data = JSON.parse(serialize());
+    data.nodes.push({ uuid: newUuid(), description: "Scratchpad " + tvStamp(new Date()),
+                      notes: text, projectSpecific: true });
+    if (!safeBuild(JSON.stringify(data, null, 2), { keepView: true, keepFilter: true, animate: true },
+                   "saving the scratchpad")) return;
+    setDirty(true);
+    area.value = "";
+    refreshScratchpad();
+  }
+
+  function refreshScratchpad() {
+    $("tvPadSave").disabled = !$("tvPadText").value.trim();
+  }
+
+  $("tvPadText").addEventListener("input", refreshScratchpad);
+  $("tvPadText").addEventListener("keydown", (e) => {
+    const area = $("tvPadText");
+    if (continueChecklist(area, e) || toggleChecklistMarker(area, e)) { refreshScratchpad(); return; }
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      area.blur();
+    } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      saveScratchpad();
+    }
+  });
+  $("tvPadSave").addEventListener("click", saveScratchpad);
+
   function tvNoteLabel(text) {
     const s = document.createElement("span");
     s.className = "tvnotelabel";
@@ -3495,7 +3596,25 @@
 
   function drawTunnel() {
     if (!tvShown) return;
-    $("tvList").querySelectorAll("li").forEach((li) => {
+    const sorted = tvSorted(tvShown);   // completed tasks always sink below open ones
+    if (sorted.join() !== tvShown.join()) { tvShown = sorted; tvRemember(sorted, true); }
+    const list = $("tvList");
+    // Re-appended in pick order only when out of order, since moving a card
+    // would take the cursor out of its notes box.
+    const inDom = [...list.children].map((li) => li.dataset.uuid);
+    const want = tvShown.filter((u) => inDom.includes(u));
+    if (want.join() !== inDom.join()) {
+      want.forEach((u) => list.append(list.querySelector(`li[data-uuid="${CSS.escape(u)}"]`)));
+    }
+    const live = tvShown.filter((u) => nodeOf(u));
+    list.querySelectorAll("li").forEach((li) => {
+      const at = live.indexOf(li.dataset.uuid);
+      const done = tvDone(li.dataset.uuid);
+      li.querySelector(".tvup").disabled = at <= 0 || tvDone(live[at - 1]) !== done;
+      li.querySelector(".tvdown").disabled = at === -1 || at === live.length - 1
+        || tvDone(live[at + 1]) !== done;
+    });
+    list.querySelectorAll("li").forEach((li) => {
       const n = nodeOf(li.dataset.uuid);
       if (!n) { li.hidden = true; return; }
       li.hidden = false;

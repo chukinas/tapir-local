@@ -305,7 +305,16 @@
 <div id="tvScreen" role="dialog" aria-modal="true" aria-label="Tunnel Vision" hidden>
   <button type="button" id="tvClose" aria-label="Exit Tunnel Vision"
           title="Exit Tunnel Vision (Esc)">×</button>
-  <ol id="tvList"></ol>
+  <div id="tvBody">
+    <ol id="tvList"></ol>
+    <div id="tvPad">
+      <label class="tvnotelabel" for="tvPadText">Scratchpad</label>
+      <textarea id="tvPadText" rows="3" spellcheck="false"
+                placeholder="Jot down whatever comes up…"></textarea>
+      <button type="button" id="tvPadSave" disabled
+              title="Save the scratchpad as a new temporary task (Ctrl+Enter)">Save as task</button>
+    </div>
+  </div>
 </div>
 
 <script src="src/bid_checklist_graph_app.js"></script>

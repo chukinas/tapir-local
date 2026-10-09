@@ -1522,11 +1522,24 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
   border-radius: 50%;
 }
 #tvClose:hover { background: rgba(255, 255, 255, .18); }
-#tvList {
-  list-style: none;
+/* The picked tasks on the left, the scratchpad beside them on the right. */
+#tvBody {
   margin: auto 0;
+  width: min(1000px, 100%);
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+@media (max-width: 860px) {
+  #tvBody { flex-direction: column; align-items: stretch; width: min(640px, 100%); }
+  #tvBody > #tvList, #tvBody > #tvPad { flex: none; }
+}
+#tvList {
+  flex: 1 1 640px;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
   padding: 0;
-  width: min(640px, 100%);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1546,7 +1559,7 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
 #tvList .tvhead { display: flex; align-items: flex-start; gap: 18px; font-size: 22px; line-height: 1.35; }
 #tvList .tvperm, #tvList .tvnotes { display: flex; flex-direction: column; gap: 4px; padding-left: 44px; }
 #tvList .tvperm[hidden] { display: none; }
-#tvList .tvnotelabel {
+#tvList .tvnotelabel, #tvPad .tvnotelabel {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-size: 11px;
   letter-spacing: .06em;
@@ -1560,7 +1573,7 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
   font: 13.5px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace;
   color: var(--ink);
 }
-#tvList textarea {
+#tvList textarea, #tvPad textarea {
   width: 100%;
   box-sizing: border-box;
   resize: vertical;
@@ -1576,9 +1589,31 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
   accent-color: var(--accent);
   cursor: pointer;
 }
-#tvList label { cursor: pointer; overflow-wrap: anywhere; }
-#tvList li.done { background: var(--surface-2); }
+#tvList .tvhead label { flex: 1; cursor: pointer; overflow-wrap: anywhere; }
+/* Half-faded over the near-black backdrop: halfway between the card and the dark. */
+#tvList li.done { opacity: .5; }
 #tvList li.done .tvhead label { text-decoration: line-through; color: var(--ink-3); }
+#tvList .tvcardbtns { flex: none; display: flex; gap: 4px; margin-top: 2px; }
+#tvList .tvcardbtns button {
+  width: 28px;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+#tvPad {
+  flex: 0 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 26px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink);
+}
+#tvPad button { align-self: flex-end; }
 /* While picking, a click on a card picks it — the card's own hover controls step aside. */
 svg#canvas.tvpicking .port,
 svg#canvas.tvpicking .rankbar,
