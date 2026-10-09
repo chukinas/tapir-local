@@ -3315,6 +3315,25 @@
 
   const tvPickable = (n) => !!n && !n.gate && !n.synthetic && !n.template && !n.kids.length;
 
+  // The last pick opened on the screen, and whether the screen was open, kept
+  // in this browser apart from the bid file so it outlives closing and reloads.
+  const TV_KEY = "flowline.tunnelVision";
+  function tvMemory() {
+    try {
+      const m = JSON.parse(localStorage.getItem(TV_KEY) || "null");
+      if (m && Array.isArray(m.pick)) return { pick: m.pick.slice(0, TV_MAX), open: !!m.open };
+    } catch (e) { /* storage unavailable or garbled: nothing remembered */ }
+    return { pick: [], open: false };
+  }
+  function tvRemember(pick, open) {
+    try { localStorage.setItem(TV_KEY, JSON.stringify({ pick: pick, open: open })); }
+    catch (e) { /* storage unavailable: the pick lasts this session only */ }
+  }
+  // The remembered pick, minus any task no longer on the board.
+  const tvRemembered = () => tvMemory().pick.filter((u) => tvPickable(nodeOf(u)));
+  // Set on load when the screen was open; cleared once it reopens on the loaded bid.
+  let tvReopen = tvMemory().open;
+
   function beginTvPick() {
     if (cardDrag) cancelCardDrag();
     if (rankPick) cancelRankPick();
@@ -3327,7 +3346,7 @@
     setNowPanel(false);
     setNotesPanel(false);
     setTmplPanel(false);
-    tvPick = [];
+    tvPick = tvRemembered();
     svg.classList.add("tvpicking");
     refreshTvPick();
   }
@@ -3372,8 +3391,15 @@
 
   function startTunnel() {
     if (!tvPick || !tvPick.length) return;
-    tvShown = tvPick.slice();
+    const pick = tvPick.slice();
     cancelTvPick();
+    openTunnel(pick);
+  }
+
+  function openTunnel(pick) {
+    tvShown = pick;
+    tvReopen = false;
+    tvRemember(pick, true);
     $("tvScreen").hidden = false;
     buildTunnel();
     $("tvClose").focus();
@@ -3384,6 +3410,7 @@
     if (document.activeElement && document.activeElement.closest("#tvList")) {
       document.activeElement.blur();   // saves a notes edit in progress
     }
+    tvRemember(tvShown, false);
     tvShown = null;
     $("tvScreen").hidden = true;
     $("tvList").innerHTML = "";
@@ -5826,6 +5853,10 @@
     render(g);
     if (tvPick) refreshTvPick();
     drawTunnel();
+    if (tvReopen && !tvShown) {
+      const pick = tvRemembered();   // empty until a bid holding the pick has loaded
+      if (pick.length) openTunnel(pick);
+    }
     stats(g);
     refreshFilter();
     refreshPrereqs();
