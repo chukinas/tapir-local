@@ -861,6 +861,9 @@ show through.
 - The checkbox is wired to the task's status, the same as the card's tick
   box on the board: ticking it marks the task complete, and unticking it
   reopens it, each as one Ctrl+Z step.
+- **GIVEN** a task on the Tunnel Vision screen, **WHEN** its description is
+  clicked, **THEN** the task's status stays as it was; only a click on the
+  checkbox itself ticks or unticks it.
 - Completed tasks always sit at the bottom of the list, below every open
   task, however they came to be completed — including tasks already
   complete when the screen opens. That order is the pick order.
