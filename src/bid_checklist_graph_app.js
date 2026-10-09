@@ -5846,6 +5846,32 @@
   });
   titleBox.addEventListener("blur", () => { freshTask = null; });
 
+  // Ctrl+J / Ctrl+K in any textarea move the cursor down / up one typed line,
+  // landing at the end of that line. Captured so the browser's own Ctrl+J
+  // (Downloads) and Ctrl+K (search) never fire while typing.
+  document.addEventListener("keydown", (e) => {
+    const box = e.target;
+    if (!box || box.tagName !== "TEXTAREA") return;
+    if (!e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.isComposing) return;
+    const k = e.key.toLowerCase();
+    if (k !== "j" && k !== "k") return;
+    e.preventDefault();
+    const v = box.value, at = box.selectionEnd;
+    let to;
+    if (k === "j") {
+      const nl = v.indexOf("\n", at);
+      if (nl < 0) to = v.length;
+      else {
+        const next = v.indexOf("\n", nl + 1);
+        to = next < 0 ? v.length : next;
+      }
+    } else {
+      const lineStart = v.lastIndexOf("\n", box.selectionStart - 1) + 1;
+      to = lineStart === 0 ? 0 : lineStart - 1;   // the previous line's end sits just before this line's newline
+    }
+    box.setSelectionRange(to, to);
+  }, true);
+
   document.addEventListener("keydown", (e) => {
     const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
