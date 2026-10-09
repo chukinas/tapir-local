@@ -10,3 +10,6 @@ Thumbs.db
 # Scratch
 *.tmp
 *.bak
+
+# Claude Code local tooling (preview server config, machine-specific)
+.claude/
