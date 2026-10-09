@@ -1161,17 +1161,46 @@ Nodes glide to their new places on a structural edit; anything leaving fades out
 
 ### Keyboard shortcuts
 
-A **?** button sits at the right end of the nav, after **+ Task**. Clicking
-it drops a small panel down from under it listing every single-key
-shortcut, one row per key, the key on the left and what it does on the
-right. Clicking **?** again, clicking anywhere outside the panel, or Escape
+A **?** button floats in the bottom-right corner of the screen, on top of
+everything else — the board, the nav, every flyout and the Tunnel Vision
+screen — so it is visible and clickable in Tunnel Vision too. Clicking it
+opens a small panel upward from above it listing every keyboard shortcut,
+one row per key, the key on the left and what it does on the right. The rows
+sit in three groups, each under a small heading naming where its keys work:
+**On the board**, **In a note box or the scratchpad** and **In the Find
+box**. The panel lists exactly these rows, in this order:
+
+| Group                          | Key         | Does                                                       |
+| ------------------------------ | ----------- | ---------------------------------------------------------- |
+| On the board                   | T           | Toggle **Temporary** on the active task, gate, box or link |
+| On the board                   | Delete      | Delete the active task, gate, box or link                  |
+| On the board                   | N           | Add a new task, as **+ Task** does                         |
+| On the board                   | /           | Jump to the Find box                                       |
+| On the board                   | Ctrl+Z      | Undo                                                       |
+| On the board                   | Ctrl+S      | Save now                                                   |
+| On the board                   | Esc         | Close what's open, innermost first                         |
+| In a note box or the scratchpad | Ctrl+L     | Add a checklist marker to the line, or tick / untick it    |
+| In a note box or the scratchpad | Enter      | On a checklist line, start the next item                   |
+| In a note box or the scratchpad | Ctrl+Enter | Save the note; in the scratchpad, save it as a task        |
+| In the Find box                | Enter       | Next match                                                 |
+| In the Find box                | Shift+Enter | Previous match                                             |
+
+Each key behaves as described with its feature: Ctrl+L and Enter on a
+checklist line with the note checklists (section 10), Ctrl+Enter with each
+note box and the scratchpad, `/` and the Find box keys under section 6,
+"Search", and Ctrl+Z and Escape in section 9. Ctrl+S, when there are unsaved
+changes, saves to the linked file, or opens **Save as…** when no file is
+linked; it works from inside a text field too. The panel grows no wider than the screen
+allows and scrolls when it is taller than the screen.
+
+Clicking **?** again, clicking anywhere outside the panel, or Escape
 closes it.
 
-| Key    | Does                                                        |
-| ------ | ----------------------------------------------------------- |
-| T      | Toggles **Temporary** on the active task, gate, box or link |
-| Delete | Deletes the active task, gate, box or link                  |
-| N      | Adds a new task, as **+ Task** does                         |
+- **GIVEN** the Tunnel Vision screen is open and the shortcuts panel is
+  open over it, **WHEN** Escape is pressed, **THEN** the panel closes and
+  the Tunnel Vision screen stays open.
+
+T, Delete and N, the single-key shortcuts, work as follows.
 
 The **active** item is the one currently selected: the task, gate or box
 whose Node Details Flyout is open, or the selected link.
