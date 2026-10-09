@@ -1169,9 +1169,10 @@ everything else — the board, the nav, every flyout and the Tunnel Vision
 screen — so it is visible and clickable in Tunnel Vision too. Clicking it
 opens a small panel upward from above it listing every keyboard shortcut,
 one row per key, the key on the left and what it does on the right. The rows
-sit in three groups, each under a small heading naming where its keys work:
-**On the board**, **In a note box or the scratchpad** and **In the Find
-box**. The panel lists exactly these rows, in this order:
+sit in four groups, each under a small heading naming where its keys work:
+**On the board**, **In any multi-line text box**, **In a note box or the
+scratchpad** and **In the Find box**. The panel lists exactly these rows, in
+this order:
 
 | Group                          | Key         | Does                                                       |
 | ------------------------------ | ----------- | ---------------------------------------------------------- |
@@ -1182,6 +1183,8 @@ box**. The panel lists exactly these rows, in this order:
 | On the board                   | Ctrl+Z      | Undo                                                       |
 | On the board                   | Ctrl+S      | Save now                                                   |
 | On the board                   | Esc         | Close what's open, innermost first                         |
+| In any multi-line text box     | Ctrl+J      | Move the cursor down a line                                |
+| In any multi-line text box     | Ctrl+K      | Move the cursor up a line                                  |
 | In a note box or the scratchpad | Ctrl+L     | Add a checklist marker to the line, or tick / untick it    |
 | In a note box or the scratchpad | Enter      | On a checklist line, start the next item                   |
 | In a note box or the scratchpad | Ctrl+Enter | Save the note; in the scratchpad, save it as a task        |
@@ -1202,6 +1205,24 @@ closes it.
 - **GIVEN** the Tunnel Vision screen is open and the shortcuts panel is
   open over it, **WHEN** Escape is pressed, **THEN** the panel closes and
   the Tunnel Vision screen stays open.
+
+Ctrl+J and Ctrl+K are Vim-style line moves for every multi-line text box:
+the Node Details Flyout's description, Details and both note fields, the
+Tunnel Vision screen's note boxes and its scratchpad.
+
+- **GIVEN** the cursor is in a multi-line text box, **WHEN** Ctrl+J is
+  pressed, **THEN** the cursor moves down one line.
+- **GIVEN** the cursor is in a multi-line text box, **WHEN** Ctrl+K is
+  pressed, **THEN** the cursor moves up one line.
+- A line is a line of the text as typed, from one Enter to the next; a long
+  line wrapped across several rows of the box is one line. When Ctrl+J or
+  Ctrl+K moves the cursor onto another line, it lands at the end of that
+  line, just before its newline (on the last line, which has none, at the
+  end of the text). On the last line, Ctrl+J moves the cursor to the end of
+  the text; on the first line, Ctrl+K moves it to the start.
+- The move collapses any selection, changes no text and is not a Ctrl+Z
+  step; the box keeps focus. The key goes to the box only — the browser does
+  nothing else with it.
 
 T, Delete and N, the single-key shortcuts, work as follows.
 
