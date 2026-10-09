@@ -200,15 +200,28 @@ header {
 
 #fileMenu .sep { height: 1px; margin: 5px 2px 9px; background: var(--line); }
 
-/* Keyboard shortcuts: the ? button at the right end of the nav and its panel */
-.keyshelp { position: relative; display: flex; }
-#keysHelp { min-width: 30px; font-weight: 600; }
+/* Keyboard shortcuts: the ? button floating in the bottom-right corner, over
+   everything (Tunnel Vision included), and its panel opening upward */
+.keyshelp {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1001;
+  display: flex;
+}
+#keysHelp {
+  min-width: 30px;
+  font-weight: 600;
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+}
 #keysPanel {
   position: absolute;
-  top: calc(100% + 4px);
+  bottom: calc(100% + 6px);
   right: 0;
-  z-index: 20;
-  min-width: 280px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
   padding: 8px 10px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -217,6 +230,15 @@ header {
 }
 #keysPanel table { border-collapse: collapse; width: 100%; }
 #keysPanel td { padding: 4px 6px; vertical-align: top; font-size: 13px; }
+#keysPanel .grp th {
+  padding: 10px 6px 3px;
+  text-align: left;
+  font: 600 11px "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+#keysPanel .grp:first-child th { padding-top: 2px; }
 #keysPanel td:first-child { width: 1%; white-space: nowrap; }
 #keysPanel kbd {
   display: inline-block;

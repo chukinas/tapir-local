@@ -5521,12 +5521,12 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
+    if (!$("keysPanel").hidden) { setKeysPanel(false); return; }   // it floats over Tunnel Vision too
     if (tvShown) { closeTunnel(); return; }
     if ($("tagPicker").open) return;           // the picker's own cancel closes it
     if (document.activeElement === $("insTitle")) return;
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;
-    if (!$("keysPanel").hidden) { setKeysPanel(false); return; }
     if (!$("fileMenu").hidden) { setFileMenu(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
