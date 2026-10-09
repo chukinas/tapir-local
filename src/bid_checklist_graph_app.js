@@ -3454,8 +3454,9 @@
           tvRemember([], false);   // a finished session leaves nothing to pick back up
         }
       });
-      const label = document.createElement("label");
-      label.htmlFor = box.id;
+      // Plain text, not a <label>: only the box itself ticks the task.
+      const label = document.createElement("span");
+      label.className = "tvdesc";
       const btns = document.createElement("div");
       btns.className = "tvcardbtns";
       btns.append(
@@ -3620,7 +3621,7 @@
       li.hidden = false;
       li.classList.toggle("done", !!n.done);
       li.querySelector("input[type=checkbox]").checked = !!n.done;
-      li.querySelector("label").textContent = n.description || "(untitled task)";
+      li.querySelector(".tvdesc").textContent = n.description || "(untitled task)";
       const perm = li.querySelector(".tvperm");
       perm.hidden = !n.details;
       perm.querySelector("p").textContent = n.details || "";

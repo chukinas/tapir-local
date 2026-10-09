@@ -1611,10 +1611,10 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
   accent-color: var(--accent);
   cursor: pointer;
 }
-#tvList .tvhead label { flex: 1; cursor: pointer; overflow-wrap: anywhere; }
+#tvList .tvhead .tvdesc { flex: 1; overflow-wrap: anywhere; }
 /* Half-faded over the near-black backdrop: halfway between the card and the dark. */
 #tvList li.done { opacity: .5; }
-#tvList li.done .tvhead label { text-decoration: line-through; color: var(--ink-3); }
+#tvList li.done .tvhead .tvdesc { text-decoration: line-through; color: var(--ink-3); }
 #tvList .tvcardbtns { flex: none; display: flex; gap: 4px; margin-top: 2px; }
 #tvList .tvcardbtns button {
   width: 28px;
