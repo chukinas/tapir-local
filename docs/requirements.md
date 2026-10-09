@@ -861,8 +861,35 @@ show through.
 - The checkbox is wired to the task's status, the same as the card's tick
   box on the board: ticking it marks the task complete, and unticking it
   reopens it, each as one Ctrl+Z step.
-- A completed task stays on the screen in its place, its description struck
-  through.
+- Completed tasks always sit at the bottom of the list, below every open
+  task, however they came to be completed — including tasks already
+  complete when the screen opens. That order is the pick order.
+- **GIVEN** a task on the screen, **WHEN** its checkbox is ticked, **THEN**
+  its card moves to the bottom of the list, below any task completed
+  earlier. **GIVEN** a completed task on the screen, **WHEN** its checkbox
+  is unticked, **THEN** its card moves to just above the completed tasks,
+  at the bottom of the open ones.
+- **GIVEN** one task on the screen is still open, **WHEN** its checkbox is
+  ticked, **THEN** the screen closes and returns to the board, as the
+  window's **×** does, and the remembered pick is cleared, so picking next
+  starts with nothing picked.
+- A completed task stays on the screen, greyed out — the whole
+  card, its notes included, drawn halfway between its usual look and the
+  screen's near-black backdrop — with its description struck through. Its
+  checkbox, notes box and card buttons still work as usual.
+- Each card's top-right corner holds three small buttons: **↑**, **↓** and
+  **×**.
+  - **↑** and **↓** swap the card with the one above or below it, and the
+    new order is the pick order from then on (the remembered pick and the
+    numbers on the board when picking next starts). A card moves only
+    among cards of its own kind — open among open, completed among
+    completed — so **↑** is disabled on the top card of its kind and **↓**
+    on the bottom one.
+  - **×** takes the task off the screen and out of the remembered pick; the
+    task itself is untouched on the board, and the cards below it move up.
+    **GIVEN** one task is on the screen, **WHEN** its **×** is clicked,
+    **THEN** the screen closes and returns to the board, as the window's
+    **×** does.
 - An **×** button in the top-right corner of the window closes the screen
   and returns to the board, as does Escape. The board then shows every
   change made on the screen.
@@ -879,8 +906,32 @@ apart from the bid file.
 - A remembered task that is no longer on the board (deleted, or removed by
   **Reset**) drops out of the pick, and the rest keep their order.
 
-It is a view, never an edit: the pick lives outside the bid file, and
-opening or closing the screen is not a Ctrl+Z step.
+**The scratchpad.** To the right of the picked tasks sits a **Scratchpad**
+— a blank text box for jotting down whatever comes up mid-work — with a
+**Save as task** button beneath it, disabled while the box is empty. Its
+top lines up with the top card. In a window too narrow for the two side by
+side, the scratchpad sits below the picked tasks.
+
+- **GIVEN** the scratchpad holds text, **WHEN** **Save as task** is clicked
+  or Ctrl+Enter is pressed in the box, **THEN** a new task is added to the
+  board, placed as **+ Task** places one: open, marked **Temporary**, its
+  description "Scratchpad" followed by the date and time it was saved
+  (e.g. "Scratchpad 2026-10-08 14:32"), and its per-job note holding the
+  scratchpad's text, with no links, tags, difficulty or permanent note.
+  The scratchpad then empties, ready for the next one. This is one Ctrl+Z
+  step.
+- The new task joins the board only; the picked tasks on the screen stay as
+  they are.
+- **GIVEN** the scratchpad holds text, **WHEN** the screen closes, **THEN**
+  that text is saved as a task first, exactly as **Save as task** does.
+- Enter on a checklist line and Ctrl+L work in the scratchpad as in the
+  Notes box. Escape in the scratchpad leaves the box, keeping its text and
+  keeping the screen open.
+
+Picking, the remembered pick, and opening or closing the screen are views,
+never edits: the pick lives outside the bid file, and none of them is a
+Ctrl+Z step. Edits made on the screen — ticking a task, editing its notes,
+saving the scratchpad — are ordinary edits to the bid.
 
 ---
 
