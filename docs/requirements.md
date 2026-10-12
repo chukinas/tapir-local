@@ -13,7 +13,8 @@ This document describes what the app does as of 23 September 2026.
 | ------------ | ------------------------------------------------------------------- |
 | Deliverable  | `bid_checklist_graph.html`, opened directly in a browser, plus a `src/` folder beside it holding `bid_checklist_graph.css` and `bid_checklist_graph_app.js` |
 | Data         | A JSON file per bid, edited in place through the browser's file API |
-| Users        | Liberty Integrated Solutions estimators, one at a time, offline     |
+| Users        | Liberty Integrated Solutions estimators, one at a time              |
+| Network      | An internet connection when the page opens: Tailwind CSS 4, daisyUI 5 and the webfonts load from public CDNs |
 | Not in scope | Server, login, multi-user editing, mobile layout                    |
 
 The board shows only what comes from a JSON file; until one is linked it is
@@ -1269,6 +1270,16 @@ whose Node Details Flyout is open, or the selected link.
 ## 10. Presentation
 
 - Light and dark, following the browser.
+- **Styling.** The app's controls — the toolbar, buttons, flyouts, menus,
+  dialogs, panels and form fields — are daisyUI components laid out with
+  Tailwind CSS utility classes, in daisyUI's stock `light` and `dark` themes,
+  picked by the browser's colour-scheme preference. Button labels are flat
+  text, crisp on a standard-density screen. Control text is regular weight:
+  13px on the toolbar-sized buttons and inputs, 12px on the smallest ones
+  (the Node Details Flyout's button rows, chips and menus' inline buttons). The board — task cards,
+  group boxes, links, arrowheads, the Next Up Band, loop rings and the focus
+  halo — keeps its own stylesheet and palette, including the rust-orange
+  accent (section 6, "Links").
 - **App icon.** A small directed graph on a rounded coral-orange square: two
   white prerequisite nodes stacked on the right, each joined by a white edge
   to a larger white node on the left — two tasks feeding a third. The icon is
