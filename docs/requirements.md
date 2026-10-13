@@ -850,15 +850,18 @@ show through.
 - The picked tasks sit centred on it, stacked one on top of the other in
   pick order, each as a large card holding a checkbox and the task's
   description, then the task's notes below them:
-  - **Permanent note** — when the task has one, its whole text, read-only.
+  - **Permanent note** — when the task has one, its whole text in a text
+    box, editable in place.
   - **Notes** — the task's per-job note in a text box, editable in place,
-    blank until something is typed. An edit saves when the cursor leaves the
-    box, or on Ctrl+Enter, the same as the Node Details Flyout's Notes field
-    and as one Ctrl+Z step; Escape in the box puts back the saved text and
-    leaves the box, keeping the screen open. Enter on a checklist line
-    starts the next `- [ ] ` item, and Ctrl+L adds or toggles the current
-    line's checklist marker, as in the flyout (section 10, "Checklists in
-    notes").
+    blank until something is typed.
+
+  Both note boxes edit the same way. An edit saves when the cursor leaves
+  the box, or on Ctrl+Enter, the same as the Node Details Flyout's
+  Permanent note and Notes fields, and as one Ctrl+Z step; Escape in the
+  box puts back the saved text and leaves the box, keeping the screen
+  open. Enter on a checklist line starts the next `- [ ] ` item, and
+  Ctrl+L adds or toggles the current line's checklist marker, as in the
+  flyout (section 10, "Checklists in notes").
 - The checkbox is wired to the task's status, the same as the card's tick
   box on the board: ticking it marks the task complete, and unticking it
   reopens it, each as one Ctrl+Z step.
@@ -880,7 +883,7 @@ show through.
 - A completed task stays on the screen, greyed out — the whole
   card, its notes included, drawn halfway between its usual look and the
   screen's near-black backdrop — with its description struck through. Its
-  checkbox, notes box and card buttons still work as usual.
+  checkbox, note boxes and card buttons still work as usual.
 - Each card's top-right corner holds three small buttons: **↑**, **↓** and
   **×**.
   - **↑** and **↓** swap the card with the one above or below it, and the
