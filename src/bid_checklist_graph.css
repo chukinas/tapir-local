@@ -795,12 +795,6 @@ main.now-open #edgeCard {
   text-transform: uppercase;
   color: var(--ui-muted);
 }
-#tvList .tvperm p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: 13.5px/1.45 var(--mono);
-}
 #tvList textarea, #tvPad textarea {
   resize: vertical;
   max-height: 40vh;

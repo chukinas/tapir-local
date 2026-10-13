@@ -3427,16 +3427,45 @@
     $("tvList").innerHTML = "";
   }
 
-  // Saves a Tunnel Vision card's per-job note, as the flyout's Notes field does.
-  function commitTvNotes(uuid, area) {
+  // Saves one of a Tunnel Vision card's note boxes — the permanent note
+  // ("details") or the per-job note ("notes") — as the flyout's fields do.
+  function commitTvNote(uuid, field, area) {
     const n = nodeOf(uuid);
     if (!n) return;
     const next = area.value.replace(/\s+$/, "");   // trailing blank lines add nothing
-    if (next === (n.notes || "")) return;
+    if (next === (n[field] || "")) return;
     pushHistory();
-    n.notes = next;
+    n[field] = next;
     safeBuild(serialize(), { keepView: true, keepFilter: true }, "saving notes");
     setDirty(true);
+  }
+
+  // A Tunnel Vision note box, editable in place: saves on blur or Ctrl+Enter,
+  // and Escape puts back the saved text.
+  function tvNoteBox(uuid, field, ariaLabel) {
+    const area = document.createElement("textarea");
+    area.rows = 3;
+    area.className = "textarea w-full";
+    area.spellcheck = false;
+    area.dataset.field = field;
+    area.setAttribute("aria-label", ariaLabel);
+    const fit = () => { area.style.height = "auto"; area.style.height = area.scrollHeight + 2 + "px"; };
+    area.addEventListener("input", fit);
+    area.addEventListener("blur", () => commitTvNote(uuid, field, area));
+    area.addEventListener("keydown", (e) => {
+      if (continueChecklist(area, e) || toggleChecklistMarker(area, e)) { fit(); return; }
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        const m = nodeOf(uuid);
+        area.value = (m && m[field]) || "";
+        fit();
+        area.blur();
+      } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        area.blur();
+      }
+    });
+    return area;
   }
 
   // The cards are made once per opening and refreshed in place after each
@@ -3480,33 +3509,11 @@
 
       const perm = document.createElement("div");
       perm.className = "tvperm";
-      const permText = document.createElement("p");
-      perm.append(tvNoteLabel("Permanent note"), permText);
+      perm.append(tvNoteLabel("Permanent note"), tvNoteBox(uuid, "details", "Permanent note for this task"));
 
-      const area = document.createElement("textarea");
-      area.rows = 3;
-      area.className = "textarea w-full";
-      area.spellcheck = false;
-      area.setAttribute("aria-label", "Notes for this task");
-      const fit = () => { area.style.height = "auto"; area.style.height = area.scrollHeight + 2 + "px"; };
-      area.addEventListener("input", fit);
-      area.addEventListener("blur", () => commitTvNotes(uuid, area));
-      area.addEventListener("keydown", (e) => {
-        if (continueChecklist(area, e) || toggleChecklistMarker(area, e)) { fit(); return; }
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          const m = nodeOf(uuid);
-          area.value = (m && m.notes) || "";
-          fit();
-          area.blur();
-        } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-          e.preventDefault();
-          area.blur();
-        }
-      });
       const notes = document.createElement("div");
       notes.className = "tvnotes";
-      notes.append(tvNoteLabel("Notes"), area);
+      notes.append(tvNoteLabel("Notes"), tvNoteBox(uuid, "notes", "Notes for this task"));
 
       li.append(head, perm, notes);
       list.append(li);
@@ -3634,15 +3641,13 @@
       li.classList.toggle("done", !!n.done);
       li.querySelector("input[type=checkbox]").checked = !!n.done;
       li.querySelector(".tvdesc").textContent = n.description || "(untitled task)";
-      const perm = li.querySelector(".tvperm");
-      perm.hidden = !n.details;
-      perm.querySelector("p").textContent = n.details || "";
-      const area = li.querySelector("textarea");
-      if (document.activeElement !== area) {
-        area.value = n.notes || "";
+      li.querySelector(".tvperm").hidden = !n.details;
+      li.querySelectorAll("textarea").forEach((area) => {
+        if (document.activeElement === area) return;
+        area.value = n[area.dataset.field] || "";
         area.style.height = "auto";
         area.style.height = area.scrollHeight + 2 + "px";
-      }
+      });
     });
   }
 
