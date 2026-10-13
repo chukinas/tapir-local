@@ -5,68 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Блок-схема</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23D85A30'/%3E%3Cpath d='M24 8 L9 16 L24 24' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='8' r='5.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='24' r='5.5' fill='%23fff'/%3E%3Ccircle cx='9' cy='16' r='6.5' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+  // daisyUI's stock light and dark themes, picked by the browser's colour-scheme preference
+  (() => {
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const set = () => { document.documentElement.dataset.theme = mq.matches ? "dark" : "light"; };
+    set();
+    mq.addEventListener("change", set);
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.0.43/daisyui.css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
 <link rel="stylesheet" href="src/bid_checklist_graph.css">
 </head>
-<body>
+<body class="bg-base-100 text-base-content">
 
 <div class="shell">
-  <header>
-    <div class="tabgroup" id="sideTabs">
-      <button id="nowToggle" aria-expanded="false"
+  <header class="navbar topbar min-h-0 flex-wrap gap-x-3 gap-y-2 px-4 py-2.5 bg-base-100 border-b border-base-300">
+    <div class="join" id="sideTabs">
+      <button id="nowToggle" class="btn btn-sm join-item" aria-expanded="false"
               title="Tasks with nothing waiting before them"><span>Up Next</span></button>
-      <button id="notesToggle" aria-expanded="false"
+      <button id="notesToggle" class="btn btn-sm join-item" aria-expanded="false"
               title="Notes flagged for the list" hidden><span></span></button>
-      <button id="tmplToggle" aria-expanded="false"
+      <button id="tmplToggle" class="btn btn-sm join-item" aria-expanded="false"
               title="Tasks kept for reuse — inject a copy onto the board"><span>Templates</span></button>
     </div>
-    <div class="viewctrls">
-      <button id="fitFocus" title="Fit the focus to view">Fit Focus</button>
-      <button id="fitNextUp" title="Fit the Next Up Band to view">Fit Next Up</button>
-      <button id="fit" title="Fit graph to view">Fit</button>
-      <button id="zin" title="Zoom in" aria-label="Zoom in">+</button>
-      <button id="zout" title="Zoom out" aria-label="Zoom out">−</button>
+    <div class="join">
+      <button id="fitFocus" class="btn btn-sm join-item" title="Fit the focus to view">Fit Focus</button>
+      <button id="fitNextUp" class="btn btn-sm join-item" title="Fit the Next Up Band to view">Fit Next Up</button>
+      <button id="fit" class="btn btn-sm join-item" title="Fit graph to view">Fit</button>
+      <button id="zin" class="btn btn-sm join-item" title="Zoom in" aria-label="Zoom in">+</button>
+      <button id="zout" class="btn btn-sm join-item" title="Zoom out" aria-label="Zoom out">−</button>
     </div>
-    <button id="prereqs" aria-pressed="false" disabled>Prereqs</button>
-    <button id="priority" aria-pressed="true">Priority</button>
-    <button id="tunnel" aria-pressed="false"
+    <button id="prereqs" class="btn btn-sm" aria-pressed="false" disabled>Prereqs</button>
+    <button id="priority" class="btn btn-sm" aria-pressed="true">Priority</button>
+    <button id="tunnel" class="btn btn-sm" aria-pressed="false"
             title="Pick up to three tasks to work on with everything else blacked out">Tunnel Vision</button>
-    <button id="tunnelStart" class="primary" hidden disabled
+    <button id="tunnelStart" class="btn btn-sm btn-primary" hidden disabled
             title="Pick at least one task first">Start!</button>
     <div class="brand">
       <svg class="logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#D85A30"/><path d="M22 10 L10 16 M22 22 L10 16" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="9" r="4" fill="#fff"/><circle cx="23" cy="23" r="4" fill="#fff"/><circle cx="9" cy="16" r="5" fill="#fff"/><path d="M6.5 16 l2 2 l3.5-4" stroke="#D85A30" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1>Блок-схема</h1>
       <span class="tag" id="fileTag">no file linked</span>
-      <span class="filegroup">
-        <button id="relink" class="primary" title="Grant write access and reconnect to this file" hidden>Relink</button>
+      <span class="filegroup join">
+        <button id="relink" class="btn btn-sm btn-primary join-item" title="Grant write access and reconnect to this file" hidden>Relink</button>
         <span class="badge" id="dirty" hidden>unsaved</span>
         <span class="filemore">
-          <button id="fileMore" aria-haspopup="true" aria-expanded="false" title="File" aria-label="File menu">…</button>
-          <div id="fileMenu" hidden>
-            <button type="button" class="wide" id="openFile">Open</button>
-            <button type="button" class="wide" id="save" disabled>Save now</button>
-            <button type="button" class="wide" id="saveAs">Save as…</button>
-            <button type="button" class="wide" id="closeFile" disabled>Close</button>
-            <div class="sep"></div>
-            <button type="button" class="wide" id="resetBid">Reset</button>
-            <p id="resetWhat" hidden></p>
+          <button id="fileMore" class="btn btn-sm join-item" aria-haspopup="true" aria-expanded="false" title="File" aria-label="File menu">…</button>
+          <div id="fileMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
+            <ul class="menu menu-sm w-full p-0">
+              <li><button type="button" id="openFile">Open</button></li>
+              <li><button type="button" id="save" disabled>Save now</button></li>
+              <li><button type="button" id="saveAs">Save as…</button></li>
+              <li><button type="button" id="closeFile" disabled>Close</button></li>
+              <li class="sep" role="separator"></li>
+              <li><button type="button" id="resetBid">Reset</button></li>
+            </ul>
+            <p id="resetWhat" class="text-xs text-error" hidden></p>
           </div>
         </span>
       </span>
-      <span class="warn" id="warn" tabindex="0" hidden></span>
+      <span class="badge badge-sm badge-outline badge-warning warn" id="warn" tabindex="0" hidden></span>
     </div>
     <div class="tools">
-      <span class="find">
+      <label class="find input input-sm">
         <input id="search" type="text" placeholder="Find a task…" aria-label="Find a task"
                spellcheck="false" autocomplete="off">
         <span class="hits" id="hits"></span>
-        <button id="clearSearch" class="clear" hidden aria-label="Clear search" title="Clear search">×</button>
-      </span>
-      <button id="hideFilter" aria-pressed="false"
+        <button id="clearSearch" class="btn btn-ghost btn-xs btn-circle" hidden aria-label="Clear search" title="Clear search">×</button>
+      </label>
+      <button id="hideFilter" class="btn btn-sm" aria-pressed="false"
               title="Show or hide completed tasks, out-of-scope work and passed gates"></button>
-      <button id="addNode" title="Add a new task">+ Task</button>
+      <button id="addNode" class="btn btn-sm" title="Add a new task">+ Task</button>
     </div>
   </header>
 
@@ -104,26 +117,26 @@
     </svg>
 
     <div id="emptyHint" hidden>No file open — choose Open from the … menu beside the file name.</div>
-    <div id="toast" role="status" hidden></div>
+    <div id="toast" class="alert" role="status" hidden></div>
     <div id="msg" class="sr-only" role="status"></div>
 
-    <div class="card" id="linkbar" role="status">
+    <div class="panel floating bg-base-100 rounded-box border border-base-300 shadow-xl" id="linkbar" role="status">
       <span id="linkMsg"></span>
       <span class="linknew">
-        <input id="linkNew" type="text" placeholder="…or type a new task name"
+        <input id="linkNew" class="input input-sm" type="text" placeholder="…or type a new task name"
                aria-label="Create and link a new task" spellcheck="false" autocomplete="off">
-        <button id="linkCreate" type="button">Create</button>
+        <button id="linkCreate" class="btn btn-sm" type="button">Create</button>
       </span>
-      <button id="linkTemp" type="button" class="tempbtn" aria-pressed="false"
+      <button id="linkTemp" type="button" class="btn btn-xs tempbtn" aria-pressed="false"
               title="Create this link as temporary (dotted)">temporary</button>
-      <button id="dupeConfirm" type="button" hidden>Duplicate</button>
-      <kbd>Esc</kbd>
+      <button id="dupeConfirm" class="btn btn-sm btn-primary" type="button" hidden>Duplicate</button>
+      <kbd class="kbd kbd-sm">Esc</kbd>
       <div id="dupePicks" class="dupepicks" hidden></div>
       <ul id="linkHits" role="listbox" aria-label="Matching tasks" hidden></ul>
     </div>
 
-    <div class="card" id="edgeCard">
-      <button class="close" id="closeEdge" aria-label="Close link details">×</button>
+    <div class="panel floating bg-base-100 rounded-box border border-base-300 shadow-xl" id="edgeCard">
+      <button class="btn btn-ghost btn-sm btn-circle absolute top-2 right-2" id="closeEdge" aria-label="Close link details">×</button>
       <div class="eyebrow">Link</div>
       <div class="ends">
         <div class="step"><span class="tag">from</span><span id="edgeFrom"></span></div>
@@ -131,24 +144,24 @@
       </div>
       <div id="edgeKind"></div>
       <div class="row">
-        <button id="delEdge" class="danger">Delete link</button>
+        <button id="delEdge" class="btn btn-sm btn-error">Delete link</button>
         <span class="hint">or press Delete</span>
       </div>
-      <div id="edgeNote" class="hint" style="margin-top:8px"></div>
+      <div id="edgeNote" class="hint mt-2"></div>
     </div>
 
-    <div class="card" id="inspector">
+    <div class="panel flyout right bg-base-100 border-l border-base-300 shadow-xl" id="inspector">
       <div id="insBody">
         <div id="insTop">
-          <input type="checkbox" id="insDone" class="notmpl" aria-label="Complete">
+          <input type="checkbox" id="insDone" class="checkbox notmpl" aria-label="Complete">
           <textarea id="insTitle" rows="2" spellcheck="false" aria-label="Node description"></textarea>
         </div>
         <div id="insHint"></div>
         <div id="insBar">
-          <span class="seg">
-            <button type="button" id="insPSpec" class="notmpl" aria-pressed="false">Temporary</button>
-            <button type="button" id="insFocus" class="notmpl" aria-pressed="false">Focus</button>
-            <button type="button" id="insDiff" aria-haspopup="true" aria-expanded="false">
+          <span class="join">
+            <button type="button" id="insPSpec" class="btn btn-xs join-item notmpl" aria-pressed="false">Temporary</button>
+            <button type="button" id="insFocus" class="btn btn-xs join-item notmpl" aria-pressed="false">Focus</button>
+            <button type="button" id="insDiff" class="btn btn-xs join-item" aria-haspopup="true" aria-expanded="false">
               <span class="sizer">
                 <span data-level="">Difficulty</span>
                 <span data-level="easy">Small</span>
@@ -156,30 +169,30 @@
                 <span data-level="hard">Large</span>
               </span>
             </button>
-            <button type="button" id="insMore" class="notmpl" aria-haspopup="true" aria-expanded="false"
+            <button type="button" id="insMore" class="btn btn-xs join-item notmpl" aria-haspopup="true" aria-expanded="false"
                     title="More" aria-label="More options">⋯</button>
           </span>
-          <div id="diffMenu" hidden>
-            <button type="button" class="wide" data-level="easy">Small</button>
-            <button type="button" class="wide" data-level="medium">Medium</button>
-            <button type="button" class="wide" data-level="hard">Large</button>
+          <div id="diffMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
+            <ul class="menu menu-sm w-full p-0">
+              <li><button type="button" data-level="easy">Small</button></li>
+              <li><button type="button" data-level="medium">Medium</button></li>
+              <li><button type="button" data-level="hard">Large</button></li>
+            </ul>
           </div>
-          <div id="moreMenu" hidden>
-            <div class="item" style="display:block">
-              <button type="button" class="wide" id="moreDetails">Add permanent note</button>
-            </div>
-            <div class="item notmpl" style="display:block">
-              <button type="button" class="wide" id="dupNode">Duplicate</button>
-            </div>
-            <div class="item notmpl" id="makeTmplItem" style="display:block">
-              <button type="button" class="wide" id="makeTmpl"
-                      title="Keep a copy of this task in Templates for reuse">Make template</button>
-            </div>
-            <div class="item notmpl" id="reactItem" style="display:block">
-              <button type="button" class="wide" id="reactNode"
-                      title="Reopen this and every task that depends on it, all the way down the chain">Reactivate</button>
-            </div>
-            <div class="sep notmpl"></div>
+          <div id="moreMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
+            <ul class="menu menu-sm w-full p-0">
+              <li><button type="button" id="moreDetails">Add permanent note</button></li>
+              <li class="notmpl"><button type="button" id="dupNode">Duplicate</button></li>
+              <li class="notmpl" id="makeTmplItem">
+                <button type="button" id="makeTmpl"
+                        title="Keep a copy of this task in Templates for reuse">Make template</button>
+              </li>
+              <li class="notmpl" id="reactItem">
+                <button type="button" id="reactNode"
+                        title="Reopen this and every task that depends on it, all the way down the chain">Reactivate</button>
+              </li>
+              <li class="sep notmpl" role="separator"></li>
+            </ul>
             <div class="item notmpl"><span>Type</span><span id="insType"></span></div>
           </div>
         </div>
@@ -197,7 +210,7 @@
           <div class="noteshead">
             <span class="noteslabel">Permanent note</span>
           </div>
-          <textarea id="insDetails" rows="3" spellcheck="false"
+          <textarea id="insDetails" class="textarea" rows="3" spellcheck="false"
                     placeholder="Kept from job to job — how this task gets done"
                     aria-label="Details for this task"></textarea>
           <div class="hint" id="detailsHint"></div>
@@ -206,20 +219,20 @@
         <div id="notesWrap" class="notmpl">
           <div class="noteshead">
             <span class="noteslabel">Notes</span>
-            <label class="pinbox"><input type="checkbox" id="insPin"> <span>list in notes panel</span></label>
+            <label class="pinbox"><input type="checkbox" id="insPin" class="checkbox checkbox-xs"> <span>list in notes panel</span></label>
           </div>
-          <textarea id="insNotes" rows="3" spellcheck="false"
+          <textarea id="insNotes" class="textarea" rows="3" spellcheck="false"
                     aria-label="Notes for this task"></textarea>
           <div class="hint" id="notesHint"></div>
         </div>
 
         <div class="row" id="insActions">
-          <button id="delNode" class="danger">Delete task</button>
+          <button id="delNode" class="btn btn-sm btn-error">Delete task</button>
         </div>
       </div>
     </div>
 
-    <div class="card" id="tgPanel" aria-label="Temporary group">
+    <div class="panel flyout right bg-base-100 border-l border-base-300 shadow-xl" id="tgPanel" aria-label="Temporary group">
       <div id="tgBody">
         <div class="eyebrow">Temporary group</div>
         <input type="text" id="tgName" spellcheck="false" autocomplete="off" aria-label="Group name">
@@ -227,11 +240,11 @@
         <dl>
           <dt>Column</dt>
           <dd>
-            <span class="seg" id="tgCol">
-              <button type="button" data-col="auto">Auto</button>
-              <button type="button" data-col="before">Before next up</button>
-              <button type="button" data-col="next">Next up</button>
-              <button type="button" data-col="after">After next up</button>
+            <span class="join" id="tgCol">
+              <button type="button" class="btn btn-xs join-item" data-col="auto">Auto</button>
+              <button type="button" class="btn btn-xs join-item" data-col="before">Before next up</button>
+              <button type="button" class="btn btn-xs join-item" data-col="next">Next up</button>
+              <button type="button" class="btn btn-xs join-item" data-col="after">After next up</button>
             </span>
           </dd>
           <dt>Tasks</dt><dd id="tgTasks"></dd>
@@ -239,52 +252,52 @@
       </div>
     </div>
 
-    <dialog id="tagPicker" aria-label="Tags">
-      <div class="tpbody">
-        <header>
+    <dialog id="tagPicker" class="modal" aria-label="Tags">
+      <div class="modal-box tpbody">
+        <div class="tphead">
           <span>Tags</span>
           <span id="tagPickFor"></span>
-        </header>
+        </div>
         <div class="tplist" id="tagPickList"></div>
         <div class="tempnew">
-          <input type="text" id="tagPickNew" placeholder="new tag…" spellcheck="false"
+          <input type="text" id="tagPickNew" class="input input-sm" placeholder="new tag…" spellcheck="false"
                  autocomplete="off" aria-label="New tag">
-          <button type="button" id="tagPickAdd" title="Add this tag to the task">Add</button>
+          <button type="button" id="tagPickAdd" class="btn btn-sm" title="Add this tag to the task">Add</button>
         </div>
-        <div class="row">
-          <button type="button" id="tagPickClose" style="margin-left:auto">Close</button>
+        <div class="modal-action mt-0">
+          <button type="button" id="tagPickClose" class="btn btn-sm">Close</button>
         </div>
       </div>
     </dialog>
 
-    <div class="card" id="nowPanel" aria-label="Up Next Summary">
-      <header>
+    <div class="panel flyout left bg-base-100 border-r border-base-300 shadow-xl" id="nowPanel" aria-label="Up Next Summary">
+      <div class="panelhead">
         <span>Up Next Summary</span>
-        <button id="nowFit" style="margin-left:auto;padding:2px 8px"
+        <button id="nowFit" class="btn btn-xs ml-auto"
                 title="Fit the Next Up Band to view">Fit</button>
-        <button id="closeNow" aria-label="Close" style="padding:2px 8px">×</button>
-      </header>
+        <button id="closeNow" class="btn btn-ghost btn-xs btn-square" aria-label="Close">×</button>
+      </div>
       <ul id="nowList"></ul>
       <div id="nowEmpty" hidden></div>
     </div>
 
-    <div class="card" id="tmplPanel" aria-label="Templates">
-      <header>
+    <div class="panel flyout left bg-base-100 border-r border-base-300 shadow-xl" id="tmplPanel" aria-label="Templates">
+      <div class="panelhead">
         <span>Templates</span>
-        <button id="addTmpl" style="margin-left:auto;padding:2px 8px"
+        <button id="addTmpl" class="btn btn-xs btn-square ml-auto"
                 title="Add a new template" aria-label="Add a new template">+</button>
-        <button id="closeTmpl" aria-label="Close" style="padding:2px 8px">×</button>
-      </header>
+        <button id="closeTmpl" class="btn btn-ghost btn-xs btn-square" aria-label="Close">×</button>
+      </div>
       <ul id="tmplList"></ul>
       <div id="tmplEmpty" hidden></div>
     </div>
 
-    <div class="card" id="notesPanel" aria-label="Listed notes">
-      <header>
+    <div class="panel flyout left bg-base-100 border-r border-base-300 shadow-xl" id="notesPanel" aria-label="Listed notes">
+      <div class="panelhead">
         <span>Notes</span>
-        <span id="notesCount" style="margin-left:auto"></span>
-        <button id="closeNotes" style="padding:2px 8px">Close</button>
-      </header>
+        <span id="notesCount" class="ml-auto"></span>
+        <button id="closeNotes" class="btn btn-ghost btn-xs">Close</button>
+      </div>
       <ul id="notesList"></ul>
       <div id="notesEmpty" hidden></div>
     </div>
@@ -292,43 +305,43 @@
 </div>
 
 <div id="tvScreen" role="dialog" aria-modal="true" aria-label="Tunnel Vision" hidden>
-  <button type="button" id="tvClose" aria-label="Exit Tunnel Vision"
+  <button type="button" id="tvClose" class="btn btn-circle btn-lg" aria-label="Exit Tunnel Vision"
           title="Exit Tunnel Vision (Esc)">×</button>
   <div id="tvBody">
     <ol id="tvList"></ol>
     <div id="tvPad">
       <label class="tvnotelabel" for="tvPadText">Scratchpad</label>
-      <textarea id="tvPadText" rows="3" spellcheck="false"
+      <textarea id="tvPadText" class="textarea w-full" rows="3" spellcheck="false"
                 placeholder="Jot down whatever comes up…"></textarea>
-      <button type="button" id="tvPadSave" disabled
+      <button type="button" id="tvPadSave" class="btn btn-sm btn-primary" disabled
               title="Save the scratchpad as a new temporary task (Ctrl+Enter)">Save as task</button>
     </div>
   </div>
 </div>
 
 <span class="keyshelp">
-  <button id="keysHelp" aria-haspopup="true" aria-expanded="false"
+  <button id="keysHelp" class="btn btn-sm btn-circle shadow-md" aria-haspopup="true" aria-expanded="false"
           title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
-  <div id="keysPanel" hidden>
-    <table>
+  <div id="keysPanel" class="bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
+    <table class="table table-xs">
       <tr class="grp"><th colspan="2">On the board</th></tr>
-      <tr><td><kbd>T</kbd></td><td>Toggle <b>Temporary</b> on the active task, gate, box or link</td></tr>
-      <tr><td><kbd>Delete</kbd></td><td>Delete the active task, gate, box or link</td></tr>
-      <tr><td><kbd>N</kbd></td><td>Add a new task, as <b>+ Task</b> does</td></tr>
-      <tr><td><kbd>/</kbd></td><td>Jump to the Find box</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save now</td></tr>
-      <tr><td><kbd>Esc</kbd></td><td>Close what's open, innermost first</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">T</kbd></td><td>Toggle <b>Temporary</b> on the active task, gate, box or link</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Delete</kbd></td><td>Delete the active task, gate, box or link</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">N</kbd></td><td>Add a new task, as <b>+ Task</b> does</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">/</kbd></td><td>Jump to the Find box</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">Z</kbd></td><td>Undo</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">S</kbd></td><td>Save now</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Esc</kbd></td><td>Close what's open, innermost first</td></tr>
       <tr class="grp"><th colspan="2">In any multi-line text box</th></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Move the cursor down a line</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Move the cursor up a line</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">J</kbd></td><td>Move the cursor down a line</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">K</kbd></td><td>Move the cursor up a line</td></tr>
       <tr class="grp"><th colspan="2">In a note box or the scratchpad</th></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>Add a checklist marker to the line, or tick / untick it</td></tr>
-      <tr><td><kbd>Enter</kbd></td><td>On a checklist line, start the next item</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Save the note; in the scratchpad, save it as a task</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">L</kbd></td><td>Add a checklist marker to the line, or tick / untick it</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Enter</kbd></td><td>On a checklist line, start the next item</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">Enter</kbd></td><td>Save the note; in the scratchpad, save it as a task</td></tr>
       <tr class="grp"><th colspan="2">In the Find box</th></tr>
-      <tr><td><kbd>Enter</kbd></td><td>Next match</td></tr>
-      <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Previous match</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Enter</kbd></td><td>Next match</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">Shift</kbd>+<kbd class="kbd kbd-sm">Enter</kbd></td><td>Previous match</td></tr>
     </table>
   </div>
 </span>

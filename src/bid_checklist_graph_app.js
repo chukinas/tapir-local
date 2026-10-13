@@ -2104,10 +2104,11 @@
       $("delEdge").disabled = false;
       $("edgeNote").textContent = "";
       const seg = document.createElement("span");
-      seg.className = "seg";
+      seg.className = "join";
       [["permanent", false], ["temporary", true]].forEach(([label, isTemp]) => {
         const b = document.createElement("button");
         b.type = "button";
+        b.className = "btn btn-xs join-item";
         b.dataset.temp = String(isTemp);
         b.textContent = label;
         b.setAttribute("aria-pressed", String(!!e.temp === isTemp));
@@ -2512,6 +2513,7 @@
       desc.addEventListener("click", () => select(t.uuid));
       const inj = document.createElement("button");
       inj.type = "button";
+      inj.className = "btn btn-xs";
       inj.textContent = "Inject";
       inj.title = "Put a temporary copy of this task on the board";
       inj.addEventListener("click", () => injectTemplate(t.uuid));
@@ -2814,7 +2816,7 @@
   function setState(kind, text) {
     const el = $("dirty");
     el.hidden = false;
-    el.className = "badge " + kind;
+    el.className = "badge join-item " + { ok: "badge-ghost", busy: "badge-neutral", warn: "badge-warning", bad: "badge-error" }[kind];
     el.textContent = text;
   }
 
@@ -2874,6 +2876,7 @@
     clearTimeout(toastTimer);
     box.textContent = text;
     box.classList.toggle("error", !!error);
+    box.classList.toggle("alert-error", !!error);
     box.classList.remove("fade");
     box.hidden = false;
     note(text);
@@ -2960,6 +2963,7 @@
       if (n.done) li.className = "done";
       const b = document.createElement("button");
       b.type = "button";
+      b.className = "link link-hover text-left";
       b.textContent = n.description || "(untitled)";
       b.title = "Open this task's details";
       b.addEventListener("click", () => openDetailsAndCentre(n.uuid));
@@ -3046,6 +3050,7 @@
 
     const reset = document.createElement("button");
     reset.type = "button";
+    reset.className = "btn btn-sm justify-start";
     reset.textContent = "Reset";
     reset.disabled = !n.tgroup;
     reset.title = n.tgroup
@@ -3057,6 +3062,7 @@
     tempGroups().forEach((name) => {
       const b = document.createElement("button");
       b.type = "button";
+      b.className = "btn btn-sm justify-start";
       b.textContent = name;
       b.dataset.group = name;
       b.setAttribute("aria-pressed", String(n.tgroup === name));
@@ -3069,12 +3075,14 @@
     row.className = "tempnew";
     const inp = document.createElement("input");
     inp.type = "text";
+    inp.className = "input input-sm";
     inp.placeholder = "new group…";
     inp.spellcheck = false;
     inp.autocomplete = "off";
     inp.setAttribute("aria-label", "New temporary group");
     const go = document.createElement("button");
     go.type = "button";
+    go.className = "btn btn-sm";
     go.textContent = "Add";
     go.title = "Put this task in a group of that name";
     const submit = () => {
@@ -3138,6 +3146,7 @@
     lab.className = "pinbox";
     const cb = document.createElement("input");
     cb.type = "checkbox";
+    cb.className = "checkbox checkbox-xs";
     cb.checked = n.hideCleared;
     cb.addEventListener("change", () => setHideCleared(n.uuid, cb.checked));
     const txt = document.createElement("span");
@@ -3172,6 +3181,7 @@
     if (box.hidden) return;
     const inp = document.createElement("input");
     inp.type = "number";
+    inp.className = "input input-xs";
     inp.min = "1";
     inp.step = "1";
     inp.value = String(n.span);
@@ -3441,6 +3451,7 @@
       li.dataset.uuid = uuid;
       const box = document.createElement("input");
       box.type = "checkbox";
+      box.className = "checkbox checkbox-lg";
       box.id = "tv-" + uuid;
       box.addEventListener("change", () => {
         // A finished task sinks to the bottom, below any finished earlier.
@@ -3474,6 +3485,7 @@
 
       const area = document.createElement("textarea");
       area.rows = 3;
+      area.className = "textarea w-full";
       area.spellcheck = false;
       area.setAttribute("aria-label", "Notes for this task");
       const fit = () => { area.style.height = "auto"; area.style.height = area.scrollHeight + 2 + "px"; };
@@ -3505,7 +3517,7 @@
   function tvCardBtn(text, cls, title, onClick) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = cls;
+    b.className = cls + " btn btn-sm btn-square";
     b.textContent = text;
     b.title = title;
     b.setAttribute("aria-label", title);
@@ -3692,10 +3704,11 @@
     const box = $("insType");
     box.textContent = "";
     const seg = document.createElement("span");
-    seg.className = "seg";
+    seg.className = "join";
     [["task", false], ["gate", true]].forEach(([label, isGate]) => {
       const b = document.createElement("button");
       b.type = "button";
+      b.className = "btn btn-xs join-item";
       b.dataset.kind = label;
       b.textContent = label;
       b.setAttribute("aria-pressed", String(n.gate === isGate));
@@ -4325,6 +4338,7 @@
     const btn = (label, title, fn) => {
       const b = document.createElement("button");
       b.type = "button";
+      b.className = "btn btn-xs";
       b.textContent = label;
       b.title = title;
       b.addEventListener("click", fn);
@@ -4367,6 +4381,7 @@
       add.className = "nestadd";
       const inp = document.createElement("input");
       inp.type = "text";
+      inp.className = "input input-xs";
       inp.id = "nestNew";
       inp.placeholder = "name a task to put inside";
       inp.spellcheck = false;
@@ -4378,6 +4393,7 @@
       add.appendChild(inp);
       const go = document.createElement("button");
       go.type = "button";
+      go.className = "btn btn-xs";
       go.textContent = "Add";
       go.title = "Create this task inside the box";
       go.addEventListener("click", () => addNested(n.uuid));
@@ -4529,7 +4545,7 @@
     });
     const plus = document.createElement("button");
     plus.type = "button";
-    plus.className = "addtag";
+    plus.className = "addtag btn btn-xs btn-circle";
     plus.textContent = "+";
     plus.title = "Pick tags for this task";
     plus.setAttribute("aria-label", "Pick tags");
@@ -4582,6 +4598,7 @@
       const on = n.tags.includes(t);
       const b = document.createElement("button");
       b.type = "button";
+      b.className = "btn btn-xs rounded-full";
       b.textContent = t;
       b.setAttribute("aria-pressed", String(on));
       b.title = on ? "Remove this tag from the task" : "Add this tag to the task";
@@ -4703,6 +4720,7 @@
     row.className = "nowRow";
     const box = document.createElement("input");
     box.type = "checkbox";
+    box.className = "checkbox checkbox-xs";
     box.checked = !!n.done;
     box.title = n.done ? "Completed — click to reopen" : "Mark complete";
     box.addEventListener("click", (ev) => ev.stopPropagation());
@@ -4761,6 +4779,7 @@
       head.className = "nowGroupHead";
       const chk = document.createElement("input");
       chk.type = "checkbox";
+      chk.className = "checkbox checkbox-xs";
       chk.checked = !!box.done;
       chk.disabled = true;
       chk.title = "Everything inside this box is finished";
@@ -5079,6 +5098,7 @@
     say.textContent = "Not on the canvas — finished work is hidden.";
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.className = "btn btn-xs";
     btn.textContent = "Show it";
     btn.title = "Show finished work and jump to this task";
     btn.addEventListener("click", () => {

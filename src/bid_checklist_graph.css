@@ -90,16 +90,38 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 20px -10px rgba(0, 0, 0, .6);
 }
 
-* { box-sizing: border-box; }
+/* ====================================================================
+   Controls: daisyUI components on Tailwind CSS, in daisyUI's stock light
+   and dark themes. The rules below only place them and fill the gaps the
+   components leave; colours come from the theme's --color-* variables.
+   ==================================================================== */
+
+:root {
+  --ui-muted: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+  --ui-soft: color-mix(in oklab, var(--color-base-content) 78%, transparent);
+  --ui-line: var(--color-base-300);
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
 
 body {
   margin: 0;
-  background: var(--ground);
-  color: var(--ink);
   font-family: Archivo, "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+}
+
+/* a display rule of our own outranks the browser's [hidden], so say it here */
+[hidden] { display: none !important; }
+
+/* heard by a screen reader, never drawn */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .shell {
@@ -109,201 +131,68 @@ body {
   min-height: 480px;
 }
 
-/* ---------- header ---------- */
+/* A pressed toggle takes the theme's primary colour. */
+.btn[aria-pressed="true"], .btn.on {
+  --btn-color: var(--color-primary);
+  --btn-fg: var(--color-primary-content);
+}
+.btn:disabled { cursor: not-allowed; }
+/* daisyUI's half-pixel text shadow ghosts the label on a 1x screen */
+.btn { text-shadow: none; font-weight: 400; }
+/* 13px regular reads crisply on a 1x screen; the smallest controls stay at 12px */
+.btn-sm, .input-sm { font-size: 13px; }
+.btn-xs, .input-xs { font-size: 12px; }
 
-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding: 12px 18px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+/* A join whose leading items are hidden rounds off its first visible one. */
+.join > [hidden]:first-child + .join-item,
+.join > [hidden]:first-child + [hidden] + .join-item {
+  --join-ss: var(--radius-field);
+  --join-es: var(--radius-field);
 }
 
+/* ---------- nav ---------- */
+
 .brand { display: flex; align-items: baseline; gap: 10px; }
-
 .brand .logo { width: 32px; height: 32px; flex: none; align-self: center; }
-
 .brand h1 {
   margin: 0;
   font-size: 19px;
   font-weight: 700;
   letter-spacing: -0.015em;
 }
-
 .brand .tag {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-family: var(--mono);
   font-size: 11.5px;
   letter-spacing: .02em;
-  color: var(--ink-2);
+  color: var(--ui-soft);
   max-width: 46vw;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.brand .tag.nofile { color: var(--ui-muted); font-style: italic; }
 
-.brand .tag.nofile { color: var(--ink-3); opacity: .72; font-style: italic; }
-
-/* Relink, the save-state badge and the file menu's ellipsis read as one
-   grouped control beside the file name; whichever is showing first takes the
-   group's rounded left end, and the ellipsis always takes the right. */
-.filegroup { display: flex; align-items: center; align-self: center; }
-.filegroup [hidden] { display: none; }
-.filegroup > * { margin-left: -1px; }
-.filegroup > :first-child { margin-left: 0; }
-
-#relink, .brand .filegroup .badge, #fileMore { border-radius: 0; }
-#relink { border-radius: 5px 0 0 5px; }
-#relink[hidden] + .badge { border-radius: 5px 0 0 5px; margin-left: 0; }
-#fileMore { border-radius: 0 5px 5px 0; }
-#relink[hidden] + .badge[hidden] + .filemore { margin-left: 0; }
-#relink[hidden] + .badge[hidden] + .filemore #fileMore { border-radius: 5px; }
-
-/* .brand-qualified to outrank the header's `.brand .warn` pill, since the
-   badge takes the `warn` class while anything is unsaved */
-.brand .filegroup .badge {
-  cursor: default;
-  font: inherit;
-  font-size: 13px;
-  letter-spacing: normal;
-  text-transform: none;
-  padding: 5px 11px;
-}
-
-/* Relink's red border stays whole on all four sides, over its neighbour's grey seam */
-#relink { position: relative; z-index: 1; }
-.filegroup button:hover, .filegroup button:focus-visible { position: relative; z-index: 2; }
-
+/* Relink, the save-state badge and the file menu's ellipsis: one joined control */
+.filegroup { align-self: center; }
 .filemore { position: relative; display: flex; }
-
-#fileMenu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 20;
-  min-width: 190px;
-  padding: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
+#dirty {
+  height: 2rem;
+  padding-inline: 11px;
+  font-size: 13px;
+  cursor: default;
+  border-start-start-radius: var(--join-ss, 0);
+  border-start-end-radius: var(--join-se, 0);
+  border-end-end-radius: var(--join-ee, 0);
+  border-end-start-radius: var(--join-es, 0);
+}
+#relink[hidden] + #dirty[hidden] + .filemore #fileMore {
+  --join-ss: var(--radius-field);
+  --join-es: var(--radius-field);
 }
 
-#fileMenu button.wide {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin: 0 0 4px;
-  border-radius: 5px;
-}
-
-#fileMenu .sep { height: 1px; margin: 5px 2px 9px; background: var(--line); }
-
-/* Keyboard shortcuts: the ? button floating in the bottom-right corner, over
-   everything (Tunnel Vision included), and its panel opening upward */
-.keyshelp {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 1001;
-  display: flex;
-}
-#keysHelp {
-  min-width: 30px;
-  font-weight: 600;
-  background: var(--surface);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
-}
-#keysPanel {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  right: 0;
-  width: min(360px, calc(100vw - 32px));
-  max-height: calc(100vh - 80px);
-  overflow-y: auto;
-  padding: 8px 10px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
-}
-#keysPanel table { border-collapse: collapse; width: 100%; }
-#keysPanel td { padding: 4px 6px; vertical-align: top; font-size: 13px; }
-#keysPanel .grp th {
-  padding: 10px 6px 3px;
-  text-align: left;
-  font: 600 11px "IBM Plex Mono", ui-monospace, monospace;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-#keysPanel .grp:first-child th { padding-top: 2px; }
-#keysPanel td:first-child { width: 1%; white-space: nowrap; }
-#keysPanel kbd {
-  display: inline-block;
-  min-width: 1.6em;
-  padding: 1px 6px;
-  text-align: center;
-  font: 600 12px ui-monospace, monospace;
-  border: 1px solid var(--line-strong);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-}
-
-#resetWhat {
-  margin: 2px 4px;
-  max-width: 260px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--accent-ink);
-}
-
-/* Hovering the loop badge paints the circle that causes it, so the link to
-   cut is obvious rather than something to hunt for. */
-#canvas.showloop .edgeg:not(.loop) { opacity: .12; }
-#canvas.showloop .node:not(.loop) { opacity: .3; }
-#canvas.showloop .edgeg.loop .edge { stroke: var(--loop); stroke-width: 2.5; marker-end: url(#arrow-loop); }
-#canvas.showloop .node.loop .box { stroke: var(--loop); stroke-width: 2.25; }
-#canvas.showloop .node.loop text.label { fill: var(--loop); }
-#canvas.showloop #gBand { opacity: .25; }
-
-.brand .warn.live { cursor: pointer; border-color: var(--loop); color: var(--loop); }
-
-.brand .warn {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .04em;
-  color: var(--accent-ink);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: 999px;
-  padding: 1px 8px;
-}
-
-/* the flyouts' handles: a tab group in the nav, left of the zoom controls */
-.tabgroup { display: flex; align-items: center; }
-
-.tabgroup button {
-  border-radius: 0;
-  margin-left: -1px;
-}
-
-.tabgroup button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
-.tabgroup button:last-child { border-radius: 0 5px 5px 0; }
-.tabgroup button:hover, .tabgroup button:focus-visible { position: relative; z-index: 1; }
-/* round off the Up Next tab's right edge too when the Notes tab is hidden next to it */
-.tabgroup button:has(+ button[hidden]) { border-radius: 5px; }
-
-.viewctrls { display: flex; align-items: center; }
-
-.viewctrls button {
-  border-radius: 0;
-  margin-left: -1px;
-}
-
-.viewctrls button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
-.viewctrls button:last-child { border-radius: 0 5px 5px 0; }
-.viewctrls button:hover, .viewctrls button:focus-visible { position: relative; z-index: 1; }
+/* the loop warning: hover lights the loop, click zooms to it */
+.brand .warn { font-family: var(--mono); letter-spacing: .04em; }
+.brand .warn.live { cursor: pointer; --badge-color: var(--color-error); }
 
 #prereqs {
   max-width: 220px;
@@ -314,69 +203,639 @@ header {
 
 .tools { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 
-.find { position: relative; display: inline-flex; align-items: center; }
-
-.find input {
-  width: 190px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 5px 82px 5px 10px;
-}
-
-.find input::placeholder { color: var(--ink-3); }
-.find input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-.find input.on { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
-
+.find { width: 210px; }
+.find input { min-width: 0; }
+.find:has(#search.on) { border-color: var(--color-primary); }
 .hits {
-  position: absolute;
-  right: 28px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  flex: none;
+  font-family: var(--mono);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-3);
+  color: var(--ui-muted);
+  pointer-events: none;
+}
+.hits.none { color: var(--color-error); }
+
+/* ---------- drop-down menus ---------- */
+
+.popmenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 190px;
+  padding: 6px;
+}
+#diffMenu, #moreMenu { z-index: 6; }
+#diffMenu { min-width: 120px; }
+.popmenu .menu li.sep { height: 1px; margin: 4px 2px; background: var(--ui-line); }
+.popmenu .menu button:disabled { opacity: .45; cursor: not-allowed; background: none; }
+#diffMenu button[aria-pressed="true"] { font-weight: 600; }
+#diffMenu button[aria-pressed="true"]::after { content: " ✓"; }
+#resetWhat { margin: 4px 8px 2px; max-width: 260px; line-height: 1.45; }
+#moreMenu .item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 6px;
+}
+#moreMenu .item > span:first-child {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+
+/* Keyboard shortcuts: the ? button floating in the bottom-right corner, over
+   everything (Tunnel Vision included), and its panel opening upward */
+.keyshelp {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1001;
+  display: flex;
+}
+#keysPanel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 6px 4px;
+}
+#keysPanel td { vertical-align: top; font-size: 13px; }
+#keysPanel td:first-child { width: 1%; white-space: nowrap; }
+#keysPanel .grp th {
+  padding-top: 10px;
+  font: 600 11px var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+#keysPanel .grp:first-child th { padding-top: 2px; }
+
+/* ---------- floating panels ---------- */
+
+.panel { position: absolute; }
+
+/* the outcome of a file-menu action, briefly, at the bottom of the board */
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 30;
+  width: max-content;
+  max-width: min(620px, calc(100% - 32px));
+  padding: 9px 14px;
+  font-size: 13px;
+  transition: opacity .3s ease;
+}
+#toast.fade { opacity: 0; }
+#toast.error { cursor: pointer; }
+
+/* the one line an empty board carries: no file is linked */
+#emptyHint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 32px);
+  font-size: 14px;
+  color: var(--ui-muted);
+  text-align: center;
   pointer-events: none;
 }
 
-.hits.none { color: var(--accent-ink); }
+.hint {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ui-muted);
+}
+.row { display: flex; gap: 8px; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.eyebrow {
+  color: var(--ui-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
 
-.find .clear {
-  position: absolute;
-  right: 4px;
-  padding: 0;
-  width: 19px;
-  height: 19px;
+/* ---------- link bar ---------- */
+
+#linkbar {
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  max-width: min(560px, calc(100% - 32px));
+  font-size: 13px;
+  z-index: 5;
+}
+#linkbar.show { display: flex; }
+#linkbar b { font-weight: 600; }
+#linkbar .why { color: var(--color-error); }
+.linknew { display: inline-flex; gap: 6px; align-items: center; }
+.linknew input { width: 210px; }
+.tempbtn {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* the boxes picked so far while duplicating a task into groups */
+.dupepicks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; margin: 2px 0 0; }
+
+/* the pick-a-box search results, on their own row under the bar */
+#linkHits {
+  flex: 1 0 100%;
+  margin: 2px 0 0;
+  padding: 4px 0 0;
+  list-style: none;
+  max-height: 232px;
+  overflow-y: auto;
+  border-top: 1px solid var(--ui-line);
+}
+#linkHits li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-field);
+  cursor: pointer;
+}
+#linkHits li:hover,
+#linkHits li[aria-selected="true"] { background: var(--color-base-200); }
+#linkHits li[aria-selected="true"] { outline: 1px solid var(--ui-line); }
+#linkHits li.tagoption { background: color-mix(in oklab, var(--color-primary) 6%, transparent); }
+#linkHits li.tagoption:hover,
+#linkHits li.tagoption[aria-selected="true"] {
+  background: color-mix(in oklab, var(--color-primary) 12%, transparent);
+}
+#linkHits .nm { flex: 1 1 auto; }
+#linkHits .nm b { font-weight: 700; color: var(--color-primary); }
+#linkHits .meta {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+#linkHits .none { cursor: default; color: var(--ui-soft); font-size: 12.5px; }
+#linkHits .none:hover { background: none; }
+
+/* ---------- link details ---------- */
+
+#edgeCard {
+  left: 16px;
+  bottom: 16px;
+  width: min(340px, calc(100% - 32px));
+  padding: 14px 16px;
+  display: none;
+  transition: left .22s ease, width .22s ease;
+}
+#edgeCard.show { display: block; }
+#edgeCard .ends { display: grid; gap: 4px; margin: 6px 0 10px; font-size: 14px; }
+#edgeCard .ends .step { display: flex; gap: 8px; align-items: baseline; }
+#edgeCard .ends .tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+  flex: none;
+  width: 44px;
+}
+#edgeKind { margin-bottom: 12px; }
+
+/* The notes, Up Next Summary and Templates flyouts occupy the same corner (only one
+   open at once), so slide the edge-card clear of whichever is open instead
+   of letting it sit on top of it. */
+main { --notes-w: min(400px, 100%); --now-w: min(400px, 100%); }
+main.notes-open #edgeCard {
+  left: calc(var(--notes-w) + 16px);
+  width: min(340px, calc(100% - var(--notes-w) - 32px));
+}
+main.tmpl-open #edgeCard,
+main.now-open #edgeCard {
+  left: calc(var(--now-w) + 16px);
+  width: min(340px, calc(100% - var(--now-w) - 32px));
+}
+/* Too narrow to sit side by side: let the details box win the overlap. */
+@media (max-width: 800px) {
+  main.notes-open #edgeCard,
+  main.now-open #edgeCard,
+  main.tmpl-open #edgeCard {
+    left: 16px;
+    width: min(340px, calc(100% - 32px));
+    z-index: 4;
+  }
+}
+
+/* ---------- flyouts ---------- */
+
+.flyout {
+  top: 0;
+  bottom: 0;
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  transition: transform .22s ease;
+  z-index: 3;
+}
+.flyout.right { right: 0; transform: translateX(100%); }
+.flyout.left { left: 0; transform: translateX(-100%); }
+.flyout.right.show, .flyout.left.open { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flyout, #edgeCard { transition: none; }
+}
+
+.panelhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ui-line);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.panelhead .btn { font-family: Archivo, sans-serif; letter-spacing: normal; text-transform: none; }
+
+/* ---------- node details ---------- */
+
+#insBody, #tgBody { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
+
+/* The description leads the flyout, its big status box beside it. */
+#insTop { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+#insDone { flex: none; margin: 6px 0 0; }
+#insDone:disabled { cursor: not-allowed; }
+
+#insTitle, #tgName {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 7px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+}
+#insTitle { flex: 1; resize: none; overflow: hidden; }
+#tgName { width: 100%; }
+#insTitle:hover, #tgName:hover { border-color: var(--ui-line); }
+#insTitle:focus, #tgName:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-base-200);
+}
+
+#insHint {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--ui-muted);
+  margin: 0 0 6px 40px;
+  height: 12px;
+}
+
+/* Temporary · Focus · Difficulty · ⋯ — the menus drop from under this row. */
+#insBar { position: relative; margin-bottom: 12px; }
+
+/* Difficulty keeps one width: every label is stacked in the same cell and
+   only the current one is visible, so the widest decides the size. */
+#insDiff .sizer { display: inline-grid; }
+#insDiff .sizer > span { grid-area: 1 / 1; visibility: hidden; }
+#insDiff .sizer > span.on { visibility: visible; }
+#insDiff[data-level="easy"] { --btn-color: var(--color-success); --btn-fg: var(--color-success-content); }
+#insDiff[data-level="medium"] { --btn-color: var(--color-warning); --btn-fg: var(--color-warning-content); }
+#insDiff[data-level="hard"] { --btn-color: var(--color-error); --btn-fg: var(--color-error-content); }
+
+/* A template's node details show only what its copies carry over. */
+#inspector.tmpl .notmpl { display: none !important; }
+#inspector.tmpl #insDiff {
+  --join-ss: var(--radius-field);
+  --join-se: var(--radius-field);
+  --join-es: var(--radius-field);
+  --join-ee: var(--radius-field);
+}
+
+#insWhere {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+  font-size: 12px;
+  color: var(--ui-soft);
+}
+#insWhere .btn { margin-left: auto; flex: none; }
+
+#inspector dl, #tgPanel dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+#tgPanel dl { gap: 8px 12px; }
+#inspector dt, #tgPanel dt {
+  color: var(--ui-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding-top: 3px;
+}
+#inspector dd, #tgPanel dd { margin: 0; color: var(--ui-soft); }
+#inspector dd ul { margin: 0; padding-left: 0; list-style: none; }
+
+.edgerow { display: flex; align-items: baseline; gap: 6px; }
+.edgerow span { flex: 1; min-width: 0; }
+.edgerow.offscreen span { color: var(--ui-muted); font-style: italic; }
+.edgerow.temprow span { border-bottom: 1px dotted var(--ui-muted); }
+
+/* the small × / ↻ inside a row or a chip */
+.cut {
+  flex: none;
+  cursor: pointer;
+  color: var(--ui-muted);
+  font-size: 13px;
   line-height: 1;
-  font-size: 15px;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.cut:hover { color: var(--color-error-content); background: var(--color-error); }
+.cut:focus-visible { outline: 1px solid var(--color-primary); }
+.cut:disabled { opacity: .3; cursor: not-allowed; }
+.cut:disabled:hover { color: var(--ui-muted); background: none; }
+
+.nestadd { display: flex; gap: 4px; flex: 1 1 150px; min-width: 130px; }
+.nestadd input { flex: 1 1 auto; min-width: 0; }
+.tempstack { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.tempnew { display: flex; gap: 4px; }
+.tempnew input { flex: 1 1 auto; min-width: 0; }
+#insWidth input { width: 4.5em; }
+
+/* a task's own tags, and the boxes picked while duplicating */
+.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.tagchip, .dupepick {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 10px;
+  font-size: 12.5px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: var(--color-base-200);
+}
+
+#notesWrap, #detailsWrap, #insActions { margin-top: 12px; }
+.noteshead { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+.noteslabel {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+.pinbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ui-soft);
+  cursor: pointer;
+}
+.pinbox input:disabled + span { color: var(--ui-muted); }
+.pinbox:has(input:disabled) { cursor: not-allowed; }
+
+#insNotes, #insDetails {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+#notesHint, #detailsHint { min-height: 13px; margin-top: 3px; }
+
+/* ---------- temporary group ---------- */
+
+#tgHint { min-height: 13px; margin: 3px 0 8px; }
+#tgCol { flex-wrap: wrap; }
+#tgTasks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+#tgTasks button { display: block; padding: 3px 0; color: var(--color-base-content); }
+#tgTasks .done button { color: var(--ui-muted); text-decoration: line-through; }
+
+/* ---------- tag picker ---------- */
+
+#tagPicker .tpbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, calc(100% - 32px));
+  padding: 14px 16px 16px;
+}
+#tagPicker .tphead { display: flex; align-items: baseline; gap: 8px; font-weight: 600; }
+#tagPickFor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--ui-muted);
+}
+#tagPicker .tplist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 50vh; overflow-y: auto; }
+#tagPicker .tplist .hint { font-size: 12.5px; }
+
+/* ---------- notes panel ---------- */
+
+#notesList, #tmplList { overflow-y: auto; padding: 6px; margin: 0; list-style: none; }
+#notesList li { padding: 9px 10px; border-radius: var(--radius-field); cursor: pointer; }
+#notesList li:hover { background: var(--color-base-200); }
+#notesList li + li, #tmplList li + li { border-top: 1px solid var(--ui-line); border-radius: 0; }
+#notesList .who { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+#notesList .body {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ui-soft);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#notesList .flags {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+  margin-top: 4px;
+}
+#notesEmpty, #nowEmpty, #tmplEmpty { padding: 16px 14px; font-size: 13px; color: var(--ui-soft); }
+
+/* ---------- Up Next Summary ---------- */
+
+#nowList { overflow-y: auto; margin: 0; padding: 12px 16px 12px 32px; list-style: disc; }
+#nowList li.nowTask { padding: 5px 0; }
+#nowList li.nowGroup { list-style: none; margin: 10px 0; }
+#nowList li.nowGroup:first-child { margin-top: 0; }
+.nowRow, .nowGroupHead { display: flex; align-items: flex-start; gap: 8px; }
+.nowGroupHead { font-weight: 600; }
+.nowSubList { list-style: disc; margin: 4px 0 0; padding-left: 20px; }
+.nowSubList li.nowTask { padding: 4px 0; }
+.nowRow .checkbox, .nowGroupHead .checkbox { margin: 3px 0 0; flex: none; }
+.nowDesc { cursor: pointer; line-height: 1.4; }
+.nowDesc:hover { text-decoration: underline; }
+.nowTask.done .nowDesc { color: var(--ui-muted); text-decoration: line-through; }
+
+/* ---------- Templates ---------- */
+
+#tmplList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-field);
+}
+#tmplList li.sel { background: var(--color-base-200); }
+.tmplDesc { flex: 1; cursor: pointer; line-height: 1.4; }
+.tmplDesc:hover { text-decoration: underline; }
+#tmplList li.sel .tmplDesc { font-weight: 600; }
+
+/* ---------- Tunnel Vision ---------- */
+
+/* Over everything — board, nav and flyouts — with the board barely showing through. */
+#tvScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--ink-3);
+  padding: 72px 16px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, .9);
 }
-
-.find .clear:hover { color: var(--ink); background: var(--line); border-color: transparent; }
-
-button {
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink-2);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 5px 11px;
-  cursor: pointer;
+#tvClose {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  font-size: 26px;
+  font-weight: 400;
+  --btn-color: rgba(255, 255, 255, .08);
+  --btn-fg: #fff;
+  --btn-border: rgba(255, 255, 255, .3);
 }
+#tvClose:hover { --btn-color: rgba(255, 255, 255, .18); }
+/* The picked tasks on the left, the scratchpad beside them on the right. */
+#tvBody {
+  margin: auto 0;
+  width: min(1000px, 100%);
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+@media (max-width: 860px) {
+  #tvBody { flex-direction: column; align-items: stretch; width: min(640px, 100%); }
+  #tvBody > #tvList, #tvBody > #tvPad { flex: none; }
+}
+#tvList {
+  flex: 1 1 640px;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+#tvList li {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 26px;
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  border: 1px solid var(--ui-line);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+}
+#tvList .tvhead { display: flex; align-items: flex-start; gap: 18px; font-size: 22px; line-height: 1.35; }
+#tvList .tvperm, #tvList .tvnotes { display: flex; flex-direction: column; gap: 4px; padding-left: 50px; }
+.tvnotelabel {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ui-muted);
+}
+#tvList .tvperm p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13.5px/1.45 var(--mono);
+}
+#tvList textarea, #tvPad textarea {
+  resize: vertical;
+  max-height: 40vh;
+  font: 13.5px/1.45 var(--mono);
+}
+#tvList .checkbox { flex: none; margin: 2px 0 0; }
+#tvList .tvhead .tvdesc { flex: 1; overflow-wrap: anywhere; }
+/* Half-faded over the near-black backdrop: halfway between the card and the dark. */
+#tvList li.done { opacity: .5; }
+#tvList li.done .tvhead .tvdesc { text-decoration: line-through; color: var(--ui-muted); }
+#tvList .tvcardbtns { flex: none; display: flex; gap: 4px; margin-top: 2px; }
+#tvPad {
+  flex: 0 1 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 26px 18px;
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  border: 1px dashed var(--ui-line);
+}
+#tvPad .btn { align-self: flex-end; }
 
-button:hover { color: var(--ink); border-color: var(--line-strong); }
-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-button.on { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
+/* ====================================================================
+   The board: its own stylesheet and palette (the tokens at the top).
+   ==================================================================== */
 
+/* Hovering the loop badge paints the circle that causes it, so the link to
+   cut is obvious rather than something to hunt for. */
+#canvas.showloop .edgeg:not(.loop) { opacity: .12; }
+#canvas.showloop .node:not(.loop) { opacity: .3; }
+#canvas.showloop .edgeg.loop .edge { stroke: var(--loop); stroke-width: 2.5; marker-end: url(#arrow-loop); }
+#canvas.showloop .node.loop .box { stroke: var(--loop); stroke-width: 2.25; }
+#canvas.showloop .node.loop text.label { fill: var(--loop); }
+#canvas.showloop #gBand { opacity: .25; }
 /* ---------- canvas ---------- */
 
 main {
@@ -506,22 +965,6 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 .node.closed .box { stroke-width: 1.75; }
 .node.closed .rail { fill: var(--line-strong); }
 
-.nestadd { display: flex; gap: 4px; flex: 1 1 150px; min-width: 130px; }
-.nestadd input { flex: 1 1 auto; min-width: 0; }
-
-.tempstack { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-.tempstack button { justify-content: flex-start; text-align: left; }
-.tempstack button[aria-pressed="true"] {
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  font-weight: 600;
-}
-.tempstack button:disabled { opacity: .45; cursor: default; }
-#insWidth input { width: 4.5em; font: inherit; }
-.tempnew { display: flex; gap: 4px; }
-.tempnew input { flex: 1 1 auto; min-width: 0; }
-
 .tick { cursor: pointer; }
 .tick.derived { cursor: default; }
 .tick.derived .tickbox { opacity: .55; }
@@ -568,58 +1011,6 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
   stroke: var(--accent);
   stroke-width: 2;
 }
-
-.seg { display: inline-flex; gap: 0; }
-
-.seg button {
-  border-radius: 0;
-  padding: 4px 10px;
-  font-size: 12px;
-  margin-left: -1px;
-}
-
-.seg button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; }
-.seg button:last-child { border-radius: 0 5px 5px 0; }
-.seg button[aria-pressed="true"] { color: var(--ink); font-weight: 600; z-index: 1; }
-.seg button[data-level="easy"][aria-pressed="true"] {
-  border-color: var(--diff-easy);
-  background: color-mix(in srgb, var(--diff-easy) 16%, var(--surface));
-}
-.seg button[data-level="medium"][aria-pressed="true"] {
-  border-color: var(--diff-med);
-  background: color-mix(in srgb, var(--diff-med) 16%, var(--surface));
-}
-.seg button[data-level="hard"][aria-pressed="true"] {
-  border-color: var(--diff-hard);
-  background: color-mix(in srgb, var(--diff-hard) 16%, var(--surface));
-}
-
-.seg button[data-done="true"][aria-pressed="true"] {
-  border-color: var(--done-fill);
-  background: color-mix(in srgb, var(--done-fill) 16%, var(--surface));
-}
-
-.seg button[data-kind="gate"][aria-pressed="true"] {
-  border-color: var(--gate);
-  background: color-mix(in srgb, var(--gate) 16%, var(--surface));
-}
-
-.seg button[data-kind="task"][aria-pressed="true"] {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
-}
-
-.seg button[data-scope="out"][aria-pressed="true"] {
-  color: #fff;
-  border-color: var(--done-fill);
-  background: var(--done-fill);
-}
-
-.seg button[data-scope="in"][aria-pressed="true"] {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
-}
-
 .node text.label {
   fill: var(--ink);
   font-family: Archivo, sans-serif;
@@ -692,816 +1083,12 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 .node.carddrag { opacity: .85; cursor: grabbing; }
 
 #ghost { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
-
-#linkbar {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  max-width: min(560px, calc(100% - 32px));
-  font-size: 13px;
-  color: var(--ink);
-}
-
-#linkbar.show { display: flex; }
-#linkbar { flex-wrap: wrap; }
-
-/* a display rule of our own outranks the browser's [hidden], so say it here */
-[hidden] { display: none !important; }
-
-.linknew { display: inline-flex; gap: 6px; align-items: center; }
-
-.linknew input {
-  width: 210px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 4px 8px;
-}
-
-.linknew input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-
-.tempbtn {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  padding: 4px 9px;
-}
-
-.tempbtn[aria-pressed="true"] {
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-/* the boxes picked so far while duplicating a task into groups */
-.dupepicks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; margin: 2px 0 0; }
-.dupepick {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 4px 3px 10px;
-  font-size: 12.5px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-
-/* a task's own tags, in the Node Details Flyout */
-.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
-.tagchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 4px 3px 10px;
-  font-size: 12.5px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-
-.tagchips .addtag { padding: 2px 9px; border-radius: 999px; line-height: 1.2; }
-
-/* the tag picker the Tags row's + opens: every tag in the file, toggled for one task */
-#tagPicker {
-  padding: 0;
-  width: min(340px, calc(100% - 32px));
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
-}
-#tagPicker::backdrop { background: rgba(22, 32, 43, .28); }
-#tagPicker .tpbody { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; }
-#tagPicker header { all: unset; display: flex; align-items: baseline; gap: 8px; font-weight: 600; }
-#tagPickFor {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 400;
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-#tagPicker .tplist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 50vh; overflow-y: auto; }
-#tagPicker .tplist button { border-radius: 999px; padding: 3px 10px; font-size: 12.5px; }
-#tagPicker .tplist button[aria-pressed="true"] {
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  font-weight: 600;
-}
-#tagPicker .tplist .hint { font-size: 12.5px; color: var(--ink-3); }
-
-/* a tag offered alongside tasks in the in/out search results */
-#linkHits li.tagoption { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-#linkHits li.tagoption:hover,
-#linkHits li.tagoption[aria-selected="true"] {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
 #ghost.temp { stroke-dasharray: 1.5 5; stroke-linecap: round; }
-
-/* the outcome of a file-menu action, briefly, at the bottom of the board */
-#toast {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  z-index: 30;
-  max-width: min(620px, calc(100% - 32px));
-  padding: 9px 14px;
-  font-size: 13px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
-  transition: opacity .3s ease;
-}
-
-#toast[hidden] { display: none; }
-
-/* the one line an empty board carries: no file is linked */
-#emptyHint {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  max-width: calc(100% - 32px);
-  font-size: 14px;
-  color: var(--ink-3);
-  text-align: center;
-  pointer-events: none;
-}
-#emptyHint[hidden] { display: none; }
-#toast.fade { opacity: 0; }
-#toast.error { color: #fff; background: #b8382a; border-color: #8f2a1b; cursor: pointer; }
-
-/* heard by a screen reader, never drawn */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-#linkbar b { font-weight: 600; }
-#linkbar .why { color: var(--accent-ink); }
-
-/* the pick-a-box search results, on their own row under the bar */
-#linkHits {
-  flex: 1 0 100%;
-  margin: 2px 0 0;
-  padding: 4px 0 0;
-  list-style: none;
-  max-height: 232px;
-  overflow-y: auto;
-  border-top: 1px solid var(--line);
-}
-#linkHits li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 5px 8px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-#linkHits li:hover,
-#linkHits li[aria-selected="true"] { background: var(--surface-2); }
-#linkHits li[aria-selected="true"] { outline: 1px solid var(--line-strong); }
-#linkHits .nm { flex: 1 1 auto; }
-#linkHits .nm b { font-weight: 700; color: var(--accent-ink); }
-#linkHits .meta {
-  flex: none;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-#linkHits .none { cursor: default; color: var(--ink-2); font-size: 12.5px; }
-#linkHits .none:hover { background: none; }
-#linkbar kbd {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  color: var(--ink-3);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 1px 5px;
-}
 .node.lit .box { stroke: var(--accent); stroke-width: 2; }
 .node.down .box { stroke: var(--down); stroke-width: 2; }
 .edgeg.down .edge { stroke: var(--down); stroke-width: 2.25; opacity: 1; }
 .node.sel .box { stroke: var(--accent); stroke-width: 2.5; }
-
-/* ---------- panels ---------- */
-
-.card {
-  position: absolute;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
-}
-
-/* Node details is a right-side flyout. */
-#inspector {
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(400px, 100%);
-  border-radius: 0;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(100%);
-  transition: transform .22s ease;
-  z-index: 3;
-}
-
-#inspector.show { transform: none; }
-
-#insBody { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
-
-@media (prefers-reduced-motion: reduce) { #inspector { transition: none; } }
-
-/* The Temporary Group Flyout takes the same right edge as node details. */
-#tgPanel {
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(400px, 100%);
-  border-radius: 0;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(100%);
-  transition: transform .22s ease;
-  z-index: 3;
-}
-#tgPanel.show { transform: none; }
-#tgBody { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; }
-@media (prefers-reduced-motion: reduce) { #tgPanel { transition: none; } }
-#tgPanel .eyebrow {
-  color: var(--ink-3);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-#tgName {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 5px 7px;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 5px;
-}
-#tgName:hover { border-color: var(--line); }
-#tgName:focus { outline: none; border-color: var(--accent); background: var(--surface-2); }
-#tgHint { min-height: 13px; margin: 3px 0 8px; }
-#tgPanel dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; font-size: 13px; }
-#tgPanel dt { color: var(--ink-3); font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding-top: 5px; }
-#tgPanel dd { margin: 0; color: var(--ink-2); }
-#tgCol { flex-wrap: wrap; }
-#tgCol button[aria-pressed="true"] {
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-#tgTasks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-#tgTasks button {
-  all: unset;
-  cursor: pointer;
-  display: block;
-  padding: 3px 0;
-  color: var(--ink);
-}
-#tgTasks button:hover { text-decoration: underline; }
-#tgTasks button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-#tgTasks .done button { color: var(--ink-3); text-decoration: line-through; }
 .hdrhit { fill: transparent; cursor: pointer; }
-
-/* The notes, Up Next Summary and Templates flyouts occupy the same corner (only one
-   open at once), so slide the edge-card clear of whichever is open instead
-   of letting it sit on top of it. */
-main { --notes-w: min(400px, 100%); --now-w: min(400px, 100%); }
-
-#edgeCard { transition: left .22s ease, width .22s ease; }
-
-main.notes-open #edgeCard {
-  left: calc(var(--notes-w) + 16px);
-  width: min(340px, calc(100% - var(--notes-w) - 32px));
-}
-
-main.tmpl-open #edgeCard,
-main.now-open #edgeCard {
-  left: calc(var(--now-w) + 16px);
-  width: min(340px, calc(100% - var(--now-w) - 32px));
-}
-
-/* Too narrow to sit side by side: let the details box win the overlap. */
-@media (max-width: 800px) {
-  main.notes-open #edgeCard,
-  main.now-open #edgeCard,
-  main.tmpl-open #edgeCard {
-    left: 16px;
-    width: min(340px, calc(100% - 32px));
-    z-index: 4;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #edgeCard { transition: none; }
-}
-
-#edgeCard {
-  left: 16px;
-  bottom: 16px;
-  width: min(340px, calc(100% - 32px));
-  padding: 14px 16px;
-  display: none;
-}
-
-#edgeCard.show { display: block; }
-#edgeCard .ends { display: grid; gap: 4px; margin: 6px 0 10px; font-size: 14px; }
-#edgeKind { margin-bottom: 12px; }
-.seg button[data-temp="true"][aria-pressed="true"] {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
-}
-.seg button[data-temp="false"][aria-pressed="true"] {
-  border-color: var(--line-strong);
-  background: var(--surface-2);
-}
-#edgeCard .ends .step { display: flex; gap: 8px; align-items: baseline; }
-#edgeCard .ends .tag {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  flex: none;
-  width: 44px;
-}
-
-button.danger { color: #fff; border-color: #a3301f; background: #b8382a; }
-button.danger:hover { color: #fff; border-color: #8f2a1b; background: #a3301f; }
-.hint {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-  color: var(--ink-3);
-}
-
-/* The description leads the flyout, its big status box beside it. */
-#insTop { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
-
-#insDone {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 6px 0 0;
-  accent-color: var(--done-fill);
-  cursor: pointer;
-}
-#insDone:disabled { cursor: not-allowed; opacity: .6; }
-
-#insTitle {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding: 5px 7px;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  resize: none;
-  overflow: hidden;
-}
-
-#insTitle:hover { border-color: var(--line); }
-#insTitle:focus { outline: none; border-color: var(--accent); background: var(--surface-2); }
-
-#insHint {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  letter-spacing: .06em;
-  color: var(--ink-3);
-  margin: 0 0 6px 37px;
-  height: 12px;
-}
-
-/* Temporary · Focus · Difficulty · ⋯ — the menus drop from under this row. */
-#insBar { position: relative; margin-bottom: 12px; }
-#insBar .seg button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-
-/* Difficulty keeps one width: every label is stacked in the same cell and
-   only the current one is visible, so the widest decides the size. */
-#insDiff .sizer { display: inline-grid; }
-#insBar .seg #insDiff { font-weight: 400; }   /* bold-when-pressed would change its width */
-#insDiff .sizer > span { grid-area: 1 / 1; visibility: hidden; }
-#insDiff .sizer > span.on { visibility: visible; }
-#insBar .seg #insDiff[data-level="easy"] {
-  border-color: var(--diff-easy); color: var(--ink);
-  background: color-mix(in srgb, var(--diff-easy) 16%, var(--surface));
-}
-#insBar .seg #insDiff[data-level="medium"] {
-  border-color: var(--diff-med); color: var(--ink);
-  background: color-mix(in srgb, var(--diff-med) 16%, var(--surface));
-}
-#insBar .seg #insDiff[data-level="hard"] {
-  border-color: var(--diff-hard); color: var(--ink);
-  background: color-mix(in srgb, var(--diff-hard) 16%, var(--surface));
-}
-#insBar #diffMenu { min-width: 120px; }
-#diffMenu button.wide + button.wide { margin-top: 3px; }
-#diffMenu button[aria-pressed="true"] { font-weight: 600; }
-#diffMenu button[aria-pressed="true"]::after { content: " ✓"; }
-
-.badge {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  border-radius: 4px;
-  padding: 2px 7px;
-  border: 1px solid transparent;
-  white-space: nowrap;
-}
-
-.badge.ok   { color: var(--ink-3); border-color: var(--line); background: var(--surface-2); }
-.badge.busy { color: var(--ink-2); border-color: var(--line-strong); background: var(--surface-2); }
-.badge.warn { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
-.badge.bad  { color: #fff; border-color: #a3301f; background: #b8382a; }
-
-button:disabled { opacity: .45; cursor: not-allowed; }
-button.primary { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
-button.primary:disabled { color: var(--ink-3); border-color: var(--line); background: var(--surface-2); }
-.row.wrap { flex-wrap: wrap; }
-#insActions { margin-top: 12px; }
-
-#notesWrap { margin-top: 12px; }
-
-.noteshead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 5px;
-}
-
-.noteslabel {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.pinbox {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  font-size: 11.5px;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-
-.pinbox input { accent-color: var(--accent); margin: 0; }
-.pinbox input:disabled + span { color: var(--ink-3); }
-.pinbox:has(input:disabled) { cursor: not-allowed; }
-
-/* ---------- notes panel ---------- */
-
-#notesPanel {
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: min(400px, 100%);
-  border-radius: 0;
-  border-top: 0;
-  border-left: 0;
-  border-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  transform: translateX(-100%);
-  transition: transform .22s ease;
-  z-index: 3;
-}
-
-#notesPanel.open { transform: none; }
-
-#notesPanel header {
-  all: unset;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-#notesList { overflow-y: auto; padding: 6px; margin: 0; list-style: none; }
-
-#notesList li {
-  padding: 9px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-#notesList li:hover { background: var(--surface-2); }
-#notesList li + li { border-top: 1px solid var(--line); border-radius: 0; }
-
-#notesList .who {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  margin-bottom: 4px;
-}
-
-#notesList .body {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11.5px;
-  line-height: 1.55;
-  color: var(--ink-2);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-#notesList .flags {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin-top: 4px;
-}
-
-#notesEmpty { padding: 16px 14px; font-size: 13px; color: var(--ink-2); }
-
-@media (prefers-reduced-motion: reduce) { #notesPanel { transition: none; } }
-
-/* ---------- now column panel ---------- */
-
-#nowPanel {
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: min(400px, 100%);
-  border-radius: 0;
-  border-top: 0;
-  border-left: 0;
-  border-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  transform: translateX(-100%);
-  transition: transform .22s ease;
-  z-index: 3;
-}
-
-#nowPanel.open { transform: none; }
-
-#nowPanel header {
-  all: unset;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-#nowList { overflow-y: auto; margin: 0; padding: 12px 16px 12px 32px; list-style: disc; }
-
-#nowList li.nowTask { padding: 5px 0; }
-#nowList li.nowGroup { list-style: none; margin: 10px 0; }
-#nowList li.nowGroup:first-child { margin-top: 0; }
-
-.nowRow, .nowGroupHead { display: flex; align-items: flex-start; gap: 8px; }
-.nowGroupHead { font-weight: 600; color: var(--ink); }
-
-.nowSubList { list-style: disc; margin: 4px 0 0; padding-left: 20px; }
-.nowSubList li.nowTask { padding: 4px 0; }
-
-.nowRow input[type="checkbox"],
-.nowGroupHead input[type="checkbox"] { accent-color: var(--accent); margin: 3px 0 0; flex: none; }
-
-.nowDesc { cursor: pointer; line-height: 1.4; }
-.nowDesc:hover { text-decoration: underline; }
-.nowTask.done .nowDesc { color: var(--ink-3); text-decoration: line-through; }
-
-#nowEmpty { padding: 16px 14px; font-size: 13px; color: var(--ink-2); }
-
-@media (prefers-reduced-motion: reduce) { #nowPanel { transition: none; } }
-
-#insNotes, #insDetails {
-  display: block;
-  width: 100%;
-  max-height: 220px;
-  padding: 7px 9px;
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ink);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  resize: vertical;
-  white-space: pre-wrap;
-  tab-size: 4;
-}
-
-#insNotes:focus-visible, #insDetails:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-#notesHint, #detailsHint { min-height: 13px; margin-top: 3px; }
-#detailsWrap { margin-top: 12px; }
-
-#inspector dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
-#inspector dt { color: var(--ink-3); font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding-top: 2px; }
-#inspector dd { margin: 0; color: var(--ink-2); }
-#inspector dd ul { margin: 0; padding-left: 0; list-style: none; }
-
-.edgerow { display: flex; align-items: baseline; gap: 6px; }
-.edgerow span { flex: 1; min-width: 0; }
-.edgerow.offscreen span { color: var(--ink-3); font-style: italic; }
-.edgerow.temprow span { border-bottom: 1px dotted var(--line-strong); }
-
-.cut {
-  all: unset;
-  flex: none;
-  cursor: pointer;
-  color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1;
-  padding: 0 4px;
-  border-radius: 3px;
-}
-
-.cut:hover { color: #fff; background: var(--diff-hard); }
-.cut:focus-visible { outline: 1px solid var(--accent); }
-.cut:disabled { opacity: .3; cursor: not-allowed; }
-.cut:disabled:hover { color: var(--ink-3); background: none; }
-#insMore { line-height: 1.2; }
-
-/* The things you set once and forget live behind this, so the description
-   and the day-to-day controls stay at the top where they can be seen. */
-#moreMenu, #diffMenu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 6;
-  min-width: 190px;
-  padding: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .18);
-}
-
-#moreMenu .item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 5px 6px;
-}
-
-#moreMenu .item > span {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-#moreMenu button.wide, #diffMenu button.wide {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin: 0;
-}
-
-#moreMenu .sep { height: 1px; margin: 5px 2px; background: var(--line); }
-
-#insWhere {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  padding: 7px 9px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface-2);
-  font-size: 12px;
-  color: var(--ink-2);
-}
-#insWhere button { margin-left: auto; padding: 2px 9px; flex: none; }
-
-.row { display: flex; gap: 8px; align-items: center; }
-
-/* ---------- templates panel ---------- */
-
-#tmplPanel {
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: min(400px, 100%);
-  border-radius: 0;
-  border-top: 0;
-  border-left: 0;
-  border-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  transform: translateX(-100%);
-  transition: transform .22s ease;
-  z-index: 3;
-}
-
-#tmplPanel.open { transform: none; }
-
-#tmplPanel header {
-  all: unset;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-#tmplList { overflow-y: auto; padding: 6px; margin: 0; list-style: none; }
-
-#tmplList li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  border-radius: 6px;
-}
-
-#tmplList li + li { border-top: 1px solid var(--line); border-radius: 0; }
-#tmplList li.sel { background: var(--surface-2); }
-
-.tmplDesc { flex: 1; cursor: pointer; line-height: 1.4; }
-.tmplDesc:hover { text-decoration: underline; }
-#tmplList li.sel .tmplDesc { font-weight: 600; }
-#tmplList button { flex: none; padding: 2px 9px; font-size: 12px; }
-
-#tmplEmpty { padding: 16px 14px; font-size: 13px; color: var(--ink-2); }
-
-@media (prefers-reduced-motion: reduce) { #tmplPanel { transition: none; } }
-
-/* A template's node details show only what its copies carry over. */
-#inspector.tmpl .notmpl { display: none !important; }
-#inspector.tmpl #insDiff { border-radius: 5px; margin-left: 0; }
-
 /* ---------- Tunnel Vision ---------- */
 
 /* A picked card while picking: accent outline and its place in the pick order. */
@@ -1514,128 +1101,6 @@ button.primary:disabled { color: var(--ink-3); border-color: var(--line); backgr
   text-anchor: middle;
   dominant-baseline: central;
 }
-
-/* Over everything — board, nav and flyouts — with the board barely showing through. */
-#tvScreen {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 72px 16px;
-  overflow-y: auto;
-  background: rgba(0, 0, 0, .9);
-}
-#tvScreen[hidden] { display: none; }
-#tvClose {
-  position: fixed;
-  top: 16px;
-  right: 20px;
-  width: 44px;
-  height: 44px;
-  justify-content: center;
-  padding: 0;
-  font-size: 26px;
-  line-height: 1;
-  color: #fff;
-  background: rgba(255, 255, 255, .08);
-  border: 1px solid rgba(255, 255, 255, .3);
-  border-radius: 50%;
-}
-#tvClose:hover { background: rgba(255, 255, 255, .18); }
-/* The picked tasks on the left, the scratchpad beside them on the right. */
-#tvBody {
-  margin: auto 0;
-  width: min(1000px, 100%);
-  display: flex;
-  align-items: flex-start;
-  gap: 18px;
-}
-@media (max-width: 860px) {
-  #tvBody { flex-direction: column; align-items: stretch; width: min(640px, 100%); }
-  #tvBody > #tvList, #tvBody > #tvPad { flex: none; }
-}
-#tvList {
-  flex: 1 1 640px;
-  min-width: 0;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-#tvList li {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 22px 26px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
-  color: var(--ink);
-}
-#tvList li[hidden] { display: none; }
-#tvList .tvhead { display: flex; align-items: flex-start; gap: 18px; font-size: 22px; line-height: 1.35; }
-#tvList .tvperm, #tvList .tvnotes { display: flex; flex-direction: column; gap: 4px; padding-left: 44px; }
-#tvList .tvperm[hidden] { display: none; }
-#tvList .tvnotelabel, #tvPad .tvnotelabel {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-#tvList .tvperm p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: 13.5px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  color: var(--ink);
-}
-#tvList textarea, #tvPad textarea {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  max-height: 40vh;
-  font: 13.5px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  color: var(--ink-2);
-}
-#tvList input[type="checkbox"] {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  margin: 2px 0 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-#tvList .tvhead .tvdesc { flex: 1; overflow-wrap: anywhere; }
-/* Half-faded over the near-black backdrop: halfway between the card and the dark. */
-#tvList li.done { opacity: .5; }
-#tvList li.done .tvhead .tvdesc { text-decoration: line-through; color: var(--ink-3); }
-#tvList .tvcardbtns { flex: none; display: flex; gap: 4px; margin-top: 2px; }
-#tvList .tvcardbtns button {
-  width: 28px;
-  height: 28px;
-  justify-content: center;
-  padding: 0;
-  font-size: 15px;
-  line-height: 1;
-}
-#tvPad {
-  flex: 0 1 340px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px 26px 18px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px dashed var(--line-strong);
-  color: var(--ink);
-}
-#tvPad button { align-self: flex-end; }
 /* While picking, a click on a card picks it — the card's own hover controls step aside. */
 svg#canvas.tvpicking .port,
 svg#canvas.tvpicking .rankbar,
