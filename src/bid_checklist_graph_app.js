@@ -3303,13 +3303,15 @@
     refreshPriority();
     const keep = selected;
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true },
-              "toggling the Priority view");
+              "toggling the Ranking view");
   }
 
   function refreshPriority() {
     const b = $("priority");
-    b.classList.toggle("on", priorityView);
-    b.setAttribute("aria-pressed", String(priorityView));
+    // highlighted while ranking is hidden
+    b.textContent = priorityView ? "Ranking shown" : "Ranking hidden";
+    b.classList.toggle("on", !priorityView);
+    b.setAttribute("aria-pressed", String(!priorityView));
     b.title = priorityView
       ? "Crowded columns spill right by rank — click to lay out by links alone"
       : "Laid out by links alone — click to let ranks spill crowded columns right";
@@ -5090,7 +5092,37 @@
 
     neighbours($("insIn"), "in", uuid);
     neighbours($("insOut"), "out", uuid);
+    drawRanked(n);
     markTmplSel();
+  }
+
+  // Tasks only: the tasks ranked directly above and directly below this one,
+  // each row opening that task.
+  function drawRanked(n) {
+    const off = n.gate || !!n.synthetic;
+    [["insAbove", (n.above || [])],
+     ["insBelow", G.allNodes.filter((x) => (x.above || []).includes(n.uuid)).map((x) => x.uuid)]]
+      .forEach(([id, uuids]) => {
+        const box = $(id);
+        box.textContent = "";
+        box.hidden = $(id + "Label").hidden = off;
+        if (off) return;
+        if (!uuids.length) { box.textContent = "None"; return; }
+        const ul = document.createElement("ul");
+        uuids.forEach((u) => {
+          const li = document.createElement("li");
+          li.className = "edgerow rankrow";
+          const nm = document.createElement("span");
+          const node = G.allById.get(u);
+          nm.textContent = (node && node.description) || u;
+          nm.title = "Open this task";
+          if (!G.byId.has(u)) li.classList.add("offscreen");
+          nm.addEventListener("click", () => openDetails(u));
+          li.appendChild(nm);
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      });
   }
 
   // Say when a task isn't drawn, and offer the one click that puts it back.

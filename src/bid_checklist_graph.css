@@ -575,6 +575,8 @@ main.now-open #edgeCard {
 .edgerow span { flex: 1; min-width: 0; }
 .edgerow.offscreen span { color: var(--ui-muted); font-style: italic; }
 .edgerow.temprow span { border-bottom: 1px dotted var(--ui-muted); }
+.edgerow.rankrow span { cursor: pointer; }
+.edgerow.rankrow span:hover { color: var(--color-primary); text-decoration: underline; }
 
 /* the small × / ↻ inside a row or a chip */
 .cut {
