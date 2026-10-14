@@ -113,7 +113,8 @@ the one before it. It is rewritten as `outrankedBy` on the next save.
   entry naming the task itself, a task that isn't there, a gate or a
   template is dropped, and the header says so; a repeated entry is dropped.
   Ranks that close a loop (a task ranked above itself through a chain) are
-  an error.
+  an error. An `outrankedBy` entry pairing a group with a task it holds is
+  dropped, and the header says so.
 
 ---
 
@@ -668,9 +669,23 @@ Ranks are pairs: each one puts one task directly above another in
 importance. A task can be ranked directly above or below any number of
 others, and pairs join into chains — A above X and X above Z puts A above Z
 through the chain. Tasks in separate chains have no order between them. A
-task in no pair is unranked. Gates and templates are never ranked. While ranking is shown (section 9), the ranks decide which
+task in no pair is unranked. Gates and templates are never ranked. A task
+group is ranked like any other task — against another group or against a
+single task — but never against a task it holds. While ranking is shown (section 9), the ranks decide which
 tasks spill out of a crowded column (section 5, "Layout"). Gate clearing,
 Reactivate and the Prereqs view follow links only.
+
+**Group ranks pass to members.** For spilling, a task inside a group counts
+as ranked directly above everything its group is ranked directly above, and
+directly below everything its group is ranked directly below; where the
+other end is a group too, that means each task inside it. The group's box
+itself is never moved by a rank — only the cards inside it spill.
+
+- **GIVEN** group P holding tasks P1 and P2, and group Q holding tasks Q1
+  and Q2, **WHEN** P is ranked above Q, **THEN** for spilling, P1 and P2
+  each outrank Q1 and Q2.
+- **GIVEN** group P holding task P1, and a task X outside any group,
+  **WHEN** X is ranked above P, **THEN** for spilling, X outranks P1.
 
 **Storage.** Each task lists the tasks ranked directly above it
 (`outrankedBy`, section 3).
@@ -678,7 +693,10 @@ Reactivate and the Prereqs view follow links only.
 **Rank buttons.** While a task is selected, and while the pointer is over
 its card, three buttons sit along its card's bottom border: **←**, **×**
 and **→**. Hovering a card shows them without selecting it, so they can be
-used straight from the hover.
+used straight from the hover. A group drawn as a box carries the same three
+buttons on the top border of its box, close to its left border without
+touching it, shown the same way while the group is selected or the pointer
+is over its header.
 
 - **×** removes every pair the task is in, leaving it unranked. Each task
   it was directly above is then ranked directly below each task it was
@@ -693,8 +711,11 @@ The arrows are always enabled, whether either task is ranked already or
 not. **GIVEN** the clicked task is already ranked directly the other way
 round, **WHEN** it is picked, **THEN** that pair flips. While picking, a
 task that would close a longer loop — one already ranked the other way
-round through a chain — is dimmed, and clicking it cancels. While picking, clicking the task itself, a gate, a box header or empty
-canvas, or pressing Escape, cancels without changing anything. Each rank
+round through a chain — is dimmed, and clicking it cancels. While picking,
+clicking a box header picks that group. While picking, clicking the task
+itself, a gate, a task the picking group holds, the box header of the group
+holding the picking task, or empty canvas, or pressing Escape, cancels
+without changing anything. Each rank
 change is one Ctrl+Z step, and works the same whether ranking is shown or
 hidden.
 

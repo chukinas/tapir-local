@@ -3,13 +3,14 @@
 - Never commit automatically. Make and leave changes staged or unstaged; only
   run `git commit` when the user explicitly asks for it in that turn.
 
-- **New feature workflow:** two commits per feature, in this order:
-  1. Draft the change in `docs/requirements.md` only — no code.
-     Wait for the user's approval, then commit with message
-     `[<feature>] - docs`.
-  2. Only then make the matching code change in `bid_checklist_graph.html`.
-     Wait for the user to review the running app, then commit with message
-     `[<feature>] - code`.
+- **New feature workflow:** make the `docs/requirements.md` change and the
+  matching code change (`bid_checklist_graph.html` and `src/`) together, in
+  the same turn — there is no separate docs-approval step. If the feature
+  raises implementation questions that need my input, ask those first,
+  before changing anything. When I ask you to commit, still make two
+  commits per feature, in this order:
+  1. `docs/requirements.md` only, message `[<feature>] - docs`.
+  2. The code, message `[<feature>] - code`.
 
   `<feature>` is a short name for the feature, consistent across both commit
   messages for that feature.
