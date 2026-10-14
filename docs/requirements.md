@@ -395,10 +395,11 @@ never an edit: nothing about it is saved, and it is not a Ctrl+Z step.
 
 ### The finished-work filter
 
-One button in the nav. By default it reads "Completed tasks hidden" and
-carries no highlight, hiding completed work and spent gates. Clicking it
-shows that work instead: it then reads "Completed tasks shown" and takes the
-red/orange accent highlight. It is a view, never an edit: the whole document
+One item in the nav's view menu (section 9, "View controls"), shown while
+the board holds any completed work, out-of-scope work or spent gates. By
+default it reads "Completed tasks hidden" in plain menu text, hiding
+completed work and spent gates. Clicking it shows that work instead: it then
+reads "Completed tasks shown", bold in the red/orange accent colour. It is a view, never an edit: the whole document
 stays in memory and is what gets saved.
 
 ### Node Details Flyout
@@ -1062,33 +1063,43 @@ marked temporary, it says so and changes nothing.
 | Action            | How                                                                      |
 | ----------------- | ------------------------------------------------------------------------ |
 | Pan               | Middle-drag from anywhere, or left-drag starting on empty canvas         |
-| Zoom              | Wheel, or the + / − buttons                                              |
+| Zoom              | Wheel                                                                    |
 | Fit               | The Fit button                                                           |
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
 | Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
 | Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
-| Ranking view      | The Ranking button, showing or hiding ranks' spill of crowded columns    |
+| Ranking view      | The view menu's Ranking item, showing or hiding ranks' spill of crowded columns |
+| Finished work     | The view menu's Completed tasks item, showing or hiding finished work    |
 | Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
 
 The **Up Next**, **Notes** and **Templates** tabs (section 6, "Notes panel",
 "Up Next Summary" and "Template tasks") sit together, in that order, as
-their own button group at the left edge of the nav. Fit Focus, Fit Next Up, Fit, + and − follow immediately after,
+their own button group at the left edge of the nav. Fit Focus, Fit Next Up and Fit follow immediately after,
 sitting together as a second horizontal button group. The title reads closer
 to the header's center as a result, rather than flush against the left edge.
 Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
 The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
-immediately after that group, followed by the **Ranking** toggle button.
-The **Tunnel Vision** toggle button (section 6, "Tunnel Vision") follows
-Ranking, with its **Start!** button beside it while picking.
+immediately after that group, followed by the **Tunnel Vision** toggle
+button (section 6, "Tunnel Vision"), with its **Start!** button beside it
+while picking.
 
-**The Ranking button** reads **Ranking shown** when the page opens, drawn
-plain. While ranking is shown, crowded columns spill right by rank (section
-5, "Layout"). Clicking it hides ranking: the button reads **Ranking hidden**
-and takes the red/orange accent highlight, and the board lays out by its
+**The view menu.** An **…** (ellipsis) button sits at the top-right corner of
+the nav, immediately right of + Task, sized and set in the same type as an
+ordinary button. Clicking it drops a menu down from under it, its right edge
+aligned with the button's. The menu holds two toggle items, top to bottom:
+the finished-work filter (section 6, "The finished-work filter") and the
+**Ranking** item. Clicking an item flips it and leaves the menu open, showing
+its new label. Clicking the ellipsis again, clicking anywhere outside the
+menu, or Escape closes it (Escape closes the menu first, per the table above).
+
+**The Ranking item** reads **Ranking shown** when the page opens, in plain
+menu text. While ranking is shown, crowded columns spill right by rank (section
+5, "Layout"). Clicking it hides ranking: the item reads **Ranking hidden**,
+bold in the red/orange accent colour, and the board lays out by its
 links alone. Clicking it again shows ranking, putting back the plain
-**Ranking shown** button. Either way, the board relays with the usual glide, and Fit Next Up
+**Ranking shown** item. Either way, the board relays with the usual glide, and Fit Next Up
 and Fit Focus modes re-frame as after any other redraw. It is a view, never
 an edit: nothing about it is saved, and it is not a Ctrl+Z step.
 
@@ -1167,7 +1178,7 @@ The mode stays on until one of these turns it off, which also clears the
 button's highlight:
 
 - panning the board yourself, by drag or otherwise
-- zooming, by wheel or the + / − buttons
+- zooming by wheel
 - clicking Fit or Fit Focus
 - anything else that pans the board to a particular task, such as clicking a
   bullet in the Up Next Summary or a row in the Notes panel
