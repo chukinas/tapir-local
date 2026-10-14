@@ -970,7 +970,8 @@ show through.
   Permanent note and Notes fields, and as one Ctrl+Z step; Escape in the
   box puts back the saved text and leaves the box, keeping the screen
   open. Enter on a checklist line starts the next `- [ ] ` item, and
-  Ctrl+L adds or toggles the current line's checklist marker, as in the
+  Ctrl+L adds or toggles the current line's checklist marker, and clicking
+  the character between an item's `[` and `]` toggles it, as in the
   flyout (section 10, "Checklists in notes").
 - The checkbox is wired to the task's status, the same as the card's tick
   box on the board: ticking it marks the task complete, and unticking it
@@ -1518,6 +1519,13 @@ whose Node Details Flyout is open, or the selected link.
     unticking an item, the cursor stays with the text it was in. The box
     keeps focus; the change saves like any other typing
     in the box. Inside a note box, Ctrl+L acts on the note only.
+  - **GIVEN** the Tunnel Vision screen or the Node Details Flyout showing a
+    note box with a checklist item, **WHEN** the `x` or ` ` between that
+    item's `[` and `]` is clicked, **THEN** the checkbox is toggled. The
+    click rewrites the marker in place (`[ ]` ↔ `[x]`), the cursor stays
+    where the click put it, and the change saves like any other typing in
+    the box. A click with Shift, Ctrl, Alt or Meta held, or a double or
+    triple click, places the cursor or selects text as usual.
 
 ---
 
