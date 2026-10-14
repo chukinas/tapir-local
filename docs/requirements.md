@@ -1487,12 +1487,26 @@ whose Node Details Flyout is open, or the selected link.
     at the beginning of its line, unindented. With the cursor partway
     through the item's text, the text after the cursor moves onto the new
     item's line, following the inserted `- [ ] `.
+  - **GIVEN** the cursor is on a line containing a checkbox (checked or
+    unchecked), **WHEN** Enter is pressed, **THEN** the next line only ever
+    has one checkbox. With the cursor in the line's leading spaces or its
+    `- [ ] ` / `- [x] ` marker, an empty `- [ ] ` item is inserted above and
+    the line moves down whole, marker and tick state included, with the
+    cursor at the start of its text. With a selection that starts in the
+    marker, the marker stays on its line and the selected text after it is
+    replaced; with a selection that ends inside another line's marker, that
+    marker is replaced along with the selection.
   - **GIVEN** the cursor is in either note text box in the flyout and on a
     line not starting with `- [ ] ` or `- [x] `, **WHEN** Ctrl+L is pressed,
     **THEN** `- [ ] ` is added to the start of the line.
   - **GIVEN** the cursor is in either note text box in the flyout and on a
     line starting with `- [ ] `, **WHEN** Ctrl+L is pressed, **THEN** `- [ ] `
     is replaced with `- [x] `.
+  - **GIVEN** the cursor is on a line with an incomplete checkbox, **WHEN**
+    Ctrl+L is pressed, **THEN** the checkbox gets checked **AND** the cursor
+    moves down to the next line containing an incomplete checkbox, landing at
+    the end of that line. With no incomplete checkbox on any line below, the
+    cursor moves to the end of its own line.
   - **GIVEN** the cursor is in either note text box in the flyout and on a
     line starting with `- [x] `, **WHEN** Ctrl+L is pressed, **THEN** `- [x] `
     is replaced with `- [ ] `.
@@ -1500,8 +1514,9 @@ whose Node Details Flyout is open, or the selected link.
     line, and is rewritten where it stands. A line starting with `- [ ]` or
     `- [x]` with no space after the bracket counts as starting with the
     marker too: Ctrl+L toggles its `[ ]` ↔ `[x]` and adds the space after
-    the bracket, so `- [ ]foo` becomes `- [x] foo`. The cursor stays with the text it
-    was in, and the box keeps focus; the change saves like any other typing
+    the bracket, so `- [ ]foo` becomes `- [x] foo`. When adding a marker or
+    unticking an item, the cursor stays with the text it was in. The box
+    keeps focus; the change saves like any other typing
     in the box. Inside a note box, Ctrl+L acts on the note only.
 
 ---
