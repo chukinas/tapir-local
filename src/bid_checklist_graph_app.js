@@ -3678,6 +3678,7 @@
     const fit = () => { area.style.height = "auto"; area.style.height = area.scrollHeight + 2 + "px"; };
     area.addEventListener("input", fit);
     area.addEventListener("blur", () => commitTvNote(uuid, field, area));
+    area.addEventListener("click", (e) => clickChecklistMarker(area, e));
     area.addEventListener("keydown", (e) => {
       if (continueChecklist(area, e) || toggleChecklistMarker(area, e)) { fit(); return; }
       if (e.key === "Escape") {
@@ -5145,6 +5146,29 @@
     box.style.height = Math.min(220, Math.max(52, box.scrollHeight + 2)) + "px";
   }
 
+  // A single click on the space or "x" between a checklist line's "[" and
+  // "]" in a note box toggles that item, the cursor staying where the click
+  // put it. Clicks with a modifier, or that select text, are left alone.
+  function clickChecklistMarker(box, e) {
+    if (e.detail !== 1 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const pos = box.selectionStart;
+    if (pos !== box.selectionEnd) return false;
+    const lineStart = box.value.lastIndexOf("\n", pos - 1) + 1;
+    const m = /^( *)- \[([ xX])\]/.exec(box.value.slice(lineStart));
+    if (!m) return false;
+    const at = lineStart + m[1].length + 3;   // the character between the brackets
+    if (pos !== at && pos !== at + 1) return false;   // the click landed on that character
+    const text = m[2] === " " ? "x" : " ";
+    box.focus();
+    box.setSelectionRange(at, at + 1);
+    if (!document.execCommand("insertText", false, text)) {   // execCommand keeps native undo
+      box.setRangeText(text, at, at + 1);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    box.setSelectionRange(pos, pos);
+    return true;
+  }
+
   function commitNotes() {
     if (!notesFor || !nodeOf(notesFor)) return;
     const n = nodeOf(notesFor);
@@ -6126,6 +6150,7 @@
   const detailsBox = $("insDetails");
   detailsBox.addEventListener("input", () => { sizeDetails(); $("detailsHint").textContent = "unsaved"; });
   detailsBox.addEventListener("blur", commitDetails);
+  detailsBox.addEventListener("click", (e) => clickChecklistMarker(detailsBox, e));
   detailsBox.addEventListener("keydown", (e) => {
     if (continueChecklist(detailsBox, e) || toggleChecklistMarker(detailsBox, e)) return;
     if (e.key === "Escape") {
@@ -6143,6 +6168,7 @@
   const notesBox = $("insNotes");
   notesBox.addEventListener("input", () => { sizeNotes(); $("notesHint").textContent = "unsaved"; });
   notesBox.addEventListener("blur", commitNotes);
+  notesBox.addEventListener("click", (e) => clickChecklistMarker(notesBox, e));
   notesBox.addEventListener("keydown", (e) => {
     if (continueChecklist(notesBox, e) || toggleChecklistMarker(notesBox, e)) return;
     if (e.key === "Escape") {
