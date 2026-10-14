@@ -81,6 +81,8 @@
           <ul class="menu menu-sm w-full p-0">
             <li><button type="button" id="hideFilter" aria-pressed="false"
                         title="Show or hide completed tasks, out-of-scope work and passed gates"></button></li>
+            <li><button type="button" id="snoozeFilter" aria-pressed="false"
+                        title="Show or hide snoozed tasks"></button></li>
             <li><button type="button" id="priority" aria-pressed="false">Ranking shown</button></li>
           </ul>
         </div>
@@ -177,6 +179,13 @@
                 <span data-level="hard">Large</span>
               </span>
             </button>
+            <button type="button" id="insSnooze" class="btn btn-xs join-item notmpl" aria-haspopup="true"
+                    aria-expanded="false" aria-pressed="false">
+              <span class="sizer">
+                <span data-on="false">Snooze</span>
+                <span data-on="true">Snoozed</span>
+              </span>
+            </button>
             <button type="button" id="insMore" class="btn btn-xs join-item notmpl" aria-haspopup="true" aria-expanded="false"
                     title="More" aria-label="More options">⋯</button>
           </span>
@@ -186,6 +195,15 @@
               <li><button type="button" data-level="medium">Medium</button></li>
               <li><button type="button" data-level="hard">Large</button></li>
             </ul>
+          </div>
+          <div id="snoozeMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
+            <p id="snoozeUntil" class="text-xs" hidden></p>
+            <div class="snoozerow">
+              <label for="snoozeDays">Days</label>
+              <input type="number" id="snoozeDays" class="input input-xs" min="1" step="1" value="1">
+              <button type="button" id="snoozeGo" class="btn btn-xs btn-primary">Snooze</button>
+            </div>
+            <button type="button" id="snoozeWake" class="btn btn-xs w-full mt-1" hidden>Wake now</button>
           </div>
           <div id="moreMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
             <ul class="menu menu-sm w-full p-0">

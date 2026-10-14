@@ -17,8 +17,24 @@
   const H_GAP = 88;
   const V_GAP = 22;
   const LABEL_BASE = 14;         // group/temp-group header label size at 100% zoom
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-  const $ = (id) => document.getElementById(id);
+  // A local calendar date as YYYY-MM-DD, so dates compare as plain strings.
+  function dayKey(d) {
+    const p = (k) => String(k).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  // The local date `days` midnights from now.
+  function daysFromToday(days) {
+    const d = new Date();
+    return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
+  }
+  function showDay(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  }
+
+  const $ =(id) => document.getElementById(id);
   const svg = $("canvas");
   const view = $("view");
   const gBand = $("gBand");
@@ -199,6 +215,7 @@
 
     const nodes = [];
     const byId = new Map();
+    const today = dayKey(new Date());
     // Template tasks live off the board: kept apart from everything the
     // layout, gates and links work over, so a link naming one finds nothing
     // there and is dropped like any other dangling link.
@@ -218,6 +235,13 @@
       if (n.outrankedBy !== undefined || n.rank !== undefined) {
         if (n.gate === true) throw new Error("Gate " + uuid + " can't carry a rank.");
         if (n.template === true) throw new Error("Template " + uuid + " can't carry a rank.");
+      }
+      if (n.snoozeUntil !== undefined) {
+        if (n.gate === true) throw new Error("Gate " + uuid + " can't be snoozed.");
+        if (n.template === true) throw new Error("Template " + uuid + " can't be snoozed.");
+        if (typeof n.snoozeUntil !== "string" || !DATE_RE.test(n.snoozeUntil)) {
+          throw new Error("Task " + uuid + " has snoozeUntil " + JSON.stringify(n.snoozeUntil) + " — it must be a YYYY-MM-DD date.");
+        }
       }
       if (n.outrankedBy !== undefined && !Array.isArray(n.outrankedBy)) {
         throw new Error("Task " + uuid + " has outrankedBy " + JSON.stringify(n.outrankedBy) + " — it must be a list of uuids.");
@@ -263,7 +287,9 @@
         pSpec: n.projectSpecific === true,
         tags: tagsOf(n),
         span: n.width || 1,           // columns the card stretches across
-        above: Array.isArray(n.outrankedBy) ? n.outrankedBy.slice() : [],   // tasks ranked directly above
+        // the local date it wakes on; one already reached is simply awake
+        snoozeUntil: typeof n.snoozeUntil === "string" && n.snoozeUntil > today ? n.snoozeUntil : null,
+        above:Array.isArray(n.outrankedBy) ? n.outrankedBy.slice() : [],   // tasks ranked directly above
         oldRank: typeof n.rank === "string" ? n.rank : null,                // the old spelling, folded in below
         kids: [],
         raw: n,                       // kept so unknown fields survive a save
@@ -345,7 +371,7 @@
         doneSelf: false, done: false, gate: false,
         notes: "", details: "", pinned: false, focusAt: 0,
         groupSelf: null, group: null, tgroup: null, pSpec: false,
-        tags: [], span: 1,
+        tags: [], span: 1, snoozeUntil: null,
         kids: [], raw: null, synthetic: true, above: [], ranked: false, in: [], out: [], layer: 0
       };
       byId.set(id, box);
@@ -354,6 +380,11 @@
     });
 
     nodes.forEach((n) => { if (n.group) byId.get(n.group).kids.push(n.uuid); });
+
+    // Snoozed: its own wake date, or its box's, is still to come.
+    nodes.forEach((n) => {
+      n.asleep = !!n.snoozeUntil || (!!n.groupSelf && !!byId.get(n.groupSelf).snoozeUntil);
+    });
 
     // Each group's chosen column, keyed by its name. One naming a group
     // nothing is parked in any more is left behind.
@@ -523,12 +554,17 @@
     const inactiveCount = allNodes.filter(inactive).length;
     const hidden = new Set(hideInactive ? allNodes.filter(inactive).map((n) => n.uuid) : []);
     allNodes.forEach((n) => { if (n.emptied) hidden.add(n.uuid); });
+    // Snoozed work stays out of sight even when nothing else is left.
+    const asleep = new Set(hideSnoozed ? allNodes.filter((n) => n.asleep).map((n) => n.uuid) : []);
+    const snoozedCount = allNodes.filter((n) => n.snoozeUntil).length;
+    const awake = allNodes.filter((n) => !asleep.has(n.uuid));
     let filterOverridden = false;
-    if (allNodes.every((n) => hidden.has(n.uuid) || outside.has(n.uuid))) {
+    if (awake.length && awake.every((n) => hidden.has(n.uuid) || outside.has(n.uuid))) {
       hidden.clear();                        // nothing would be left — show it all
       filterOverridden = true;
     }
     outside.forEach((id) => hidden.add(id));
+    asleep.forEach((id) => hidden.add(id));
 
     // A box that is hidden takes what it holds with it. Ticking a box off also
     // closes it — but only while finished work is being hidden: asking to see
@@ -538,6 +574,12 @@
       if (hidden.has(n.uuid) || (hideInactive && n.doneSelf)) n.kids.forEach((k) => hidden.add(k));
     });
     collapse();
+    // A box left holding nothing on the board, snoozed work among it, goes too.
+    allNodes.forEach((n) => {
+      if (n.kids.length && n.kids.every((k) => hidden.has(k)) && n.kids.some((k) => asleep.has(k))) {
+        hidden.add(n.uuid);
+      }
+    });
     // A box drawn only to hold chain tasks goes once none of them is left.
     holders.forEach((id) => {
       if (byId.get(id).kids.every((k) => hidden.has(k))) hidden.add(id);
@@ -558,9 +600,10 @@
       }
     }
     let shown = allNodes.filter((n) => !hidden.has(n.uuid));
-    if (!shown.length) {
+    if (!shown.length && awake.length) {
       hidden.clear();
       outside.forEach((id) => hidden.add(id));
+      asleep.forEach((id) => hidden.add(id));
       shown = allNodes.filter((n) => !hidden.has(n.uuid));
       filterOverridden = true;
     }
@@ -602,7 +645,7 @@
 
     return { nodes: shown, byId: visibleById, allById: byId, edges: edges, allNodes: allNodes,
              templates: templates, tgCols: tgCols,
-             allEdges: allEdges, inactiveCount: inactiveCount,
+             allEdges: allEdges, inactiveCount: inactiveCount, snoozedCount: snoozedCount,
              filterOverridden: filterOverridden,
              hiddenCount: hidden.size, dropped: dropped, rankDropped: rankDropped,
              rankUp: rankUp, source: data };
@@ -611,9 +654,9 @@
   /* ---------- layout ---------- */
 
   // The Next Up Band's column: the left-most one holding an incomplete task
-  // that isn't parked in a temporary group. Null when there is none.
+  // that isn't parked in a temporary group or snoozed. Null when there is none.
   function bandColumn(items) {
-    const open = items.filter((it) => !it.node.gate && !it.node.tgroup && !it.node.done);
+    const open = items.filter((it) => !it.node.gate && !it.node.tgroup && !it.node.done && !it.node.asleep);
     return open.length ? Math.min(...open.map((it) => it.layer)) : null;
   }
 
@@ -1318,6 +1361,7 @@
                + (n.difficulty && !n.gate ? " diff-" + n.difficulty : "")
                + (n.pSpec ? " pspec" : "")
                + (n.done ? " done" : "") + (n.passed ? " passed" : "")
+               + (n.asleep ? " snoozed" : "")
                + (n.loop ? " loop" : "")
                + (n === top ? " focus" : "");
       const grp = el("g", {
@@ -1615,6 +1659,7 @@
   }
 
   let hideInactive = true;    // hides finished work; on by default
+  let hideSnoozed = true;     // hides snoozed work; on by default
   let priorityView = true;    // crowded columns spill right by rank; on by default
   // The Prereqs view's item: { uuid } for a task, box or gate, or
   // { from, to } / { tag, to } for a link. Null while the whole board shows.
@@ -2062,6 +2107,7 @@
         delete c.landmark;
         delete c.outrankedBy;                          // a copy starts unranked
         delete c.rank;
+        delete c.snoozeUntil;                          // and awake
         if (id === src.uuid && targetGroup !== undefined) c.group = targetGroup;
         else if (c.group) c.group = fresh.get(c.group) || c.group;
         if (id === src.uuid) c.description = (from.description || "") + " (copy)";
@@ -2228,7 +2274,7 @@
     // A finished focus has served its purpose; the next one down takes over,
     // and the board frames it.
     const handOn = value && n.focusAt > 0 && focusOf(G) === n;
-    if (value) n.focusAt = 0;
+    if (value) { n.focusAt = 0; n.snoozeUntil = null; }
     // Ticking a node on the canvas lets it go; doing it from the details box
     // keeps the box open on that task, off-canvas or not.
     const keep = (hideInactive && value && !stay) ? null : uuid;
@@ -2360,6 +2406,110 @@
       note("Everything is complete or out of scope — showing all of it.");
     }
   }
+
+  function refreshSnoozeFilter() {
+    const b = $("snoozeFilter");
+    b.parentElement.hidden = !(G && G.snoozedCount);
+    b.textContent = hideSnoozed ? "Snoozed tasks hidden" : "Snoozed tasks shown";
+    b.classList.toggle("on", !hideSnoozed);
+    b.setAttribute("aria-pressed", String(!hideSnoozed));
+  }
+
+  function toggleSnoozeFilter() {
+    hideSnoozed = !hideSnoozed;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true }, "filtering snoozed tasks");
+  }
+
+  /* ---------- snoozing ---------- */
+
+  // Snoozed for `days` (null wakes it): it shows up again at that many
+  // midnights from now.
+  function setSnooze(uuid, days) {
+    const n = nodeOf(uuid);
+    if (!n || n.gate || n.template || n.synthetic) return;
+    const until = days === null ? null : daysFromToday(days);
+    if (n.snoozeUntil === until) return;
+    pushHistory();
+    n.snoozeUntil = until;
+    // Snoozed out of sight, it lets the flyout go with it.
+    const keep = until && hideSnoozed ? null : uuid;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true,
+                             hold: [uuid, n.groupSelf] },
+              until ? "snoozing a task" : "waking a task");
+    setDirty(true);
+    note(until ? "Snoozed " + short(uuid) + " until " + showDay(until) + " — Ctrl+Z to undo."
+               : "Woke " + short(uuid) + ".");
+  }
+
+  function drawSnooze(n) {
+    const b = $("insSnooze");
+    b.hidden = n.gate || !!n.synthetic;
+    const on = !!n.snoozeUntil;
+    b.setAttribute("aria-pressed", String(on));
+    b.querySelectorAll(".sizer > span").forEach((s) => {
+      s.classList.toggle("on", s.dataset.on === String(on));
+    });
+    b.title = on ? "Snoozed until " + showDay(n.snoozeUntil) + " — click to change"
+                 : "Set this aside for a number of days";
+    $("snoozeUntil").hidden = $("snoozeWake").hidden = !on;
+    $("snoozeUntil").textContent = on ? "Snoozed until " + showDay(n.snoozeUntil) : "";
+    $("snoozeDays").value = "1";
+    setSnoozeMenu(false);
+  }
+
+  function setSnoozeMenu(open) {
+    $("snoozeMenu").hidden = !open;
+    $("snoozeMenu").style.left = $("insSnooze").offsetLeft + "px";   // hang it under its own button
+    $("insSnooze").setAttribute("aria-expanded", String(!!open));
+  }
+
+  function snoozeGo() {
+    const raw = $("snoozeDays").value.trim();
+    const days = Number(raw);
+    if (!selected || !/^\d+$/.test(raw) || days < 1) { $("snoozeDays").value = "1"; return; }
+    setSnoozeMenu(false);
+    setSnooze(selected, days);
+  }
+
+  $("insSnooze").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = $("snoozeMenu").hidden;
+    setMoreMenu(false);
+    setDiffMenu(false);
+    setSnoozeMenu(open);
+    if (open) { $("snoozeDays").focus(); $("snoozeDays").select(); }
+  });
+  $("snoozeMenu").addEventListener("click", (e) => e.stopPropagation());
+  $("snoozeGo").addEventListener("click", snoozeGo);
+  $("snoozeDays").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); snoozeGo(); }
+    else if (e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation();
+      setSnoozeMenu(false);
+      $("insSnooze").focus();
+    }
+  });
+  $("snoozeWake").addEventListener("click", () => {
+    setSnoozeMenu(false);
+    if (selected) setSnooze(selected, null);
+  });
+  document.addEventListener("click", () => setSnoozeMenu(false));
+
+  // Midnight wakes whatever was due: checked often enough to catch it
+  // shortly after, and after the computer sleeps through it too.
+  let wakeDay = dayKey(new Date());
+  setInterval(() => {
+    const now = dayKey(new Date());
+    if (now === wakeDay) return;
+    wakeDay = now;
+    if (!G) return;
+    const due = G.allNodes.filter((n) => n.snoozeUntil && n.snoozeUntil <= now).length;
+    if (!due) return;
+    if (safeBuild(serialize(), { keepView: true, keepFilter: true, select: selected, animate: true },
+                  "waking snoozed tasks")) {
+      toast(plural(due, "snoozed task") + " woke up.");
+    }
+  }, 30000);
 
   /* ---------- the Prereqs view ---------- */
 
@@ -2803,6 +2953,8 @@
         else delete out.hideWhenCleared;
         if (n.span > 1 && !n.gate) out.width = n.span;
         else delete out.width;
+        if (n.snoozeUntil && !n.gate && !n.template) out.snoozeUntil = n.snoozeUntil;
+        else delete out.snoozeUntil;
         delete out.rank;                // the old spelling of outrankedBy
         if (n.above && n.above.length && !n.gate && !n.template) out.outrankedBy = n.above.slice();
         else delete out.outrankedBy;
@@ -3807,6 +3959,7 @@
     e.stopPropagation();
     const open = $("moreMenu").hidden;
     setDiffMenu(false);
+    setSnoozeMenu(false);
     setMoreMenu(open);
   });
   $("moreMenu").addEventListener("click", (e) => e.stopPropagation());
@@ -4526,6 +4679,7 @@
     e.stopPropagation();
     const open = $("diffMenu").hidden;
     setMoreMenu(false);
+    setSnoozeMenu(false);
     setDiffMenu(open);
   });
   $("diffMenu").addEventListener("click", (e) => {
@@ -4823,7 +4977,7 @@
     const empty = $("nowEmpty");
     list.textContent = "";
 
-    const leaves = G.nodes.filter((n) => !n.gate && !(n.openKids && n.openKids.length));
+    const leaves = G.nodes.filter((n) => !n.gate && !n.asleep && !(n.openKids && n.openKids.length));
     const incomplete = leaves.filter((n) => !n.done);
     const first = incomplete.length ? Math.min(...incomplete.map((n) => n.layer)) : -1;
     const tasks = leaves.filter((n) => n.layer === first);
@@ -5155,6 +5309,7 @@
     drawDetails(n);
     drawNotes(n);
     drawDifficulty(n);
+    drawSnooze(n);
     drawFocus(n);
     drawHideCleared(n);
     drawWidth(n);
@@ -5203,15 +5358,22 @@
     box.textContent = "";
     box.hidden = here;
     if (here) return;
+    const n = nodeOf(uuid);
+    const holder = n && n.groupSelf ? nodeOf(n.groupSelf) : null;
+    const until = n && (n.snoozeUntil || (holder && holder.snoozeUntil));
+    const sleeping = !!until && hideSnoozed;
     const say = document.createElement("span");
-    say.textContent = "Not on the canvas — finished work is hidden.";
+    say.textContent = sleeping
+      ? "Snoozed until " + showDay(until) + " — snoozed tasks are hidden."
+      : "Not on the canvas — finished work is hidden.";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn btn-xs";
     btn.textContent = "Show it";
-    btn.title = "Show finished work and jump to this task";
+    btn.title = sleeping ? "Show snoozed tasks and jump to this one" : "Show finished work and jump to this task";
     btn.addEventListener("click", () => {
-      toggleFilter();
+      if (sleeping) toggleSnoozeFilter();
+      else toggleFilter();
       if (onCanvas(uuid)) { openDetails(uuid); centreOn(G.byId.get(uuid)); }
     });
     box.appendChild(say);
@@ -5421,7 +5583,7 @@
       else if (!k.gate) leaves.push(k);
     });
     walk(top);
-    const open = leaves.filter((k) => !k.done);
+    const open = leaves.filter((k) => !k.done && !k.asleep);
     if (!open.length) return { list: [top], nextUp: false };
     const first = Math.min(...open.map((k) => k.layer));
     return { list: open.filter((k) => k.layer === first), nextUp: true };
@@ -5591,6 +5753,7 @@
   });
 
   $("hideFilter").addEventListener("click", toggleFilter);
+  $("snoozeFilter").addEventListener("click", toggleSnoozeFilter);
   $("prereqs").addEventListener("click", togglePrereqs);
   $("priority").addEventListener("click", togglePriority);
   refreshPriority();
@@ -5653,6 +5816,7 @@
     if (!$("viewMenu").hidden) { setViewMenu(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
+    if (!$("snoozeMenu").hidden) { setSnoozeMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
     if (tvPick) { cancelTvPick(); return; }
     if (rankPick) { cancelRankPick(); return; }
@@ -5776,6 +5940,7 @@
     const flagged = live.filter((n) => n.tgroup && stays(n));
     const marks = live.filter((n) => n.focusAt && stays(n));
     const ranked = live.filter((n) => stays(n)).flatMap((n) => n.above.filter((p) => !gone.has(p)));
+    const snoozed = live.filter((n) => n.snoozeUntil && stays(n));
     // ticked checklist items in permanent notes go back to "[ ]"
     const TICKED_RE = /^( *- \[)[xX]\]/gm;
     const ticked = live.reduce((sum, n) =>
@@ -5783,7 +5948,7 @@
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
-    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !ranked.length && !ticked) {
+    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !ranked.length && !snoozed.length && !ticked) {
       setFileMenu(false);
       toast("Nothing to reset — the file is already clear.");
       return;
@@ -5803,6 +5968,7 @@
     if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
     if (marks.length) parts.push("clear " + plural(marks.length, "focus flag"));
     if (ranked.length) parts.push("clear " + plural(ranked.length, "rank"));
+    if (snoozed.length) parts.push("wake " + plural(snoozed.length, "snoozed task"));
     if (ticked) parts.push("untick " + plural(ticked, "checklist item") + " in permanent notes");
 
     if (!armedReset) {
@@ -5828,6 +5994,7 @@
       delete x.landmark;
       delete x.outrankedBy;          // ranks are for this job only
       delete x.rank;
+      delete x.snoozeUntil;          // snoozes are for this job only
       if (x.details) x.details = x.details.replace(TICKED_RE, "$1 ]");
     });
     data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
@@ -6144,6 +6311,7 @@
     }
     stats(g);
     refreshFilter();
+    refreshSnoozeFilter();
     refreshPrereqs();
     buildNotesList();
     buildNowColumn();

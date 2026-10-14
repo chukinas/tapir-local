@@ -534,6 +534,14 @@ main.now-open #edgeCard {
 #insDiff[data-level="easy"] { --btn-color: var(--color-success); --btn-fg: var(--color-success-content); }
 #insDiff[data-level="medium"] { --btn-color: var(--color-warning); --btn-fg: var(--color-warning-content); }
 #insDiff[data-level="hard"] { --btn-color: var(--color-error); --btn-fg: var(--color-error-content); }
+#insSnooze .sizer { display: inline-grid; }
+#insSnooze .sizer > span { grid-area: 1 / 1; visibility: hidden; }
+#insSnooze .sizer > span.on { visibility: visible; }
+#insSnooze[aria-pressed="true"] { --btn-color: var(--color-info); --btn-fg: var(--color-info-content); }
+#snoozeMenu { z-index: 6; min-width: 170px; padding: 8px; }
+#snoozeUntil { margin: 0 0 6px; }
+.snoozerow { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.snoozerow input { width: 56px; }
 
 /* A template's node details show only what its copies carry over. */
 #inspector.tmpl .notmpl { display: none !important; }
@@ -994,6 +1002,8 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 .addTemp:hover .addTempMark { stroke: var(--accent-ink); }
 .node.done text.label { fill: var(--ink-3); text-decoration: line-through; }
 .node.done .box { stroke-dasharray: 4 3; }
+/* shown only on request — set aside until its wake date */
+.node.snoozed > * { opacity: .4; }
 
 /* gates are milestones, not work: always green, never carry an effort */
 .node.gate .box {
