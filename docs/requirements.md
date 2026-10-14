@@ -618,6 +618,16 @@ Selecting a link opens a panel naming both ends, with a Delete button and a
 toggle for whether the link is temporary. Escape or clicking the canvas clears
 the selection; the Delete key removes the selected link.
 
+**Make rank.** A **Make rank** button sits in the bottom-left corner of the
+link panel. **GIVEN** a selected link from task A to task B, **WHEN** Make
+rank is clicked, **THEN** the link is removed and A is ranked directly above
+B (section 6, "Ranking"), as one Ctrl+Z step, and the link panel closes. If B
+is already ranked directly above A, that pair flips, as with the rank
+buttons. The button is disabled, with a tooltip giving the reason, when
+either end is a gate, when the line stands for a tag-link, or when B is
+already ranked above A through a longer chain, since the new pair would
+close a loop.
+
 ### Tag-based links
 
 A task carries zero or more free-text **tags**, added through the tag picker
@@ -687,6 +697,9 @@ round through a chain — is dimmed, and clicking it cancels. While picking, cli
 canvas, or pressing Escape, cancels without changing anything. Each rank
 change is one Ctrl+Z step, and works the same whether ranking is shown or
 hidden.
+
+A link between two tasks turns into a rank with the link panel's **Make
+rank** button ("Selecting a link" above).
 
 Deleting a ranked task keeps the chains through it, the same way × does. Duplicating a
 task, making a template from it, and injecting a template each make an
