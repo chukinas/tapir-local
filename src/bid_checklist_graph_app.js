@@ -149,8 +149,21 @@
   // Ranks are pairs: each task lists the tasks ranked directly above it
   // (`above`, saved as `outrankedBy`), and pairs join into chains. Every
   // task's set of tasks ranked above it through a chain, keyed by uuid.
+  // A group's ranks pass to the tasks it holds: a member takes on its
+  // group's own pairs, and a pair naming a group names its members too.
   function ranksAbove(nodes) {
-    const direct = new Map(nodes.map((n) => [n.uuid, n.above || []]));
+    const kidsOf = new Map();
+    nodes.forEach((n) => {
+      if (!n.group) return;
+      if (!kidsOf.has(n.group)) kidsOf.set(n.group, []);
+      kidsOf.get(n.group).push(n.uuid);
+    });
+    const byUuid = new Map(nodes.map((n) => [n.uuid, n]));
+    const widen = (ids) => ids.flatMap((p) => [p].concat(kidsOf.get(p) || []));
+    const direct = new Map(nodes.map((n) => {
+      const box = n.group ? byUuid.get(n.group) : null;
+      return [n.uuid, widen((n.above || []).concat(box ? box.above || [] : []))];
+    }));
     const out = new Map();
     nodes.forEach((n) => {
       const s = new Set();
@@ -273,26 +286,6 @@
       .sort((a, b) => byRank({ rank: a.oldRank, uuid: a.uuid }, { rank: b.oldRank, uuid: b.uuid }));
     oldRanked.forEach((n, i) => { if (i) n.above.push(oldRanked[i - 1].uuid); });
     nodes.forEach((n) => { delete n.oldRank; });
-    // A rank naming itself, a missing task, a gate or a template is dropped
-    // (templates aren't in byId yet); a repeat goes quietly.
-    let rankDropped = 0;
-    nodes.forEach((n) => {
-      const keep = [];
-      n.above.forEach((p) => {
-        const o = typeof p === "string" ? byId.get(p) : null;
-        if (!o || o === n || o.gate) { rankDropped++; return; }
-        if (keep.indexOf(p) === -1) keep.push(p);
-      });
-      n.above = keep;
-    });
-    const rankUp = ranksAbove(nodes);
-    nodes.forEach((n) => {
-      if (rankUp.get(n.uuid).has(n.uuid)) {
-        throw new Error("Task " + n.uuid + " is ranked above itself through a loop of ranks.");
-      }
-    });
-    nodes.forEach((n) => { n.ranked = n.above.length > 0; });
-    nodes.forEach((n) => n.above.forEach((p) => { byId.get(p).ranked = true; }));
     nodes.forEach((n) => {
       if (n.group && tmplById.has(n.group)) {
         throw new Error("Task " + n.uuid + " sits inside template " + n.group + " — templates hold nothing.");
@@ -308,6 +301,30 @@
     });
     const holds = new Set(nodes.filter((n) => n.group).map((n) => n.group));
     nodes.forEach((n) => { if (n.group && holds.has(n.uuid)) n.group = n.groupSelf = null; });
+
+    // A rank naming itself, a missing task, a gate, a template (templates
+    // aren't in byId yet), or pairing a group with a task it holds is
+    // dropped; a repeat goes quietly.
+    let rankDropped = 0;
+    nodes.forEach((n) => {
+      const keep = [];
+      n.above.forEach((p) => {
+        const o = typeof p === "string" ? byId.get(p) : null;
+        if (!o || o === n || o.gate || n.group === p || o.group === n.uuid) { rankDropped++; return; }
+        if (keep.indexOf(p) === -1) keep.push(p);
+      });
+      n.above = keep;
+    });
+    const rankUp = ranksAbove(nodes);
+    nodes.forEach((n) => {
+      if (rankUp.get(n.uuid).has(n.uuid)) {
+        throw new Error("Task " + n.uuid + " is ranked above itself through a loop of ranks.");
+      }
+    });
+    nodes.forEach((n) => { n.ranked = n.above.length > 0; });
+    nodes.forEach((n) => n.above.forEach((p) => { byId.get(p).ranked = true; }));
+    // a task in a ranked group spills by its group's ranks
+    nodes.forEach((n) => { n.rankedEff = n.ranked || (!!n.group && byId.get(n.group).ranked); });
 
     // A temporary assignment is a way of looking at a task, not a change to the
     // plan: everything put in the same group is gathered into a box of its own
@@ -981,9 +998,9 @@
                                        fit: (w) => { measureHead(n, w); return n.head; },
                                        group: boxOf.get(n.uuid) || null,
                                        floor: n.tgroup ? 1 : 0,
-                                       // the Priority view lets ranks spill a crowded column
+                                       // while ranking is shown, ranks spill a crowded column
                                        spill: priorityView && !n.gate && !n.tgroup && !n.synthetic,
-                                       ranked: priorityView && n.ranked,
+                                       ranked: priorityView && !!n.rankedEff,
                                        above: g.rankUp.get(n.uuid) || new Set(),
                                        pick: n.tgroup ? g.tgCols.get(n.tgroup) || null : null }));
     let blk = arrange(items, links);
@@ -1458,14 +1475,18 @@
         });
       });
 
-      // The rank buttons straddle the bottom border of a task card (section 6,
-      // "Ranking"); CSS shows them while the card is selected or hovered.
-      if (!n.gate && !n.synthetic && !holds) {
-        const bar = el("g", { class: "rankbar", transform: `translate(${n.w / 2},${n.h})` }, grp);
+      // The rank buttons straddle the bottom border of a task card, centred,
+      // or the top border of a box, just in from its left edge (section 6,
+      // "Ranking"); CSS shows them while the card or header is selected or
+      // hovered.
+      if (!n.gate && !n.synthetic) {
         const RB_W = 24, RB_H = 18, RB_GAP = 4;
-        [["after", "←", -1, "Rank the task you click next directly above this one"],
-         ["clear", "×", 0, n.ranked ? "Remove this task's ranks" : "This task has no rank"],
-         ["before", "→", 1, "Rank the task you click next directly below this one"]]
+        const barX = holds ? PAD_X + (3 * RB_W + 2 * RB_GAP) / 2 : n.w / 2;
+        const bar = el("g", { class: "rankbar", transform: `translate(${barX},${holds ? 0 : n.h})` }, hdr);
+        const it = holds ? "group" : "task";
+        [["after", "←", -1, "Rank the task you click next directly above this " + it],
+         ["clear", "×", 0, n.ranked ? "Remove this " + it + "'s ranks" : "This " + it + " has no rank"],
+         ["before", "→", 1, "Rank the task you click next directly below this " + it]]
           .forEach(([what, glyph, slot, tip]) => {
             const off = !n.ranked && what === "clear";
             const b = el("g", {
@@ -3278,10 +3299,22 @@
   const rankPair = (pick, me, o) => pick.side === "after" ? [o, me] : [me, o];
 
   // Ranking hi directly above lo would close a loop longer than the direct
-  // pair the other way round (which simply flips).
+  // pair the other way round (which simply flips) — counting the ranks a
+  // group passes to the tasks it holds. Tried out on the live ranks and put
+  // straight back.
   function closesRankLoop(hi, lo) {
-    return hi.above.some((p) => p !== lo.uuid && G.rankUp.get(p).has(lo.uuid));
+    const hiWas = hi.above, loWas = lo.above;
+    hi.above = hiWas.filter((p) => p !== lo.uuid);
+    lo.above = loWas.concat([hi.uuid]);
+    const up = ranksAbove(G.allNodes);
+    hi.above = hiWas;
+    lo.above = loWas;
+    for (const [u, s] of up) if (s.has(u)) return true;
+    return false;
   }
+
+  // A group is never ranked against a task it holds.
+  const rankable = (a, b) => a.group !== b.uuid && b.group !== a.uuid;
 
   function beginRankPick(uuid, side) {
     if (linking) cancelLink();
@@ -3298,9 +3331,11 @@
     // tasks that would close a longer loop of ranks are dimmed; clicking one cancels
     const me = nodeOf(uuid);
     G.nodes.forEach((x) => {
-      if (x === me || x.gate || x.synthetic || !x.node) return;
+      if (x === me || x.gate || x.synthetic || !x.node || !rankable(me, x)) return;
       const [hi, lo] = rankPair(rankPick, me, x);
-      x.node.classList.toggle("rankblocked", closesRankLoop(hi, lo));
+      const blocked = closesRankLoop(hi, lo);
+      x.node.classList.toggle("rankblocked", blocked);
+      if (x.hdrNode) x.hdrNode.classList.toggle("rankblocked", blocked);
     });
   }
 
@@ -3311,7 +3346,10 @@
     svg.classList.remove("linking");
     $("linkbar").classList.remove("show", "rankpick");
     if (n && n.node) n.node.classList.remove("armed");
-    G.nodes.forEach((x) => { if (x.node) x.node.classList.remove("rankblocked"); });
+    G.nodes.forEach((x) => {
+      if (x.node) x.node.classList.remove("rankblocked");
+      if (x.hdrNode) x.hdrNode.classList.remove("rankblocked");
+    });
   }
 
   // Adds the one pair the pick asked for. A pair already standing the other
@@ -3320,8 +3358,7 @@
     const pick = rankPick;
     cancelRankPick();
     const me = nodeOf(pick.uuid), o = nodeOf(other);
-    if (!me || !o || o === me || o.gate || o.synthetic || o.template
-        || (o.openKids && o.openKids.length)) return;
+    if (!me || !o || o === me || o.gate || o.synthetic || o.template || !rankable(me, o)) return;
     const [hi, lo] = rankPair(pick, me, o);
     if (closesRankLoop(hi, lo) || lo.above.indexOf(hi.uuid) !== -1) return;
     pushHistory();
