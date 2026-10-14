@@ -2118,6 +2118,10 @@
       });
       kind.appendChild(seg);
     }
+    const why = edgeRankBlock(e);
+    $("rankEdge").disabled = !!why;
+    $("rankEdge").title = why || "Remove this link and rank " + short(e.from)
+      + " directly above " + short(e.to);
     $("edgeCard").classList.add("show");
     refreshPrereqs();
     paint();
@@ -2151,6 +2155,37 @@
               "deleting a link");
     setDirty(true);
     note("Deleted " + gone + " — Ctrl+Z to undo.");
+  }
+
+  // Why a link can't become a rank, or "" when it can.
+  function edgeRankBlock(e) {
+    if (e.tagSrc) return "A tag-link can't become a rank";
+    const hi = nodeOf(e.from), lo = nodeOf(e.to);
+    if (!hi || !lo || hi.gate || lo.gate || hi.synthetic || lo.synthetic)
+      return "Only a link between two tasks can become a rank — gates are never ranked";
+    if (closesRankLoop(hi, lo))
+      return short(e.to) + " is already ranked above " + short(e.from) + " through a chain";
+    return "";
+  }
+
+  // Swaps the selected link for a rank: its from-task directly above its
+  // to-task. A pair standing the other way round flips. One Ctrl+Z step.
+  function rankEdge() {
+    if (!selEdge || selEdge.tagLink) return;
+    const e = G.allEdges.filter((x) => x.from === selEdge.from && x.to === selEdge.to)[0];
+    if (!e || edgeRankBlock(e)) return;
+    const hi = nodeOf(e.from), lo = nodeOf(e.to);
+    selEdge = null;
+    $("edgeCard").classList.remove("show");
+    pushHistory();
+    G.allEdges.splice(G.allEdges.indexOf(e), 1);
+    const flip = hi.above.indexOf(lo.uuid);
+    if (flip !== -1) hi.above.splice(flip, 1);
+    if (lo.above.indexOf(hi.uuid) === -1) lo.above.push(hi.uuid);
+    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true },
+              "turning a link into a rank");
+    setDirty(true);
+    note("Ranked " + short(hi.uuid) + " above " + short(lo.uuid) + " — Ctrl+Z to undo.");
   }
 
   function deleteEdge() {
@@ -5966,6 +6001,7 @@
   });
   $("delNode").addEventListener("click", deleteNodeClicked);
   $("delEdge").addEventListener("click", deleteEdge);
+  $("rankEdge").addEventListener("click", rankEdge);
   $("closeEdge").addEventListener("click", clearEdge);
 
   window.addEventListener("beforeunload", (e) => {
