@@ -38,6 +38,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Template task** | A task kept off the board, listed in the Templates flyout, and copied onto the board on demand (section 6, "Template tasks") |
 | **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
 | **Rank**          | A pairing that puts one task directly above another in importance. Pairs join into chains; tasks in separate chains have no order between them. A task in no pair is unranked (section 6, "Ranking") |
+| **Snoozed**       | Put out of sight until a wake date: a task or box set aside for a number of days, and every task inside a snoozed box (section 6, "Snoozing") |
 
 ---
 
@@ -70,6 +71,7 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
 | `outrankedBy`     | uuid[]                 | The tasks ranked directly above this one (section 6, "Ranking"). Written only when non-empty. Not valid on a gate or a template. Reset clears it |
+| `snoozeUntil`     | date `YYYY-MM-DD`      | Snoozed until the start of this local date (section 6, "Snoozing"). Written only while that date is still to come. Not valid on a gate or a template. Marking the task complete clears it; so does Reset |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -115,6 +117,9 @@ the one before it. It is rewritten as `outrankedBy` on the next save.
   Ranks that close a loop (a task ranked above itself through a chain) are
   an error. An `outrankedBy` entry pairing a group with a task it holds is
   dropped, and the header says so.
+- A `snoozeUntil` on a gate or a template, or one that isn't a
+  `YYYY-MM-DD` date, is an error. A `snoozeUntil` whose date has already
+  arrived loads as awake and is left off the next save.
 
 ---
 
@@ -141,11 +146,15 @@ behind it still wants the marker.
 
 **A gate flagged `hideWhenCleared` follows a simpler rule:** the filter hides it
 whenever it has at least one prerequisite and none of those prerequisites is
-left on the board — each one is hidden, whether finished or inside a closed
-box. What the gate feeds plays no part. The check runs in link order, so a
+left on the board — each one is hidden, whether finished, snoozed or inside
+a closed box. What the gate feeds plays no part. The check runs in link order, so a
 flagged gate whose only prerequisites are other hidden gates is hidden too.
 With finished work shown, its prerequisites stay on the board and so does the
 gate, drawn faded once it is cleared, like any other cleared gate.
+
+**A task is snoozed** while its own `snoozeUntil` date, or that of the box
+holding it, is still to come. A snoozed task is outstanding all the same:
+it is not complete, so a gate waiting on it stays uncleared.
 
 **A gate with no visible link on either side is dropped** from the view. It marks
 nothing, and it is never removed from the file.
@@ -252,9 +261,11 @@ entirely inside work the filter has hidden.
 
 The **Next Up Band** (see Definitions) is tinted on the board as a vertical
 band captioned **Next up**. It always sits on one column: the left-most
-column holding an incomplete task outside a temporary group. Tasks parked in
+column holding an incomplete, awake task outside a temporary group. Tasks parked in
 a temporary group play no part in it, so a group set to sit before the band
-(section 6, "Temporary groups") leaves the band where it is. Gates play no
+(section 6, "Temporary groups") leaves the band where it is. Snoozed tasks
+play no part in it either, even while the view menu shows them (section 6,
+"Snoozing"). Gates play no
 part in it either: a gate isn't
 work the estimator can pick up, so an outstanding gate never anchors the
 band on its column, and a gate sharing the band's column doesn't stretch
@@ -299,11 +310,15 @@ task cards, so it tints evenly.
   button does (section 9), leaving Fit Focus mode as it was — unless the Fit
   Next Up mode is on, in which case the board frames the Next Up Band instead. Reopening it leaves the flag cleared; Undo restores
   both the open status and the flag together.
+- Marking a snoozed task or box complete clears its snooze in the same
+  step (section 6, "Snoozing"); Undo restores both together.
 - A task group is hidden when every task inside it is either complete or
   parked in a temporary group (see "Temporary groups" below), which draws
   the task in its own box. While finished work is shown, a completed task
   still counts as something to show, so the group stays on the board unless
-  every task inside it is parked.
+  every task inside it is parked. A box — task group or temporary group —
+  whose every task is off the board, at least one of them snoozed, is
+  hidden too.
 
 ### Reactivate
 
@@ -444,6 +459,10 @@ order:
   Clicking it opens a small menu under it listing Small, Medium and Large,
   with the current one marked; picking a level sets it, and picking the
   marked one clears it
+- **Snooze** — tasks and boxes only: reads **Snooze**, or **Snoozed**,
+  pressed, while the task or box is snoozed. It keeps one fixed width,
+  sized to its longer label. Clicking it opens the snooze menu under it
+  (section 6, "Snoozing")
 - **⋯** — opens the ⋯ menu (see below)
 
 Below that, it holds:
@@ -572,8 +591,8 @@ feature existed. Confirming with one or more groups picked makes one full copy
 per group picked, nested inside that group instead of wherever the original
 sits. Every copy — in place or into a group — is built the same way: fresh
 uuid, marked temporary, reopened, description suffixed " (copy)", and the
-original's links and tags copied onto it. A copy is never focused, even
-when the original is. Picking the task's own current group is
+original's links and tags copied onto it. A copy is never focused or
+snoozed, even when the original is. Picking the task's own current group is
 allowed; it makes the same in-place duplicate that confirming with nothing
 picked makes.
 
@@ -727,6 +746,56 @@ Deleting a ranked task keeps the chains through it, the same way × does. Duplic
 task, making a template from it, and injecting a template each make an
 unranked task.
 
+### Snoozing
+
+Snoozing sets a task or a task group aside for a number of days — for work
+that can't move until something comes back — and brings it back on its own.
+
+**The snooze menu.** The Node Details Flyout's **Snooze** button (see "Node
+Details Flyout" above) opens a small menu under it, holding a **Days**
+number field, starting at 1, and a **Snooze** button. Enter in the field
+does the same as the button. Clicking the Snooze button again, clicking
+anywhere outside the menu, or Escape closes it.
+
+- **GIVEN** a task or box, **WHEN** it is snoozed for one day, **THEN** it
+  shows up again at the next midnight.
+- Snoozed for N days, it shows up again at the Nth midnight from now, on
+  the computer's local calendar. The field takes a positive integer;
+  anything else leaves the task as it was.
+- The task stores the date it wakes on (`snoozeUntil`, section 3).
+  Snoozing a task already snoozed sets a new wake date in place of the old.
+- While the task is snoozed, the menu opens with a line naming its wake
+  date ("Snoozed until Thu 15 Oct"), which the button's tooltip names too,
+  and a **Wake now** button that ends the snooze straight away.
+- Snoozing a box snoozes every task inside it along with it.
+- Each snooze and each Wake now is one Ctrl+Z step.
+
+**On the board.** While snoozed tasks are hidden — the default, set from
+the view menu (section 9) — a snoozed task, or a snoozed box with
+everything inside it, is off the board, the same way hidden finished work
+is: its links aren't drawn, so what it feeds lays out as though it weren't
+there. Snoozing a task while snoozed tasks are hidden closes its flyout.
+Snoozed tasks stay hidden even when that leaves nothing else on the board.
+While the view menu shows snoozed tasks, each is drawn faded in its usual
+place.
+
+- A snoozed task is still outstanding: it is not complete, and a gate
+  waiting on it stays uncleared (section 4).
+- Snoozed tasks take no part in the Next Up Band (section 5), the Up Next
+  Summary, or a focused group's Next Up tasks (section 9), whether shown or
+  hidden.
+- Opening a hidden snoozed task — from the Notes panel, say — shows its
+  wake date in the Node Details Flyout with a **Show it** button that turns
+  the view menu's Snoozed item to shown.
+
+**Waking up.** At midnight, while the page is open, every task whose wake
+date has arrived returns to the board, and a status message says how many
+woke up. A task whose wake date passed while the page was closed is awake
+when the file opens.
+
+Marking a snoozed task complete ends its snooze (see "Completion" above).
+Reset ends every snooze (section 7).
+
 ### Notes panel
 
 A **Notes** tab in the nav (section 9, "View controls") opens a flyout listing
@@ -748,6 +817,7 @@ as a bullet list, not a copy of the board:
   the box's tick on the board.
 - Gates are never listed, ticked or not: a gate isn't something the estimator
   completes directly, so it has no checkbox to show.
+- Snoozed tasks are never listed, whether the view menu shows them or not.
 - The finished-work filter applies here exactly as it does to the board: a
   task drops off the list the moment it's ticked complete while the filter is
   on, and reappears if the filter is turned off or the task is reopened.
@@ -996,8 +1066,9 @@ Closing the menu between the two clicks disarms it. In one pass it:
 4. releases every task from its temporary group, clearing every group's
    column setting with it,
 5. clears every focus flag,
-6. clears every rank, and
-7. unticks every checklist item in every permanent note (section 10,
+6. clears every rank,
+7. wakes every snoozed task and box, and
+8. unticks every checklist item in every permanent note (section 10,
    "Checklists in notes"), rewriting each `[x]` marker as `[ ]`.
 
 - **GIVEN** a board with tasks that have permanent notes containing
@@ -1070,6 +1141,7 @@ marked temporary, it says so and changes nothing.
 | Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
 | Ranking view      | The view menu's Ranking item, showing or hiding ranks' spill of crowded columns |
 | Finished work     | The view menu's Completed tasks item, showing or hiding finished work    |
+| Snoozed work      | The view menu's Snoozed tasks item, showing or hiding snoozed tasks      |
 | Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
@@ -1088,10 +1160,18 @@ while picking.
 **The view menu.** An **…** (ellipsis) button sits at the top-right corner of
 the nav, immediately right of + Task, sized and set in the same type as an
 ordinary button. Clicking it drops a menu down from under it, its right edge
-aligned with the button's. The menu holds two toggle items, top to bottom:
-the finished-work filter (section 6, "The finished-work filter") and the
-**Ranking** item. Clicking an item flips it and leaves the menu open, showing
-its new label. Clicking the ellipsis again, clicking anywhere outside the
+aligned with the button's. The menu holds three toggle items, top to bottom:
+the finished-work filter (section 6, "The finished-work filter"), the
+**Snoozed** item and the **Ranking** item. Clicking an item flips it and
+leaves the menu open, showing its new label.
+
+**The Snoozed item**, shown while any task or box is snoozed (section 6,
+"Snoozing"), reads **Snoozed tasks hidden** when the page opens, in plain
+menu text, and snoozed tasks are off the board. Clicking it shows them: it
+reads **Snoozed tasks shown**, bold in the red/orange accent colour, and
+each snoozed task is drawn faded in its place. Clicking it again hides them.
+The board relays with the usual glide. It is a view, never an edit: nothing
+about it is saved, and it is not a Ctrl+Z step. Clicking the ellipsis again, clicking anywhere outside the
 menu, or Escape closes it (Escape closes the menu first, per the table above).
 
 **The Ranking item** reads **Ranking shown** when the page opens, in plain
@@ -1111,7 +1191,7 @@ the focus.
 - **GIVEN** a group has focus, **WHEN** "Fit Focus" mode is active, **THEN**
   the board zooms into the Next Up tasks in the group.
 
-A group's Next Up tasks are its outstanding members, at any depth of nesting,
+A group's Next Up tasks are its outstanding, awake members, at any depth of nesting,
 in the left-most column that holds any of them; Fit Focus frames exactly those
 cards. They sit vertically centred and left-aligned, with a very generous
 left margin — about one and a half task cards wide, at the same zoom as the
