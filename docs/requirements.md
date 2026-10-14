@@ -202,7 +202,7 @@ nothing, and it is never removed from the file.
   sits in that column.
 - A task or gate fed by a tag-link sits one column right of the latest task
   currently carrying that tag — the same rule an ordinary prerequisite earns it.
-- **Crowded columns spill right by rank.** While the Priority view is on
+- **Crowded columns spill right by rank.** While ranking is shown
   (section 9), once every task has its column from the rules above, the
   columns are worked left to right, starting with the left-most. **GIVEN** a
   column holding more than three tasks, **WHEN** the board is laid out,
@@ -467,6 +467,11 @@ Below that, it holds:
   an **×** that removes it from the task, followed by a **+** button that opens the tag picker (see below). Tags the
   task doesn't carry never appear in the flyout itself
 - **In** and **Out** — the real links, each removable
+- **Ranked above** and **Ranked below** — tasks only: the tasks ranked
+  directly above this one, and the tasks ranked directly below it (section
+  6, "Ranking"), each listed by its description. Clicking a row opens that
+  task. An empty list reads *None*. Both lists show the same whether ranking
+  is shown or hidden
 - **Permanent note** — shown when the task has one, or added from the ⋯ menu
 - **Notes** — per-job, with a tick to list it in the Notes panel. The text
   box shows only the note itself, and is blank until something is typed. The tick
@@ -653,7 +658,7 @@ Ranks are pairs: each one puts one task directly above another in
 importance. A task can be ranked directly above or below any number of
 others, and pairs join into chains — A above X and X above Z puts A above Z
 through the chain. Tasks in separate chains have no order between them. A
-task in no pair is unranked. Gates and templates are never ranked. While the Priority view is on (section 9), the ranks decide which
+task in no pair is unranked. Gates and templates are never ranked. While ranking is shown (section 9), the ranks decide which
 tasks spill out of a crowded column (section 5, "Layout"). Gate clearing,
 Reactivate and the Prereqs view follow links only.
 
@@ -680,8 +685,8 @@ round, **WHEN** it is picked, **THEN** that pair flips. While picking, a
 task that would close a longer loop — one already ranked the other way
 round through a chain — is dimmed, and clicking it cancels. While picking, clicking the task itself, a gate, a box header or empty
 canvas, or pressing Escape, cancels without changing anything. Each rank
-change is one Ctrl+Z step, and works the same whether the Priority view is
-on or off.
+change is one Ctrl+Z step, and works the same whether ranking is shown or
+hidden.
 
 Deleting a ranked task keeps the chains through it, the same way × does. Duplicating a
 task, making a template from it, and injecting a template each make an
@@ -1028,7 +1033,7 @@ marked temporary, it says so and changes nothing.
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
 | Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
 | Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
-| Priority view     | The Priority button, letting ranks spill crowded columns right           |
+| Ranking view      | The Ranking button, showing or hiding ranks' spill of crowded columns    |
 | Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then link mode, then selection            |
@@ -1040,15 +1045,16 @@ sitting together as a second horizontal button group. The title reads closer
 to the header's center as a result, rather than flush against the left edge.
 Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
 The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
-immediately after that group, followed by the **Priority** toggle button.
+immediately after that group, followed by the **Ranking** toggle button.
 The **Tunnel Vision** toggle button (section 6, "Tunnel Vision") follows
-Priority, with its **Start!** button beside it while picking.
+Ranking, with its **Start!** button beside it while picking.
 
-**The Priority view** is on when the page opens. While it is on, the
-Priority button takes the red/orange accent highlight and crowded columns
-spill right by rank (section 5, "Layout"). Clicking it turns the view off,
-and the board lays out by its links alone; clicking it again turns the view
-back on. Either way, the board relays with the usual glide, and Fit Next Up
+**The Ranking button** reads **Ranking shown** when the page opens, drawn
+plain. While ranking is shown, crowded columns spill right by rank (section
+5, "Layout"). Clicking it hides ranking: the button reads **Ranking hidden**
+and takes the red/orange accent highlight, and the board lays out by its
+links alone. Clicking it again shows ranking, putting back the plain
+**Ranking shown** button. Either way, the board relays with the usual glide, and Fit Next Up
 and Fit Focus modes re-frame as after any other redraw. It is a view, never
 an edit: nothing about it is saved, and it is not a Ctrl+Z step.
 
