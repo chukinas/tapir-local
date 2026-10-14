@@ -5068,25 +5068,47 @@
   }
 
   // Enter on a checklist line in a note box starts the next item: a newline
-  // plus an unindented "- [ ] ". Returns true when it handled the key.
+  // plus an unindented "- [ ] ". The new line only ever holds one checkbox:
+  // with the cursor in the line's indent or marker, an empty item goes in
+  // above and the line moves down whole; a selection ending inside a marker
+  // takes that marker with it. Returns true when it handled the key.
   function continueChecklist(box, e) {
     if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
-    const at = box.selectionStart;
-    const lineStart = box.value.lastIndexOf("\n", at - 1) + 1;
-    if (!/^ *- \[[ xX]\] /.test(box.value.slice(lineStart))) return false;
+    const v = box.value;
+    const markerAt = (pos) => {   // [line start, marker end] of pos's line; marker end is -1 off a checklist line
+      const ls = v.lastIndexOf("\n", pos - 1) + 1;
+      const m = /^ *- \[[ xX]\] /.exec(v.slice(ls));
+      return [ls, m ? ls + m[0].length : -1];
+    };
+    let start = box.selectionStart, end = box.selectionEnd;
+    const [lineStart, markerEnd] = markerAt(start);
+    if (markerEnd < 0) return false;
     e.preventDefault();
-    const text = "\n- [ ] ";
+    let text = "\n- [ ] ", caret = null;
+    if (end < markerEnd) {
+      text = "- [ ] \n";
+      start = end = lineStart;
+      caret = markerEnd + text.length;
+    } else {
+      if (start < markerEnd) start = markerEnd;
+      const [endLine, endMarker] = markerAt(end);
+      if (endLine > lineStart && end < endMarker) end = endMarker;
+    }
     box.focus();
+    box.setSelectionRange(start, end);
     if (!document.execCommand("insertText", false, text)) {   // execCommand keeps native undo
-      box.setRangeText(text, at, box.selectionEnd, "end");
+      box.setRangeText(text, start, end, "end");
       box.dispatchEvent(new Event("input", { bubbles: true }));
     }
+    if (caret !== null) box.setSelectionRange(caret, caret);
     return true;
   }
 
   // Ctrl+L in a note box cycles the current line's checklist marker: a plain
   // line gains "- [ ] " at its start, and "[ ]" <-> "[x]" on an item line.
-  // The cursor stays with its text. Returns true when it handled the key.
+  // Ticking an item sends the cursor to the end of the next unticked item
+  // below, or to the end of its own line when there is none; otherwise the
+  // cursor stays with its text. Returns true when it handled the key.
   function toggleChecklistMarker(box, e) {
     if (e.key.toLowerCase() !== "l" || !e.ctrlKey || e.shiftKey || e.metaKey || e.altKey || e.isComposing) return false;
     e.preventDefault();
@@ -5102,6 +5124,16 @@
     if (!document.execCommand("insertText", false, text)) {   // execCommand keeps native undo
       box.setRangeText(text, at, at + len);
       box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (m && m[2] === " ") {
+      const v = box.value;
+      const lineEnd = (ls) => { const i = v.indexOf("\n", ls); return i < 0 ? v.length : i; };
+      let caret = lineEnd(lineStart);
+      for (let ls = caret + 1; ls <= v.length && caret < v.length; ls = lineEnd(ls) + 1) {
+        if (/^ *- \[ \]/.test(v.slice(ls, lineEnd(ls)))) { caret = lineEnd(ls); break; }
+      }
+      box.setSelectionRange(caret, caret);
+      return true;
     }
     box.setSelectionRange(start >= at + len ? start + shift : start, end >= at + len ? end + shift : end);
     return true;
