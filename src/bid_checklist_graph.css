@@ -226,6 +226,12 @@ body {
   min-width: 190px;
   padding: 6px;
 }
+/* the view menu hangs from the nav's right end, so it opens leftward */
+.viewmore { position: relative; display: flex; }
+#viewMenu { left: auto; right: 0; }
+#viewMenu li[hidden] { display: none; }
+/* a view toggle switched away from its default takes the primary colour */
+#viewMenu button.on { color: var(--color-primary); font-weight: 600; }
 #diffMenu, #moreMenu { z-index: 6; }
 #diffMenu { min-width: 120px; }
 .popmenu .menu li.sep { height: 1px; margin: 4px 2px; background: var(--ui-line); }

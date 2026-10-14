@@ -2346,7 +2346,7 @@
   function refreshFilter() {
     const b = $("hideFilter");
     const n = G ? G.inactiveCount : 0;
-    b.hidden = n === 0;
+    b.parentElement.hidden = n === 0;
     b.textContent = hideInactive ? "Completed tasks hidden" : "Completed tasks shown";
     b.classList.toggle("on", !hideInactive);
     b.setAttribute("aria-pressed", String(!hideInactive));
@@ -5623,14 +5623,6 @@
   $("fitNextUp").addEventListener("click", fitNextUp);
   $("fitFocus").addEventListener("click", fitFocus);
   $("nowFit").addEventListener("click", fitNextUp);
-  $("zin").addEventListener("click", () => {
-    const r = svg.getBoundingClientRect();
-    zoomAt(r.width / 2, r.height / 2, 1.2);
-  });
-  $("zout").addEventListener("click", () => {
-    const r = svg.getBoundingClientRect();
-    zoomAt(r.width / 2, r.height / 2, 1 / 1.2);
-  });
 
   // Highlighting is no help if the ring is off screen, so a click goes to it.
   $("warn").addEventListener("click", () => {
@@ -5658,6 +5650,7 @@
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;
     if (!$("fileMenu").hidden) { setFileMenu(false); return; }
+    if (!$("viewMenu").hidden) { setViewMenu(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
@@ -5692,6 +5685,22 @@
     if ($("fileMenu").hidden) return;
     if (e.target.closest && e.target.closest(".filemore")) return;
     setFileMenu(false);
+  }, true);
+
+  /* ---------- view menu ---------- */
+
+  // The finished-work filter and the Ranking toggle. Picking one leaves the
+  // menu open, so its label can be seen to flip.
+  function setViewMenu(open) {
+    $("viewMenu").hidden = !open;
+    $("viewMore").setAttribute("aria-expanded", String(!!open));
+    $("viewMore").classList.toggle("on", !!open);
+  }
+  $("viewMore").addEventListener("click", () => setViewMenu($("viewMenu").hidden));
+  document.addEventListener("pointerdown", (e) => {
+    if ($("viewMenu").hidden) return;
+    if (e.target.closest && e.target.closest(".viewmore")) return;
+    setViewMenu(false);
   }, true);
 
   /* ---------- keyboard shortcuts ---------- */

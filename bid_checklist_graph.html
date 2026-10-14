@@ -37,11 +37,8 @@
       <button id="fitFocus" class="btn btn-sm join-item" title="Fit the focus to view">Fit Focus</button>
       <button id="fitNextUp" class="btn btn-sm join-item" title="Fit the Next Up Band to view">Fit Next Up</button>
       <button id="fit" class="btn btn-sm join-item" title="Fit graph to view">Fit</button>
-      <button id="zin" class="btn btn-sm join-item" title="Zoom in" aria-label="Zoom in">+</button>
-      <button id="zout" class="btn btn-sm join-item" title="Zoom out" aria-label="Zoom out">−</button>
     </div>
     <button id="prereqs" class="btn btn-sm" aria-pressed="false" disabled>Prereqs</button>
-    <button id="priority" class="btn btn-sm" aria-pressed="false">Ranking shown</button>
     <button id="tunnel" class="btn btn-sm" aria-pressed="false"
             title="Pick up to three tasks to work on with everything else blacked out">Tunnel Vision</button>
     <button id="tunnelStart" class="btn btn-sm btn-primary" hidden disabled
@@ -77,9 +74,17 @@
         <span class="hits" id="hits"></span>
         <button id="clearSearch" class="btn btn-ghost btn-xs btn-circle" hidden aria-label="Clear search" title="Clear search">×</button>
       </label>
-      <button id="hideFilter" class="btn btn-sm" aria-pressed="false"
-              title="Show or hide completed tasks, out-of-scope work and passed gates"></button>
       <button id="addNode" class="btn btn-sm" title="Add a new task">+ Task</button>
+      <span class="viewmore">
+        <button id="viewMore" class="btn btn-sm" aria-haspopup="true" aria-expanded="false" title="View" aria-label="View menu">…</button>
+        <div id="viewMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
+          <ul class="menu menu-sm w-full p-0">
+            <li><button type="button" id="hideFilter" aria-pressed="false"
+                        title="Show or hide completed tasks, out-of-scope work and passed gates"></button></li>
+            <li><button type="button" id="priority" aria-pressed="false">Ranking shown</button></li>
+          </ul>
+        </div>
+      </span>
     </div>
   </header>
 
