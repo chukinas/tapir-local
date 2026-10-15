@@ -244,6 +244,15 @@ nothing, and it is never removed from the file.
   Unranked tasks neither outrank nor are outranked. This is the meaning of
   "outranked" in the rule above; the stored ranks themselves stay as they
   are.
+- **Ranks order a column's stack.** While ranking is shown (section 9),
+  **GIVEN** two tasks in the same column and **GIVEN** they are both ranked
+  relative to each other, **THEN** the higher ranked one will be positioned
+  above the other. Two tasks are ranked relative to each other when one is
+  ranked above the other, directly or through a chain of ranks, with a
+  group's ranks passing to its members (section 6, "Ranking"). A box ranked
+  against a task or another box in its column stacks above or below it the
+  same way, and members stacked inside a box follow the same rule. Tasks not
+  ranked relative to each other keep the order their level links give them.
 
 ### Loops
 
@@ -1140,7 +1149,7 @@ marked temporary, it says so and changes nothing.
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
 | Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
 | Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
-| Ranking view      | The view menu's Ranking item, showing or hiding ranks' spill of crowded columns |
+| Ranking view      | The view menu's Ranking item, showing or hiding ranks' spill of crowded columns and stack order |
 | Finished work     | The view menu's Completed tasks item, showing or hiding finished work    |
 | Snoozed work      | The view menu's Snoozed tasks item, showing or hiding snoozed tasks      |
 | Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
@@ -1176,8 +1185,9 @@ about it is saved, and it is not a Ctrl+Z step. Clicking the ellipsis again, cli
 menu, or Escape closes it (Escape closes the menu first, per the table above).
 
 **The Ranking item** reads **Ranking shown** when the page opens, in plain
-menu text. While ranking is shown, crowded columns spill right by rank (section
-5, "Layout"). Clicking it hides ranking: the item reads **Ranking hidden**,
+menu text. While ranking is shown, crowded columns spill right by rank, and
+within a column the higher of two tasks ranked relative to each other sits
+above the other (section 5, "Layout"). Clicking it hides ranking: the item reads **Ranking hidden**,
 bold in the red/orange accent colour, and the board lays out by its
 links alone. Clicking it again shows ranking, putting back the plain
 **Ranking shown** item. Either way, the board relays with the usual glide, and Fit Next Up
