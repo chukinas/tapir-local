@@ -1111,6 +1111,22 @@
     // the middle one, never a blend: with two, lining up with one of them keeps
     // that link level, where splitting the difference would skew both
     const median = (vs) => vs.slice().sort((a, b) => a - b)[(vs.length - 1) >> 1];
+    // While ranking is shown, of two cards in one column ranked against each
+    // other (directly or through a chain), the higher sits above. The column
+    // otherwise keeps the order `cmp` gives it: each step takes the first card
+    // in that order that nothing left to place outranks.
+    const rankOrder = (L, uuidOf, cmp) => {
+      const rest = L.slice().sort(cmp);
+      if (!priorityView) return rest;
+      const up = (u) => g.rankUp.get(uuidOf(u)) || new Set();
+      const out = [];
+      while (rest.length) {
+        let i = rest.findIndex((q) => !rest.some((p) => p !== q && up(q).has(uuidOf(p))));
+        if (i < 0) i = 0;
+        out.push(rest.splice(i, 1)[0]);
+      }
+      return out;
+    };
 
     const units = open.map((n) => {
       const ks = n.openKids.map((k) => g.byId.get(k));
@@ -1139,9 +1155,10 @@
           return { x: x, h: x.h, want: src.length ? median(src) : null,
                    at: itemOf.get(x.uuid).y };
         });
-        col.sort((p, q) => (p.want === null) !== (q.want === null)
+        const ordered = rankOrder(col, (r) => r.x.uuid, (p, q) => (p.want === null) !== (q.want === null)
           ? (p.want === null ? -1 : 1)
           : (p.want === null ? p.at - q.at : p.want - q.want));
+        col.splice(0, col.length, ...ordered);
         placeRun(col, col.map((r) => (r.want === null ? r.h / 2 : r.want)));
         const held = wideIn.get(c) || [];
         let below = -Infinity;
@@ -1200,7 +1217,8 @@
         });
         u.want = tops.length ? median(tops) : u.wish;
       });
-      fresh.sort((a, b) => (a.want + a.n.h / 2) - (b.want + b.n.h / 2));
+      const ordered = rankOrder(fresh, (u) => u.n.uuid, (a, b) => (a.want + a.n.h / 2) - (b.want + b.n.h / 2));
+      fresh.splice(0, fresh.length, ...ordered);
 
       // A rigid stack, cards one gap apart, sat where it best meets the wishes.
       const stack = (L) => {
@@ -1225,8 +1243,10 @@
       const lo = Math.min(...held.map((r) => r.top));
       const hi = Math.max(...held.map((r) => r.bottom));
       const centre = (lo + hi) / 2;
-      const above = fresh.filter((u) => u.want + u.n.h / 2 < centre);
-      const below = fresh.filter((u) => u.want + u.n.h / 2 >= centre);
+      // as many go above as would rather sit there, keeping the column's order
+      const nAbove = fresh.filter((u) => u.want + u.n.h / 2 < centre).length;
+      const above = fresh.slice(0, nAbove);
+      const below = fresh.slice(nAbove);
       if (above.length) {
         const s = stack(above);
         above.forEach((u, i) => put(u, lo - V_GAP - s.h + s.off[i]));
