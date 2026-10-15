@@ -1625,7 +1625,7 @@
           hdrGrp.setAttribute("aria-label", "Temporary group " + n.description);
           const openTg = (ev) => {
             ev.stopPropagation();
-            if (tvPick) return;
+            if (tunnelVisionPick) return;
             if (rankPick) { cancelRankPick(); return; }
             if (dragged || linking || nesting) return;
             toggleTgPanel(n.description);
@@ -1640,7 +1640,7 @@
         const onClick = (ev) => {
           ev.stopPropagation();
           if (dragged) return;
-          if (tvPick) { toggleTvPick(n.uuid); return; }
+          if (tunnelVisionPick) { toggleTvPick(n.uuid); return; }
           if (rankPick) { completeRankPick(n.uuid); return; }
           if (linking) { completeLink(n.uuid); return; }
           if (nesting) { completeNest(n.uuid); return; }
@@ -1663,7 +1663,7 @@
         // empty canvas).
         if (dragEligible(n)) {
           grp.addEventListener("pointerdown", (ev) => {
-            if (ev.button !== 0 || linking || nesting || duping || rankPick || tvPick) return;
+            if (ev.button !== 0 || linking || nesting || duping || rankPick || tunnelVisionPick) return;
             ev.stopPropagation();
             beginCardDrag(n.uuid, ev);
           });
@@ -3564,31 +3564,31 @@
   /* ---------- Tunnel Vision ---------- */
 
   // The uuids picked so far, in pick order, while picking; null otherwise.
-  let tvPick = null;
+  let tunnelVisionPick = null;
   // The uuids shown on the Tunnel Vision screen while it is open; null otherwise.
-  let tvShown = null;
-  const TV_MAX = 3;
+  let tunnelVisionShown = null;
+  const TUNNEL_VISION_MAX = 3;
 
-  const tvPickable = (n) => !!n && !n.gate && !n.synthetic && !n.template && !n.kids.length;
+  const tunnelVisionPickable = (n) => !!n && !n.gate && !n.synthetic && !n.template && !n.kids.length;
 
   // The last pick opened on the screen, and whether the screen was open, kept
   // in this browser apart from the bid file so it outlives closing and reloads.
-  const TV_KEY = "flowline.tunnelVision";
-  function tvMemory() {
+  const TUNNEL_VISION_KEY = "flowline.tunnelVision";
+  function tunnelVisionMemory() {
     try {
-      const m = JSON.parse(localStorage.getItem(TV_KEY) || "null");
-      if (m && Array.isArray(m.pick)) return { pick: m.pick.slice(0, TV_MAX), open: !!m.open };
+      const m = JSON.parse(localStorage.getItem(TUNNEL_VISION_KEY) || "null");
+      if (m && Array.isArray(m.pick)) return { pick: m.pick.slice(0, TUNNEL_VISION_MAX), open: !!m.open };
     } catch (e) { /* storage unavailable or garbled: nothing remembered */ }
     return { pick: [], open: false };
   }
-  function tvRemember(pick, open) {
-    try { localStorage.setItem(TV_KEY, JSON.stringify({ pick: pick, open: open })); }
+  function tunnelVisionRemember(pick, open) {
+    try { localStorage.setItem(TUNNEL_VISION_KEY, JSON.stringify({ pick: pick, open: open })); }
     catch (e) { /* storage unavailable: the pick lasts this session only */ }
   }
   // The remembered pick, minus any task no longer on the board.
-  const tvRemembered = () => tvMemory().pick.filter((u) => tvPickable(nodeOf(u)));
+  const tunnelVisionRemembered = () => tunnelVisionMemory().pick.filter((u) => tunnelVisionPickable(nodeOf(u)));
   // Set on load when the screen was open; cleared once it reopens on the loaded bid.
-  let tvReopen = tvMemory().open;
+  let tunnelVisionReopen = tunnelVisionMemory().open;
 
   function beginTvPick() {
     if (cardDrag) cancelCardDrag();
@@ -3602,75 +3602,79 @@
     setNowPanel(false);
     setNotesPanel(false);
     setTmplPanel(false);
-    tvPick = tvRemembered();
-    svg.classList.add("tvpicking");
+    tunnelVisionPick = tunnelVisionRemembered();
+    svg.classList.add("tunnelVisionPicking");
     refreshTvPick();
   }
 
   function cancelTvPick() {
-    if (!tvPick) return;
-    tvPick = null;
-    svg.classList.remove("tvpicking");
+    if (!tunnelVisionPick) return;
+    tunnelVisionPick = null;
+    svg.classList.remove("tunnelVisionPicking");
     refreshTvPick();
   }
 
   function toggleTvPick(uuid) {
     const n = nodeOf(uuid);
-    if (!tvPickable(n)) return;
-    const i = tvPick.indexOf(uuid);
-    if (i !== -1) tvPick.splice(i, 1);
-    else tvPick.push(uuid);
-    if (tvPick.length >= TV_MAX) { startTunnel(); return; }
+    if (!tunnelVisionPickable(n)) return;
+    const i = tunnelVisionPick.indexOf(uuid);
+    if (i !== -1) tunnelVisionPick.splice(i, 1);
+    else tunnelVisionPick.push(uuid);
+    if (tunnelVisionPick.length >= TUNNEL_VISION_MAX) { startTunnel(); return; }
     refreshTvPick();
   }
 
   // The nav buttons and the picked cards' outline and order badge.
   function refreshTvPick() {
     const b = $("tunnel"), go = $("tunnelStart");
-    b.classList.toggle("on", !!tvPick);
-    b.setAttribute("aria-pressed", String(!!tvPick));
-    go.hidden = !tvPick;
-    go.disabled = !tvPick || !tvPick.length;
+    b.classList.toggle("on", !!tunnelVisionPick);
+    b.setAttribute("aria-pressed", String(!!tunnelVisionPick));
+    go.hidden = !tunnelVisionPick;
+    go.disabled = !tunnelVisionPick || !tunnelVisionPick.length;
     go.title = go.disabled ? "Pick at least one task first" : "Open these tasks in Tunnel Vision";
     G.nodes.forEach((n) => {
       if (!n.node) return;
-      const old = n.node.querySelector(":scope > .tvbadge");
+      const old = n.node.querySelector(":scope > .tunnelVisionBadge");
       if (old) old.remove();
-      const at = tvPick ? tvPick.indexOf(n.uuid) : -1;
-      n.node.classList.toggle("tvpicked", at !== -1);
+      const at = tunnelVisionPick ? tunnelVisionPick.indexOf(n.uuid) : -1;
+      n.node.classList.toggle("tunnelVisionPicked", at !== -1);
       if (at === -1) return;
-      const badge = el("g", { class: "tvbadge", transform: `translate(${n.w},0)` }, n.node);
+      const badge = el("g", { class: "tunnelVisionBadge", transform: `translate(${n.w},0)` }, n.node);
       el("circle", { cx: 0, cy: 0, r: 9 }, badge);
       el("text", { x: 0, y: 0 }, badge).textContent = String(at + 1);
     });
   }
 
   function startTunnel() {
-    if (!tvPick || !tvPick.length) return;
-    const pick = tvPick.slice();
+    if (!tunnelVisionPick || !tunnelVisionPick.length) return;
+    const pick = tunnelVisionPick.slice();
     cancelTvPick();
     openTunnel(pick);
   }
 
+  // The ? button rides inside the modal while it is open, so it stays clickable.
+  const keysHelpBox = document.querySelector(".keyshelp");
+
   function openTunnel(pick) {
-    tvShown = pick;
-    tvReopen = false;
-    tvRemember(pick, true);
-    $("tvScreen").hidden = false;
+    tunnelVisionShown = pick;
+    tunnelVisionReopen = false;
+    tunnelVisionRemember(pick, true);
+    $("tunnelVisionScreen").append(keysHelpBox);
     buildTunnel();
-    $("tvClose").focus();
+    $("tunnelVisionScreen").showModal();   // focuses the autofocus × button
   }
 
   function closeTunnel() {
-    if (!tvShown) return;
-    if (document.activeElement && document.activeElement.closest("#tvList")) {
+    if (!tunnelVisionShown) return;
+    if (document.activeElement && document.activeElement.closest("#tunnelVisionList")) {
       document.activeElement.blur();   // saves a notes edit in progress
     }
     saveScratchpad();   // text left in the scratchpad becomes a task, not lost
-    tvRemember(tvShown, false);
-    tvShown = null;
-    $("tvScreen").hidden = true;
-    $("tvList").innerHTML = "";
+    tunnelVisionRemember(tunnelVisionShown, false);
+    tunnelVisionShown = null;
+    if ($("tunnelVisionScreen").open) $("tunnelVisionScreen").close();
+    $("tunnelVisionScreen").after(keysHelpBox);
+    $("tunnelVisionList").innerHTML = "";
   }
 
   // Saves one of a Tunnel Vision card's note boxes — the permanent note
@@ -3688,7 +3692,7 @@
 
   // A Tunnel Vision note box, editable in place: saves on blur or Ctrl+Enter,
   // and Escape puts back the saved text.
-  function tvNoteBox(uuid, field, ariaLabel) {
+  function tunnelVisionNoteBox(uuid, field, ariaLabel) {
     const area = document.createElement("textarea");
     area.rows = 3;
     area.className = "textarea w-full";
@@ -3718,9 +3722,9 @@
   // The cards are made once per opening and refreshed in place after each
   // rebuild, so a rebuild never takes the cursor out of a notes box.
   function buildTunnel() {
-    const list = $("tvList");
+    const list = $("tunnelVisionList");
     list.innerHTML = "";
-    tvShown.forEach((uuid) => {
+    tunnelVisionShown.forEach((uuid) => {
       const n = nodeOf(uuid);
       if (!n) return;
       const li = document.createElement("li");
@@ -3728,39 +3732,39 @@
       const box = document.createElement("input");
       box.type = "checkbox";
       box.className = "checkbox checkbox-lg";
-      box.id = "tv-" + uuid;
+      box.id = "tunnelVision-" + uuid;
       box.addEventListener("change", () => {
         // A finished task sinks to the bottom, below any finished earlier.
         const done = box.checked;   // read first: redrawing resets the box
         setDone(uuid, done);
-        if (done) tvOrder(tvShown.filter((u) => u !== uuid).concat(uuid));
+        if (done) tunnelVisionOrder(tunnelVisionShown.filter((u) => u !== uuid).concat(uuid));
         // Finishing the last open task ends the session, as the window's × does.
         if (selected) deselect();   // the board behind stays as it was
-        if (done && tvShown.filter((u) => nodeOf(u)).every(tvDone)) {
+        if (done && tunnelVisionShown.filter((u) => nodeOf(u)).every(tunnelVisionDone)) {
           closeTunnel();
-          tvRemember([], false);   // a finished session leaves nothing to pick back up
+          tunnelVisionRemember([], false);   // a finished session leaves nothing to pick back up
         }
       });
       // Plain text, not a <label>: only the box itself ticks the task.
       const label = document.createElement("span");
-      label.className = "tvdesc";
+      label.className = "tunnelVisionDesc";
       const btns = document.createElement("div");
-      btns.className = "tvcardbtns";
+      btns.className = "tunnelVisionCardBtns";
       btns.append(
-        tvCardBtn("↑", "tvup", "Move up", () => tvMove(uuid, -1)),
-        tvCardBtn("↓", "tvdown", "Move down", () => tvMove(uuid, 1)),
-        tvCardBtn("×", "tvremove", "Take off the screen (the task stays on the board)", () => tvRemove(uuid)));
+        tunnelVisionCardBtn("↑", "tunnelVisionUp", "Move up", () => tunnelVisionMove(uuid, -1)),
+        tunnelVisionCardBtn("↓", "tunnelVisionDown", "Move down", () => tunnelVisionMove(uuid, 1)),
+        tunnelVisionCardBtn("×", "tunnelVisionRemove", "Take off the screen (the task stays on the board)", () => tunnelVisionRemove(uuid)));
       const head = document.createElement("div");
-      head.className = "tvhead";
+      head.className = "tunnelVisionHead";
       head.append(box, label, btns);
 
       const perm = document.createElement("div");
-      perm.className = "tvperm";
-      perm.append(tvNoteLabel("Permanent note"), tvNoteBox(uuid, "details", "Permanent note for this task"));
+      perm.className = "tunnelVisionPerm";
+      perm.append(tunnelVisionNoteLabel("Permanent note"), tunnelVisionNoteBox(uuid, "details", "Permanent note for this task"));
 
       const notes = document.createElement("div");
-      notes.className = "tvnotes";
-      notes.append(tvNoteLabel("Notes"), tvNoteBox(uuid, "notes", "Notes for this task"));
+      notes.className = "tunnelVisionNotes";
+      notes.append(tunnelVisionNoteLabel("Notes"), tunnelVisionNoteBox(uuid, "notes", "Notes for this task"));
 
       li.append(head, perm, notes);
       list.append(li);
@@ -3768,7 +3772,7 @@
     drawTunnel();
   }
 
-  function tvCardBtn(text, cls, title, onClick) {
+  function tunnelVisionCardBtn(text, cls, title, onClick) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = cls + " btn btn-sm btn-square";
@@ -3780,41 +3784,41 @@
   }
 
   // Sets the screen's order, which is the remembered pick order from then on.
-  function tvOrder(pick) {
-    tvShown = pick;
-    tvRemember(pick, true);
+  function tunnelVisionOrder(pick) {
+    tunnelVisionShown = pick;
+    tunnelVisionRemember(pick, true);
     drawTunnel();
   }
 
-  const tvDone = (uuid) => { const n = nodeOf(uuid); return !!(n && n.done); };
+  const tunnelVisionDone = (uuid) => { const n = nodeOf(uuid); return !!(n && n.done); };
   // Open tasks first, then completed ones, each keeping its own order.
-  const tvSorted = (pick) => pick.filter((u) => !tvDone(u)).concat(pick.filter(tvDone));
+  const tunnelVisionSorted = (pick) => pick.filter((u) => !tunnelVisionDone(u)).concat(pick.filter(tunnelVisionDone));
 
   // A card moves only among cards of its own kind, open or completed.
-  function tvMove(uuid, step) {
-    const i = tvShown.indexOf(uuid), j = i + step;
-    if (i === -1 || j < 0 || j >= tvShown.length) return;
-    if (tvDone(tvShown[j]) !== tvDone(uuid)) return;
-    const next = tvShown.slice();
+  function tunnelVisionMove(uuid, step) {
+    const i = tunnelVisionShown.indexOf(uuid), j = i + step;
+    if (i === -1 || j < 0 || j >= tunnelVisionShown.length) return;
+    if (tunnelVisionDone(tunnelVisionShown[j]) !== tunnelVisionDone(uuid)) return;
+    const next = tunnelVisionShown.slice();
     next[i] = next[j];
     next[j] = uuid;
-    tvOrder(next);
+    tunnelVisionOrder(next);
   }
 
-  function tvRemove(uuid) {
-    const li = $("tvList").querySelector(`li[data-uuid="${CSS.escape(uuid)}"]`);
+  function tunnelVisionRemove(uuid) {
+    const li = $("tunnelVisionList").querySelector(`li[data-uuid="${CSS.escape(uuid)}"]`);
     if (li) {
       if (li.contains(document.activeElement)) document.activeElement.blur();   // saves a notes edit
       li.remove();
     }
-    const next = tvShown.filter((u) => u !== uuid);
-    if (!next.length) { tvShown = next; closeTunnel(); return; }
-    tvOrder(next);
+    const next = tunnelVisionShown.filter((u) => u !== uuid);
+    if (!next.length) { tunnelVisionShown = next; closeTunnel(); return; }
+    tunnelVisionOrder(next);
   }
 
   /* --- the scratchpad --- */
 
-  const tvStamp = (d) => {
+  const tunnelVisionStamp = (d) => {
     const p = (x) => String(x).padStart(2, "0");
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())
          + " " + p(d.getHours()) + ":" + p(d.getMinutes());
@@ -3822,12 +3826,12 @@
 
   // Turns the scratchpad's text into a new temporary task on the board.
   function saveScratchpad() {
-    const area = $("tvPadText");
+    const area = $("tunnelVisionPadText");
     const text = area.value.replace(/\s+$/, "");
     if (!text.trim()) return;
     pushHistory();
     const data = JSON.parse(serialize());
-    data.nodes.push({ uuid: newUuid(), description: "Scratchpad " + tvStamp(new Date()),
+    data.nodes.push({ uuid: newUuid(), description: "Scratchpad " + tunnelVisionStamp(new Date()),
                       notes: text, projectSpecific: true });
     if (!safeBuild(JSON.stringify(data, null, 2), { keepView: true, keepFilter: true, animate: true },
                    "saving the scratchpad")) return;
@@ -3837,12 +3841,12 @@
   }
 
   function refreshScratchpad() {
-    $("tvPadSave").disabled = !$("tvPadText").value.trim();
+    $("tunnelVisionPadSave").disabled = !$("tunnelVisionPadText").value.trim();
   }
 
-  $("tvPadText").addEventListener("input", refreshScratchpad);
-  $("tvPadText").addEventListener("keydown", (e) => {
-    const area = $("tvPadText");
+  $("tunnelVisionPadText").addEventListener("input", refreshScratchpad);
+  $("tunnelVisionPadText").addEventListener("keydown", (e) => {
+    const area = $("tunnelVisionPadText");
     if (continueChecklist(area, e) || toggleChecklistMarker(area, e)) { refreshScratchpad(); return; }
     if (e.key === "Escape") {
       e.stopPropagation();
@@ -3852,34 +3856,34 @@
       saveScratchpad();
     }
   });
-  $("tvPadSave").addEventListener("click", saveScratchpad);
+  $("tunnelVisionPadSave").addEventListener("click", saveScratchpad);
 
-  function tvNoteLabel(text) {
+  function tunnelVisionNoteLabel(text) {
     const s = document.createElement("span");
-    s.className = "tvnotelabel";
+    s.className = "tunnelVisionNoteLabel";
     s.textContent = text;
     return s;
   }
 
   function drawTunnel() {
-    if (!tvShown) return;
-    const sorted = tvSorted(tvShown);   // completed tasks always sink below open ones
-    if (sorted.join() !== tvShown.join()) { tvShown = sorted; tvRemember(sorted, true); }
-    const list = $("tvList");
+    if (!tunnelVisionShown) return;
+    const sorted = tunnelVisionSorted(tunnelVisionShown);   // completed tasks always sink below open ones
+    if (sorted.join() !== tunnelVisionShown.join()) { tunnelVisionShown = sorted; tunnelVisionRemember(sorted, true); }
+    const list = $("tunnelVisionList");
     // Re-appended in pick order only when out of order, since moving a card
     // would take the cursor out of its notes box.
     const inDom = [...list.children].map((li) => li.dataset.uuid);
-    const want = tvShown.filter((u) => inDom.includes(u));
+    const want = tunnelVisionShown.filter((u) => inDom.includes(u));
     if (want.join() !== inDom.join()) {
       want.forEach((u) => list.append(list.querySelector(`li[data-uuid="${CSS.escape(u)}"]`)));
     }
-    const live = tvShown.filter((u) => nodeOf(u));
+    const live = tunnelVisionShown.filter((u) => nodeOf(u));
     list.querySelectorAll("li").forEach((li) => {
       const at = live.indexOf(li.dataset.uuid);
-      const done = tvDone(li.dataset.uuid);
-      li.querySelector(".tvup").disabled = at <= 0 || tvDone(live[at - 1]) !== done;
-      li.querySelector(".tvdown").disabled = at === -1 || at === live.length - 1
-        || tvDone(live[at + 1]) !== done;
+      const done = tunnelVisionDone(li.dataset.uuid);
+      li.querySelector(".tunnelVisionUp").disabled = at <= 0 || tunnelVisionDone(live[at - 1]) !== done;
+      li.querySelector(".tunnelVisionDown").disabled = at === -1 || at === live.length - 1
+        || tunnelVisionDone(live[at + 1]) !== done;
     });
     list.querySelectorAll("li").forEach((li) => {
       const n = nodeOf(li.dataset.uuid);
@@ -3887,8 +3891,8 @@
       li.hidden = false;
       li.classList.toggle("done", !!n.done);
       li.querySelector("input[type=checkbox]").checked = !!n.done;
-      li.querySelector(".tvdesc").textContent = n.description || "(untitled task)";
-      li.querySelector(".tvperm").hidden = !n.details;
+      li.querySelector(".tunnelVisionDesc").textContent = n.description || "(untitled task)";
+      li.querySelector(".tunnelVisionPerm").hidden = !n.details;
       li.querySelectorAll("textarea").forEach((area) => {
         if (document.activeElement === area) return;
         area.value = n[area.dataset.field] || "";
@@ -3898,9 +3902,12 @@
     });
   }
 
-  $("tunnel").addEventListener("click", () => { if (tvPick) cancelTvPick(); else beginTvPick(); });
+  $("tunnel").addEventListener("click", () => { if (tunnelVisionPick) cancelTvPick(); else beginTvPick(); });
   $("tunnelStart").addEventListener("click", startTunnel);
-  $("tvClose").addEventListener("click", closeTunnel);
+  // The × button's form closes the dialog, and closeTunnel catches up on
+  // "close". Escape is left to the page's own Escape handling, innermost first.
+  $("tunnelVisionScreen").addEventListener("close", closeTunnel);
+  $("tunnelVisionScreen").addEventListener("cancel", (e) => e.preventDefault());
 
   function setProjectSpecific(uuid, value) {
     const n = nodeOf(uuid);
@@ -5800,7 +5807,7 @@
   $("linkbar").addEventListener("pointerdown", (e) => e.stopPropagation());
   svg.addEventListener("click", (e) => {
     if (e.target !== svg || dragged) return;
-    if (tvPick) return;
+    if (tunnelVisionPick) return;
     if (rankPick) cancelRankPick();
     else if (linking) cancelLink();
     else if (selEdge) clearEdge();
@@ -5827,7 +5834,7 @@
   // "/" jumps to the search box, as it does in most tools
   document.addEventListener("keydown", (e) => {
     const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
-    if (e.key === "/" && !typing && !tvShown && !e.ctrlKey && !e.metaKey) {
+    if (e.key === "/" && !typing && !tunnelVisionShown && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       searchBox.focus();
       searchBox.select();
@@ -5889,7 +5896,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (!$("keysPanel").hidden) { setKeysPanel(false); return; }   // it floats over Tunnel Vision too
-    if (tvShown) { closeTunnel(); return; }
+    if (tunnelVisionShown) { closeTunnel(); return; }
     if ($("tagPicker").open) return;           // the picker's own cancel closes it
     if (document.activeElement === $("insTitle")) return;
     if (document.activeElement === $("insNotes")) return;
@@ -5900,7 +5907,7 @@
     if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
     if (!$("snoozeMenu").hidden) { setSnoozeMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
-    if (tvPick) { cancelTvPick(); return; }
+    if (tunnelVisionPick) { cancelTvPick(); return; }
     if (rankPick) { cancelRankPick(); return; }
     if (linking) { cancelLink(); return; }
     if (nesting) { cancelNest(); return; }
@@ -5970,7 +5977,7 @@
   // Bare single keys only — never while typing in a field, or with a modifier held
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
-    if (tvShown) return;   // nothing on the board is reachable behind the Tunnel Vision screen
+    if (tunnelVisionShown) return;   // nothing on the board is reachable behind the Tunnel Vision screen
     const t = e.target;
     if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT"
               || t.isContentEditable)) return;
@@ -6387,10 +6394,10 @@
     $("edgeCard").classList.remove("show");
     $("inspector").classList.remove("show");
     render(g);
-    if (tvPick) refreshTvPick();
+    if (tunnelVisionPick) refreshTvPick();
     drawTunnel();
-    if (tvReopen && !tvShown) {
-      const pick = tvRemembered();   // empty until a bid holding the pick has loaded
+    if (tunnelVisionReopen && !tunnelVisionShown) {
+      const pick = tunnelVisionRemembered();   // empty until a bid holding the pick has loaded
       if (pick.length) openTunnel(pick);
     }
     stats(g);

@@ -332,20 +332,22 @@
   </main>
 </div>
 
-<div id="tvScreen" role="dialog" aria-modal="true" aria-label="Tunnel Vision" hidden>
-  <button type="button" id="tvClose" class="btn btn-circle btn-lg" aria-label="Exit Tunnel Vision"
-          title="Exit Tunnel Vision (Esc)">×</button>
-  <div id="tvBody">
-    <ol id="tvList"></ol>
-    <div id="tvPad">
-      <label class="tvnotelabel" for="tvPadText">Scratchpad</label>
-      <textarea id="tvPadText" class="textarea w-full" rows="3" spellcheck="false"
+<dialog id="tunnelVisionScreen" class="modal" aria-label="Tunnel Vision">
+  <form method="dialog">
+    <button type="submit" class="btn btn-circle btn-lg fixed top-4 right-5" autofocus aria-label="Exit Tunnel Vision"
+            title="Exit Tunnel Vision (Esc)">×</button>
+  </form>
+  <div id="tunnelVisionBody">
+    <ol id="tunnelVisionList"></ol>
+    <div id="tunnelVisionPad">
+      <label class="tunnelVisionNoteLabel" for="tunnelVisionPadText">Scratchpad</label>
+      <textarea id="tunnelVisionPadText" class="textarea w-full" rows="3" spellcheck="false"
                 placeholder="Jot down whatever comes up…"></textarea>
-      <button type="button" id="tvPadSave" class="btn btn-sm btn-primary" disabled
+      <button type="button" id="tunnelVisionPadSave" class="btn btn-sm btn-primary" disabled
               title="Save the scratchpad as a new temporary task (Ctrl+Enter)">Save as task</button>
     </div>
   </div>
-</div>
+</dialog>
 
 <span class="keyshelp">
   <button id="keysHelp" class="btn btn-sm btn-circle shadow-md" aria-haspopup="true" aria-expanded="false"

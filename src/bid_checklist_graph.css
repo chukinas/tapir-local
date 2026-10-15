@@ -748,7 +748,7 @@ main.now-open #edgeCard {
 /* ---------- Tunnel Vision ---------- */
 
 /* Over everything — board, nav and flyouts — with the board barely showing through. */
-#tvScreen {
+#tunnelVisionScreen {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -759,19 +759,8 @@ main.now-open #edgeCard {
   overflow-y: auto;
   background: rgba(0, 0, 0, .9);
 }
-#tvClose {
-  position: fixed;
-  top: 16px;
-  right: 20px;
-  font-size: 26px;
-  font-weight: 400;
-  --btn-color: rgba(255, 255, 255, .08);
-  --btn-fg: #fff;
-  --btn-border: rgba(255, 255, 255, .3);
-}
-#tvClose:hover { --btn-color: rgba(255, 255, 255, .18); }
 /* The picked tasks on the left, the scratchpad beside them on the right. */
-#tvBody {
+#tunnelVisionBody {
   margin: auto 0;
   width: min(1000px, 100%);
   display: flex;
@@ -779,10 +768,10 @@ main.now-open #edgeCard {
   gap: 18px;
 }
 @media (max-width: 860px) {
-  #tvBody { flex-direction: column; align-items: stretch; width: min(640px, 100%); }
-  #tvBody > #tvList, #tvBody > #tvPad { flex: none; }
+  #tunnelVisionBody { flex-direction: column; align-items: stretch; width: min(640px, 100%); }
+  #tunnelVisionBody > #tunnelVisionList, #tunnelVisionBody > #tunnelVisionPad { flex: none; }
 }
-#tvList {
+#tunnelVisionList {
   flex: 1 1 640px;
   min-width: 0;
   list-style: none;
@@ -792,7 +781,7 @@ main.now-open #edgeCard {
   flex-direction: column;
   gap: 18px;
 }
-#tvList li {
+#tunnelVisionList li {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -802,27 +791,27 @@ main.now-open #edgeCard {
   border: 1px solid var(--ui-line);
   box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
 }
-#tvList .tvhead { display: flex; align-items: flex-start; gap: 18px; font-size: 22px; line-height: 1.35; }
-#tvList .tvperm, #tvList .tvnotes { display: flex; flex-direction: column; gap: 4px; padding-left: 50px; }
-.tvnotelabel {
+#tunnelVisionList .tunnelVisionHead { display: flex; align-items: flex-start; gap: 18px; font-size: 22px; line-height: 1.35; }
+#tunnelVisionList .tunnelVisionPerm, #tunnelVisionList .tunnelVisionNotes { display: flex; flex-direction: column; gap: 4px; padding-left: 50px; }
+.tunnelVisionNoteLabel {
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--ui-muted);
 }
-#tvList textarea, #tvPad textarea {
+#tunnelVisionList textarea, #tunnelVisionPad textarea {
   resize: vertical;
   max-height: 40vh;
   font: 13.5px/1.45 var(--mono);
 }
-#tvList .checkbox { flex: none; margin: 2px 0 0; }
-#tvList .tvhead .tvdesc { flex: 1; overflow-wrap: anywhere; }
+#tunnelVisionList .checkbox { flex: none; margin: 2px 0 0; }
+#tunnelVisionList .tunnelVisionHead .tunnelVisionDesc { flex: 1; overflow-wrap: anywhere; }
 /* Half-faded over the near-black backdrop: halfway between the card and the dark. */
-#tvList li.done { opacity: .5; }
-#tvList li.done .tvhead .tvdesc { text-decoration: line-through; color: var(--ui-muted); }
-#tvList .tvcardbtns { flex: none; display: flex; gap: 4px; margin-top: 2px; }
-#tvPad {
+#tunnelVisionList li.done { opacity: .5; }
+#tunnelVisionList li.done .tunnelVisionHead .tunnelVisionDesc { text-decoration: line-through; color: var(--ui-muted); }
+#tunnelVisionList .tunnelVisionCardBtns { flex: none; display: flex; gap: 4px; margin-top: 2px; }
+#tunnelVisionPad {
   flex: 0 1 340px;
   display: flex;
   flex-direction: column;
@@ -832,7 +821,7 @@ main.now-open #edgeCard {
   background: var(--color-base-100);
   border: 1px dashed var(--ui-line);
 }
-#tvPad .btn { align-self: flex-end; }
+#tunnelVisionPad .btn { align-self: flex-end; }
 
 /* ====================================================================
    The board: its own stylesheet and palette (the tokens at the top).
@@ -1104,17 +1093,17 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 /* ---------- Tunnel Vision ---------- */
 
 /* A picked card while picking: accent outline and its place in the pick order. */
-.node.tvpicked .box { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; }
-.node .tvbadge { pointer-events: none; }
-.node .tvbadge circle { fill: var(--accent); }
-.node .tvbadge text {
+.node.tunnelVisionPicked .box { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; }
+.node .tunnelVisionBadge { pointer-events: none; }
+.node .tunnelVisionBadge circle { fill: var(--accent); }
+.node .tunnelVisionBadge text {
   fill: #fff;
   font: 600 11px Archivo, "Helvetica Neue", Arial, sans-serif;
   text-anchor: middle;
   dominant-baseline: central;
 }
 /* While picking, a click on a card picks it — the card's own hover controls step aside. */
-svg#canvas.tvpicking .port,
-svg#canvas.tvpicking .rankbar,
-svg#canvas.tvpicking .cardel { display: none; }
-svg#canvas.tvpicking .node { cursor: pointer; }
+svg#canvas.tunnelVisionPicking .port,
+svg#canvas.tunnelVisionPicking .rankbar,
+svg#canvas.tunnelVisionPicking .cardel { display: none; }
+svg#canvas.tunnelVisionPicking .node { cursor: pointer; }
