@@ -6028,7 +6028,6 @@
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
     const marks = live.filter((n) => n.focusAt && stays(n));
-    const ranked = live.filter((n) => stays(n)).flatMap((n) => n.above.filter((p) => !gone.has(p)));
     const snoozed = live.filter((n) => n.snoozeUntil && stays(n));
     // ticked checklist items in permanent notes go back to "[ ]"
     const TICKED_RE = /^( *- \[)[xX]\]/gm;
@@ -6037,7 +6036,7 @@
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
-    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !ranked.length && !snoozed.length && !ticked) {
+    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !snoozed.length && !ticked) {
       setFileMenu(false);
       toast("Nothing to reset — the file is already clear.");
       return;
@@ -6056,7 +6055,6 @@
     if (notes.length) parts.push("clear " + plural(notes.length, "note"));
     if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
     if (marks.length) parts.push("clear " + plural(marks.length, "focus flag"));
-    if (ranked.length) parts.push("clear " + plural(ranked.length, "rank"));
     if (snoozed.length) parts.push("wake " + plural(snoozed.length, "snoozed task"));
     if (ticked) parts.push("untick " + plural(ticked, "checklist item") + " in permanent notes");
 
@@ -6071,7 +6069,23 @@
 
     pushHistory();
     const data = JSON.parse(serialize());
+    // Ranks carry over to the next bid. A rank through a removed task is
+    // bridged, so the tasks either side of it keep their order.
+    const aboveOf = new Map(data.nodes.map((x) => [x.uuid, x.outrankedBy || []]));
+    const keptAbove = (ids, seen) => ids.flatMap((p) => {
+      if (!gone.has(p)) return [p];
+      if (seen.has(p)) return [];
+      seen.add(p);
+      return keptAbove(aboveOf.get(p) || [], seen);
+    });
     data.nodes = data.nodes.filter((x) => !gone.has(x.uuid));
+    data.nodes.forEach((x) => {
+      if (x.outrankedBy) {
+        const above = [...new Set(keptAbove(x.outrankedBy, new Set()))].filter((p) => p !== x.uuid);
+        if (above.length) x.outrankedBy = above;
+        else delete x.outrankedBy;
+      }
+    });
     data.nodes.forEach((x) => {
       // whatever a removed box held comes back out rather than going with it
       if (x.group && gone.has(x.group)) delete x.group;
@@ -6081,8 +6095,6 @@
       delete x.tempGroup;            // nothing stays parked in a group
       delete x.focus;                // focus is for this job only
       delete x.landmark;
-      delete x.outrankedBy;          // ranks are for this job only
-      delete x.rank;
       delete x.snoozeUntil;          // snoozes are for this job only
       if (x.details) x.details = x.details.replace(TICKED_RE, "$1 ]");
     });
