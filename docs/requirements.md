@@ -70,7 +70,7 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate. Reset keeps it |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
-| `outrankedBy`     | uuid[]                 | The tasks ranked directly above this one (section 6, "Ranking"). Written only when non-empty. Not valid on a gate or a template. Reset clears it |
+| `outrankedBy`     | uuid[]                 | The tasks ranked directly above this one (section 6, "Ranking"). Written only when non-empty. Not valid on a gate or a template. Reset keeps it |
 | `snoozeUntil`     | date `YYYY-MM-DD`      | Snoozed until the start of this local date (section 6, "Snoozing"). Written only while that date is still to come. Not valid on a gate or a template. Marking the task complete clears it; so does Reset |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
@@ -1086,9 +1086,8 @@ Closing the menu between the two clicks disarms it. In one pass it:
 4. releases every task from its temporary group, clearing every group's
    column setting with it,
 5. clears every focus flag,
-6. clears every rank,
-7. wakes every snoozed task and box, and
-8. unticks every checklist item in every permanent note (section 10,
+6. wakes every snoozed task and box, and
+7. unticks every checklist item in every permanent note (section 10,
    "Checklists in notes"), rewriting each `[x]` marker as `[ ]`.
 
 - **GIVEN** a board with tasks that have permanent notes containing
@@ -1096,8 +1095,10 @@ Closing the menu between the two clicks disarms it. In one pass it:
   checklist items are unchecked.
 
 The rest of each permanent note's text, the "list in notes panel" ticks,
-each gate's "hide when cleared" tick and every template task are left
-alone. Ctrl+Z undoes
+each gate's "hide when cleared" tick, every rank and every template task are
+left alone. A rank through a deleted temporary task is bridged: each task
+it was directly above stays ranked directly below each task it was directly
+below. Ctrl+Z undoes
 the whole thing in one step. If there is nothing to reset, or if every task is
 marked temporary, it says so and changes nothing.
 
