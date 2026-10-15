@@ -1507,6 +1507,11 @@ whose Node Details Flyout is open, or the selected link.
     marker, the marker stays on its line and the selected text after it is
     replaced; with a selection that ends inside another line's marker, that
     marker is replaced along with the selection.
+  - **GIVEN** the current line is an empty unchecked item, `- [ ] ` with the
+    cursor right after it (leading spaces allowed), **WHEN** Enter is
+    pressed, **THEN** the checkbox marker is wiped out: that line becomes an
+    empty line, and the cursor sits at the start of a new plain line below
+    it.
   - **GIVEN** the cursor is in either note text box in the flyout and on a
     line not starting with `- [ ] ` or `- [x] `, **WHEN** Ctrl+L is pressed,
     **THEN** `- [ ] ` is added to the start of the line.
