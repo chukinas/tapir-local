@@ -5106,7 +5106,13 @@
     if (markerEnd < 0) return false;
     e.preventDefault();
     let text = "\n- [ ] ", caret = null;
-    if (end < markerEnd) {
+    const lineEnd = v.indexOf("\n", lineStart) < 0 ? v.length : v.indexOf("\n", lineStart);
+    if (start === end && end === markerEnd && lineEnd === markerEnd && /\[ \] $/.test(v.slice(lineStart, markerEnd))) {
+      // an empty unticked item ends the list: its marker is wiped, leaving a
+      // blank line, and the cursor starts the plain line below
+      text = "\n";
+      start = lineStart;
+    } else if (end < markerEnd) {
       text = "- [ ] \n";
       start = end = lineStart;
       caret = markerEnd + text.length;
