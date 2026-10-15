@@ -50,3 +50,7 @@
   show the uuid"). A removed element simply goes unmentioned; describe what
   is actually there. A list of what something holds already implies nothing
   else is there.
+
+- **No acronyms in names:** spell out feature names in code identifiers —
+  ids, classes, functions, variables, constants (`tunnelVisionList`, not
+  `tvList`). Acronyms get confusing.

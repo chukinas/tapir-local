@@ -964,7 +964,13 @@ highlight, and a **Start!** button appears immediately to its right.
 **The Tunnel Vision screen.** Clicking **Start!** ends picking and opens a
 full-window layer over everything else in the app — board, nav and flyouts
 alike — with a near-black backdrop that lets only a faint trace of the board
-show through.
+show through. The screen is a modal dialog (a DaisyUI `modal`, opened as a
+native `<dialog>`): it fades in and out, and while it is open everything
+behind it is out of reach of the mouse and keyboard, the **?** shortcuts
+button excepted (section 9, "Keyboard shortcuts"). On opening, the focus
+lands on its **×** button. In the code, every id, class, function and
+variable belonging to Tunnel Vision spells out `tunnelVision` in full
+(`tunnelVisionScreen`, `tunnelVisionList`, `tunnelVisionPad` and so on).
 
 - The picked tasks sit centred on it, stacked one on top of the other in
   pick order, each as a large card holding a checkbox and the task's
@@ -1019,7 +1025,11 @@ show through.
     **×** does.
 - An **×** button in the top-right corner of the window closes the screen
   and returns to the board, as does Escape. The board then shows every
-  change made on the screen.
+  change made on the screen. The **×** is the dialog's own close button,
+  the submit button of a `method="dialog"` form inside it, pinned to the
+  window's top-right corner by Tailwind's `fixed top-4 right-5` classes.
+  It is a stock DaisyUI large circle button (`btn btn-circle btn-lg`) in
+  the theme's default button colours.
 
 **The remembered pick.** Opening the screen, whether by **Start!** or by
 picking a third task, remembers that pick in the browser on this machine,
