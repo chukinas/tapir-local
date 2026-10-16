@@ -64,7 +64,6 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `notes`           | string                 | Per-job scratch. Reset clears it                   |
 | `details`         | string                 | Permanent note, carried job to job. Reset keeps it, unticking its checklist items |
 | `pinned`          | true                   | List this task's note in the Notes panel           |
-| `difficulty`      | `easy`/`medium`/`hard` | Optional effort marker                             |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 | `focus`           | positive integer       | Flagged as focused (section 10); the number is its place in focus order, higher meaning more recently focused. Not valid on a gate. Marking the task complete clears it; so does Reset |
 | `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate. Reset keeps it |
@@ -460,14 +459,6 @@ order:
   the drawn focus and the one drawn before keeps its flag but is drawn
   plain, and turns Fit Focus mode on (section 9). Clicking it pressed clears that task's or box's focus flag, and the
   next most recently focused one still on the board becomes the drawn focus
-- **Difficulty** — tasks and boxes only: a button reading **Small**,
-  **Medium** or **Large** for a task marked `easy`, `medium` or `hard`, and
-  **Difficulty** for an unmarked one. It keeps one fixed width, sized to its
-  longest label, whatever it reads, and is tinted in the difficulty's color
-  when one is set. Hovering it shows a tooltip naming the current difficulty.
-  Clicking it opens a small menu under it listing Small, Medium and Large,
-  with the current one marked; picking a level sets it, and picking the
-  marked one clears it
 - **Snooze** — tasks and boxes only: reads **Snooze**, or **Snoozed**,
   pressed, while the task or box is snoozed. It keeps one fixed width,
   sized to its longer label. Clicking it opens the snooze menu under it
@@ -549,7 +540,7 @@ drawing, and its downstream links are kept. The box is never saved. **Reset**
 takes the task back out with all its original links intact.
 
 A **+** control in the box's header adds a new task directly into that
-group — blank description, no difficulty marker, no notes, no permanent
+group — blank description, no notes, no permanent
 note, no tags, marked **Temporary** — with the group already assigned, and
 opens its Node Details Flyout (see above) right away so the description can
 be typed in.
@@ -616,7 +607,7 @@ duplicates in place immediately, as Duplicate always has.
 - A task named this way inherits three things from the task it's linked from:
   its Task group (`group`), its Temporary group (`tempGroup`), and its
   Temporary flag (`projectSpecific`). Everything else starts fresh — open,
-  no difficulty marker, no notes, no permanent note, no tags.
+  no notes, no permanent note, no tags.
 - A link can be marked temporary in one step while creating it.
 - A box never links to a task it holds.
 - On a task or gate's In side, the search bar also offers matching tags
@@ -635,7 +626,7 @@ whatever the zoom, so it stays clickable on a board that's zoomed well out.
 | Hovered  | accent               | 2.25  | 1       | accent    |
 | Selected | accent               | **3** | 1       | accent    |
 
-Accent is the app's rust orange — `#b1552a` in light, `#e0854c` in dark. So a
+Accent is the app's rust orange, `#b1552a`. So a
 click both colours the link and thickens it, head included, and hovering previews
 the same colour a step thinner. Dashes are kept: a right-to-left link stays dashed
 when selected, as does a temporary link.
@@ -859,7 +850,7 @@ description can be typed in.
 
 **Make template**, in the ⋯ menu of a task's Node Details Flyout, makes a
 template from that task: a new template carrying the task's description,
-difficulty, tags and permanent note. The task itself stays on the board
+tags and permanent note. The task itself stays on the board
 unchanged. The Templates flyout opens with the new template's row selected,
 and the Node Details Flyout switches to the new template, ready for its
 description to be edited. Ctrl+Z undoes it in one step. *Make template* is
@@ -873,12 +864,11 @@ button:
   Flyout on the right — the same panel a board task opens — and marks the
   row as selected while the panel shows it. The Templates flyout never
   covers the node details panel. For a template, the panel holds the
-  description, editable in place; then the Difficulty button; then the Tags
-  row, the Permanent note, and Delete. The Permanent note field is always
+  description, editable in place; then the Tags row, the Permanent note, and Delete. The Permanent note field is always
   shown for a template, blank until something is typed. Edits save like any
   other edit.
 - **Inject** puts a copy of the template on the board: fresh uuid, marked
-  temporary, open, carrying the template's description, difficulty, tags and
+  temporary, open, carrying the template's description, tags and
   permanent note. The copy is an ordinary temporary task from then on — it
   can be given predecessors and successors, nested in a group, parked in a
   temporary group, and so on — and Reset deletes it along with every other
@@ -1054,7 +1044,7 @@ side, the scratchpad sits below the picked tasks.
   board, placed as **+ Task** places one: open, marked **Temporary**, its
   description "Scratchpad" followed by the date and time it was saved
   (e.g. "Scratchpad 2026-10-08 14:32"), and its per-job note holding the
-  scratchpad's text, with no links, tags, difficulty or permanent note.
+  scratchpad's text, with no links, tags or permanent note.
   The scratchpad then empties, ready for the next one. This is one Ctrl+Z
   step.
 - The new task joins the board only; the picked tasks on the screen stay as
@@ -1298,7 +1288,12 @@ box's edges, sideways or up and down, once it needs more room than the box
 has. A multi-line name keeps its own lines from running into each other as
 it grows, but otherwise the box's size, and everything outside the box, is
 left alone. Zooming in past 100% is unaffected; the label scales up with the
-board as usual. Regular task cards and gates are unaffected either way.
+board as usual. Regular task cards are unaffected either way.
+
+**A gate's label grows the same way.** Zooming out, a gate's label holds its
+on-screen size exactly as a group's name does, staying centred on the
+gate's circle — spilling past the circle once it needs more room — while
+the circle itself keeps its size on the board.
 
 **Position is held across rebuilds.** Any change that relays the board keeps the
 task you are working on in the same place on screen — the view pans to compensate,
@@ -1425,17 +1420,26 @@ whose Node Details Flyout is open, or the selected link.
 
 ## 10. Presentation
 
-- Light and dark, following the browser.
+- **Theme.** The whole app uses daisyUI's stock `retro` theme, a warm
+  light theme, whatever the browser's light/dark preference.
+- The board's background is a single flat colour: the theme's `base-300`, well darker than the task cards so they stand out against it.
 - **Styling.** The app's controls — the toolbar, buttons, flyouts, menus,
   dialogs, panels and form fields — are daisyUI components laid out with
-  Tailwind CSS utility classes, in daisyUI's stock `light` and `dark` themes,
-  picked by the browser's colour-scheme preference. Button labels are flat
+  Tailwind CSS utility classes, in the `retro` theme. Button labels are flat
   text, crisp on a standard-density screen. Control text is regular weight:
   13px on the toolbar-sized buttons and inputs, 12px on the smallest ones
   (the Node Details Flyout's button rows, chips and menus' inline buttons). The board — task cards,
   group boxes, links, arrowheads, the Next Up Band, loop rings and the focus
-  halo — keeps its own stylesheet and palette, including the rust-orange
-  accent (section 6, "Links").
+  halo — keeps its own stylesheet. Its neutral colours come from the
+  `retro` theme: task cards in a light cream — `base-100` mixed about half
+  and half with white, lighter than the theme's own base — lines in
+  `base-300`, and text in `base-content`, with lighter text and stronger
+  lines mixed from those. A gate takes the theme's `primary`, the same
+  colour as the nav icon: its circle outlined in `primary` and filled with
+  a light tint of it. The circle is roomy: about a third wider than the
+  least that would fit its label, and never under 125px across. The board's other signal colours are its own,
+  including the rust-orange accent (section 6, "Links"), the focus halo,
+  loop rings and the downstream highlight.
 - **App icon.** A small directed graph on a rounded coral-orange square: two
   white prerequisite nodes stacked on the right, each joined by a white edge
   to a larger white node on the left — two tasks feeding a third. The icon is
@@ -1446,8 +1450,10 @@ whose Node Details Flyout is open, or the selected link.
     out towards its edges, joined by edges kept thin beside them, and tighter
     corner rounding.
   - **Nav:** immediately left of the title, vertically centred on it, 32px
-    square — noticeably taller than the title's text. Here the left node holds a coral-orange tick in
+    square — noticeably taller than the title's text. Here the left node holds a tick in
     its normal left-to-right orientation — two tasks feeding a finished one.
+    The nav icon takes the theme's colours: the square and the tick in the
+    theme's `primary`, the nodes and edges in its `primary-content`.
 - Selecting a task colours its upstream and downstream chain. It never dims the
   rest of the board — only a search does that.
 - Completed work is struck through and dashed; out-of-scope styling is gone.
@@ -1471,21 +1477,31 @@ whose Node Details Flyout is open, or the selected link.
   recently focused one still drawn. The halo never dims or recolours
   anything else on the board.
 - A card shows the whole text of each note it carries, permanent or per-job,
-  wrapped, under its own separator line, the card growing as tall as its
-  notes need. A card carrying both shows the permanent note first, then the
-  per-job note below it under a second separator.
+  wrapped, the card growing as tall as its notes need. The first note sits
+  under the title across a plain gap of whitespace, wider than the gap
+  between note lines. A card carrying both shows the permanent note first,
+  then the per-job note below it under a separator line.
+- Every task card is drawn in the same plain card colour, edge to edge.
 - A card's header, including a group box's or a temporary group's, holds
-  its title, its tick or add button, and its notes. The last note (or the
-  title, when there are no notes) is followed only by the card's bottom
-  padding.
+  its title, its tick or add button, and its notes. The tick (or a
+  temporary group's add button) sits in the header's top-left corner, with
+  the title to its right. Both kinds of note below are indented from the
+  card's left padding by the same amount, far enough that the first letter
+  of an unindented checklist item's text, in either note, starts a couple of
+  pixels right of the title's first letter; the item's checkbox sits just
+  left of that, under the tick. The last note (or the title, when there are no
+  notes) is followed only by the card's bottom padding. Under a note that
+  padding is tight: about one note line's height below the last line of
+  text.
+- A group box's header flows straight into the tasks it holds across plain
+  whitespace. Without notes, the header ends a few pixels below the title,
+  and the first task inside starts close under it.
 - The two kinds of note are styled apart on a card: a permanent note is
   upright (not italic), regular weight, in the card's full-strength text
-  colour, and indented slightly (10px) from the left edge a per-job note
-  starts at, its wrap width narrowed to match; a per-job note is flush left
-  in the lighter secondary text colour. Both use the same monospace face,
-  size and weight, so neither competes with the task's title. On completed
-  work both fade to the same muted colour, the permanent note keeping its
-  indent.
+  colour; a per-job note is in the lighter secondary text colour. Both are
+  flush left and use the same monospace face, size and weight, so neither
+  competes with the task's title. On completed work both fade to the same
+  muted colour.
 - **Checklists in notes.** In either kind of note, a line written as
   `- [ ] text` or `- [x] text` is drawn on the card as a checkbox followed by
   the text — empty for `[ ]`, ticked for `[x]` — keeping that note's styling
