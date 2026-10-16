@@ -1,23 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="retro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Блок-схема</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23D85A30'/%3E%3Cpath d='M24 8 L9 16 L24 24' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='8' r='5.5' fill='%23fff'/%3E%3Ccircle cx='24' cy='24' r='5.5' fill='%23fff'/%3E%3Ccircle cx='9' cy='16' r='6.5' fill='%23fff'/%3E%3C/svg%3E">
-<script>
-  // daisyUI's stock light and dark themes, picked by the browser's colour-scheme preference
-  (() => {
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const set = () => { document.documentElement.dataset.theme = mq.matches ? "dark" : "light"; };
-    set();
-    mq.addEventListener("change", set);
-  })();
-</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.0.43/daisyui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.0.43/themes.css">
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
 <link rel="stylesheet" href="src/bid_checklist_graph.css">
 </head>
@@ -44,7 +36,7 @@
     <button id="tunnelStart" class="btn btn-sm btn-primary" hidden disabled
             title="Pick at least one task first">Start!</button>
     <div class="brand">
-      <svg class="logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#D85A30"/><path d="M22 10 L10 16 M22 22 L10 16" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="9" r="4" fill="#fff"/><circle cx="23" cy="23" r="4" fill="#fff"/><circle cx="9" cy="16" r="5" fill="#fff"/><path d="M6.5 16 l2 2 l3.5-4" stroke="#D85A30" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="logoSquare" width="32" height="32" rx="7"/><path class="logoEdge" d="M22 10 L10 16 M22 22 L10 16" stroke-width="2.5"/><circle class="logoNode" cx="23" cy="9" r="4"/><circle class="logoNode" cx="23" cy="23" r="4"/><circle class="logoNode" cx="9" cy="16" r="5"/><path class="logoTick" d="M6.5 16 l2 2 l3.5-4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1>Блок-схема</h1>
       <span class="tag" id="fileTag">no file linked</span>
       <span class="filegroup join">
@@ -171,14 +163,6 @@
           <span class="join">
             <button type="button" id="insPSpec" class="btn btn-xs join-item notmpl" aria-pressed="false">Temporary</button>
             <button type="button" id="insFocus" class="btn btn-xs join-item notmpl" aria-pressed="false">Focus</button>
-            <button type="button" id="insDiff" class="btn btn-xs join-item" aria-haspopup="true" aria-expanded="false">
-              <span class="sizer">
-                <span data-level="">Difficulty</span>
-                <span data-level="easy">Small</span>
-                <span data-level="medium">Medium</span>
-                <span data-level="hard">Large</span>
-              </span>
-            </button>
             <button type="button" id="insSnooze" class="btn btn-xs join-item notmpl" aria-haspopup="true"
                     aria-expanded="false" aria-pressed="false">
               <span class="sizer">
@@ -189,13 +173,6 @@
             <button type="button" id="insMore" class="btn btn-xs join-item notmpl" aria-haspopup="true" aria-expanded="false"
                     title="More" aria-label="More options">⋯</button>
           </span>
-          <div id="diffMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
-            <ul class="menu menu-sm w-full p-0">
-              <li><button type="button" data-level="easy">Small</button></li>
-              <li><button type="button" data-level="medium">Medium</button></li>
-              <li><button type="button" data-level="hard">Large</button></li>
-            </ul>
-          </div>
           <div id="snoozeMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
             <p id="snoozeUntil" class="text-xs" hidden></p>
             <div class="snoozerow">

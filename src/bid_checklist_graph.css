@@ -1,98 +1,33 @@
+/* The board's neutrals come from the daisyUI theme (retro), so the board and
+   the controls share one palette; the signal colours below are the board's own. */
 :root {
-  --ground: #e9edf2;
-  --grid: #dae1e9;
-  --surface: #ffffff;
-  --surface-2: #f4f7fa;
-  --ink: #16202b;
-  --ink-2: #4d5c6b;
-  --ink-3: #7d8b99;
-  --line: #c3cedb;
-  --line-strong: #93a3b3;
+  --ground: var(--color-base-300);
+  --surface: var(--color-base-100);
+  --surface-2: color-mix(in oklab, var(--color-base-200) 50%, var(--color-base-100));
+  --ink: var(--color-base-content);
+  --ink-2: color-mix(in oklab, var(--color-base-content) 75%, var(--color-base-100));
+  --ink-3: color-mix(in oklab, var(--color-base-content) 55%, var(--color-base-100));
+  --line: var(--color-base-300);
+  --line-strong: color-mix(in oklab, var(--color-base-content) 35%, var(--color-base-300));
   --accent: #b1552a;
   --accent-soft: #f0dbd0;
   --accent-ink: #8e4320;
-  --node-bg: #ffffff;
-  --node-edge: #b8c5d2;
-  --diff-easy: #2f7d4f;
-  --diff-med: #b8860b;
-  --diff-hard: #b8382a;
+  --node-bg: color-mix(in oklab, var(--color-base-100) 45%, white);   /* task cards, lighter than the theme base */
+  --node-edge: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-300));
   --down: #2b6ca3;
   --down-soft: #d3e4f2;
   --done-fill: #6d7d8c;
-  --gate: #2f7d4f;
+  --gate: var(--color-primary);   /* the theme's primary, as the nav logo */
   --loop: #c0392b;
   --focus: #7b4fc9;
-  --gate-tint: 10%;
-  --diff-tint: 8%;
+  --gate-tint: 30%;
   --dim: 0.45;
   --shadow: 0 1px 2px rgba(22, 32, 43, .08), 0 6px 16px -8px rgba(22, 32, 43, .22);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --ground: #10161c;
-    --grid: #1a232c;
-    --surface: #19222b;
-    --surface-2: #202b35;
-    --ink: #e6edf3;
-    --ink-2: #a7b6c4;
-    --ink-3: #79899a;
-    --line: #33424f;
-    --line-strong: #5d7183;
-    --accent: #e0854c;
-    --accent-soft: #3a2a1e;
-    --accent-ink: #f0a877;
-    --node-bg: #1d2731;
-    --node-edge: #37475a;
-    --diff-easy: #5cbd85;
-    --diff-med: #e3bd5c;
-    --diff-hard: #e0705c;
-    --down: #74b6e8;
-    --down-soft: #1d3546;
-    --done-fill: #6a7c8b;
-    --gate: #5cbd85;
-  --loop: #ef6a5a;
-    --loop: #ef6a5a;
-    --focus: #b394f0;
-    --gate-tint: 16%;
-    --diff-tint: 14%;
-    --dim: 0.40;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 20px -10px rgba(0, 0, 0, .6);
-  }
-}
-
-:root[data-theme="dark"] {
-  --ground: #10161c;
-  --grid: #1a232c;
-  --surface: #19222b;
-  --surface-2: #202b35;
-  --ink: #e6edf3;
-  --ink-2: #a7b6c4;
-  --ink-3: #79899a;
-  --line: #33424f;
-  --line-strong: #5d7183;
-  --accent: #e0854c;
-  --accent-soft: #3a2a1e;
-  --accent-ink: #f0a877;
-  --node-bg: #1d2731;
-  --node-edge: #37475a;
-  --diff-easy: #5cbd85;
-  --diff-med: #e3bd5c;
-  --diff-hard: #e0705c;
-  --down: #74b6e8;
-  --down-soft: #1d3546;
-  --done-fill: #6a7c8b;
-  --gate: #5cbd85;
-  --focus: #b394f0;
-  --gate-tint: 16%;
-  --diff-tint: 14%;
-  --dim: 0.40;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 20px -10px rgba(0, 0, 0, .6);
-}
-
 /* ====================================================================
-   Controls: daisyUI components on Tailwind CSS, in daisyUI's stock light
-   and dark themes. The rules below only place them and fill the gaps the
+   Controls: daisyUI components on Tailwind CSS, in daisyUI's retro theme.
+   The rules below only place them and fill the gaps the
    components leave; colours come from the theme's --color-* variables.
    ==================================================================== */
 
@@ -154,6 +89,11 @@ body {
 
 .brand { display: flex; align-items: baseline; gap: 10px; }
 .brand .logo { width: 32px; height: 32px; flex: none; align-self: center; }
+/* the nav logo takes the theme's primary colour, its graph in primary-content */
+.logo .logoSquare { fill: var(--color-primary); }
+.logo .logoTick { fill: none; stroke: var(--color-primary); }
+.logo .logoNode { fill: var(--color-primary-content); }
+.logo .logoEdge { stroke: var(--color-primary-content); }
 .brand h1 {
   margin: 0;
   font-size: 19px;
@@ -232,12 +172,9 @@ body {
 #viewMenu li[hidden] { display: none; }
 /* a view toggle switched away from its default takes the primary colour */
 #viewMenu button.on { color: var(--color-primary); font-weight: 600; }
-#diffMenu, #moreMenu { z-index: 6; }
-#diffMenu { min-width: 120px; }
+#moreMenu { z-index: 6; }
 .popmenu .menu li.sep { height: 1px; margin: 4px 2px; background: var(--ui-line); }
 .popmenu .menu button:disabled { opacity: .45; cursor: not-allowed; background: none; }
-#diffMenu button[aria-pressed="true"] { font-weight: 600; }
-#diffMenu button[aria-pressed="true"]::after { content: " ✓"; }
 #resetWhat { margin: 4px 8px 2px; max-width: 260px; line-height: 1.45; }
 #moreMenu .item {
   display: flex;
@@ -523,17 +460,9 @@ main.now-open #edgeCard {
   height: 12px;
 }
 
-/* Temporary · Focus · Difficulty · ⋯ — the menus drop from under this row. */
+/* Temporary · Focus · Snooze · ⋯ — the menus drop from under this row. */
 #insBar { position: relative; margin-bottom: 12px; }
 
-/* Difficulty keeps one width: every label is stacked in the same cell and
-   only the current one is visible, so the widest decides the size. */
-#insDiff .sizer { display: inline-grid; }
-#insDiff .sizer > span { grid-area: 1 / 1; visibility: hidden; }
-#insDiff .sizer > span.on { visibility: visible; }
-#insDiff[data-level="easy"] { --btn-color: var(--color-success); --btn-fg: var(--color-success-content); }
-#insDiff[data-level="medium"] { --btn-color: var(--color-warning); --btn-fg: var(--color-warning-content); }
-#insDiff[data-level="hard"] { --btn-color: var(--color-error); --btn-fg: var(--color-error-content); }
 #insSnooze .sizer { display: inline-grid; }
 #insSnooze .sizer > span { grid-area: 1 / 1; visibility: hidden; }
 #insSnooze .sizer > span.on { visibility: visible; }
@@ -545,12 +474,7 @@ main.now-open #edgeCard {
 
 /* A template's node details show only what its copies carry over. */
 #inspector.tmpl .notmpl { display: none !important; }
-#inspector.tmpl #insDiff {
-  --join-ss: var(--radius-field);
-  --join-se: var(--radius-field);
-  --join-es: var(--radius-field);
-  --join-ee: var(--radius-field);
-}
+#inspector.tmpl #insBar { display: none; }
 
 #insWhere {
   display: flex;
@@ -843,10 +767,6 @@ main {
   min-height: 0;
   overflow: hidden;
   background-color: var(--ground);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 28px 28px;
 }
 
 /* The first column is the work nothing is waiting on — what you can pick up
@@ -854,7 +774,7 @@ main {
    over the boxes and under the task cards, so it tints the column evenly
    instead of being blanked out wherever a box happens to reach into it. */
 #gBand rect {
-  fill: color-mix(in srgb, var(--line) 42%, transparent);
+  fill: color-mix(in srgb, var(--line-strong) 22%, transparent);
   pointer-events: none;
 }
 
@@ -928,16 +848,7 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 }
 .node.group .halo { rx: 11; }
 
-.node .rail { fill: var(--line-strong); }
 .node .box { fill: var(--node-bg); }
-
-/* difficulty: unset stays neutral grey; set levels carry their own colour */
-.node.diff-easy .rail { fill: var(--diff-easy); }
-.node.diff-medium .rail { fill: var(--diff-med); }
-.node.diff-hard .rail { fill: var(--diff-hard); }
-.node.diff-easy .box { fill: color-mix(in srgb, var(--diff-easy) var(--diff-tint), var(--node-bg)); }
-.node.diff-medium .box { fill: color-mix(in srgb, var(--diff-med) var(--diff-tint), var(--node-bg)); }
-.node.diff-hard .box { fill: color-mix(in srgb, var(--diff-hard) var(--diff-tint), var(--node-bg)); }
 
 /* a box that holds nested tasks: recessed, so the tasks read as sitting on it */
 .node.group .box {
@@ -946,23 +857,16 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
   stroke-width: 1.5;
   rx: 11;
 }
-.node.group .grouprule { stroke: var(--line); stroke-width: 1; }
 .node.review .box {
   fill: color-mix(in srgb, var(--accent) 7%, var(--surface));
   stroke: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
   stroke-dasharray: 7 4;
 }
 .node.review text.label { fill: var(--accent-ink); }
-.node.review .rail { fill: color-mix(in srgb, var(--accent) 60%, var(--line-strong)); }
-.node.flagged .rail { fill: var(--accent); }
 /* a temporary task: accent outline, dashed like a temporary group */
 .node.pspec .box { stroke: var(--accent); stroke-dasharray: 7 4; }
 .node.group text.label { font-weight: 600; }
-.node.group.diff-easy .box,
-.node.group.diff-medium .box,
-.node.group.diff-hard .box { fill: color-mix(in srgb, var(--ink) 5%, var(--surface)); }
 .node.closed .box { stroke-width: 1.75; }
-.node.closed .rail { fill: var(--line-strong); }
 
 .tick { cursor: pointer; }
 .tick.derived { cursor: default; }

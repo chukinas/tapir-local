@@ -9,10 +9,10 @@
   const PAD_TOP = 13;
   const LINE_H = 18;
   const MAX_LINES = 3;
-  const RAIL_W = 4;
+  const TICK_ROOM = 22;       // room the header tick (or add button) takes ahead of a title
   const GATE_TEXT_W = 116;
+  const GATE_GROW = 1.3;       // a gate's circle, over the least that fits its label
   const NOTE_LINE_H = 13;
-  const PNOTE_INDENT = 10;    // a permanent note sits this far in from a per-job one
   const NOTE_FONT = '400 10.5px "IBM Plex Mono", ui-monospace, Menlo, monospace';
   const H_GAP = 88;
   const V_GAP = 22;
@@ -86,6 +86,9 @@
   // drawn on the card as a checkbox and the text.
   const CHECK_RE = /^( *)- \[([ xX])\] ?(.*)$/;
   const CHECK_W = 15;         // room the checkbox takes ahead of an item's text
+  // A note sits in far enough that a checklist item's text starts just right of
+  // the card's title.
+  const NOTE_INDENT = TICK_ROOM - CHECK_W + 2;
 
   function wrapNoteLine(line, maxWidth) {
     const out = [];
@@ -130,7 +133,6 @@
 
   /* ---------- parse + validate ---------- */
 
-  const LEVELS = ["easy", "medium", "hard"];
   // Where a temporary group can be pinned, measured from the Next Up Band.
   const TG_COLS = ["before", "next", "after"];
 
@@ -254,7 +256,6 @@
         const t = {
           uuid: uuid,
           description: typeof n.description === "string" ? n.description : "",
-          difficulty: LEVELS.indexOf(n.difficulty) !== -1 ? n.difficulty : null,
           doneSelf: false, done: false, gate: false,
           notes: typeof n.notes === "string" ? n.notes : "",
           details: typeof n.details === "string" ? n.details : "",
@@ -270,7 +271,6 @@
       const node = {
         uuid: uuid,
         description: typeof n.description === "string" ? n.description : "",
-        difficulty: LEVELS.indexOf(n.difficulty) !== -1 ? n.difficulty : null,
         doneSelf: n.gate !== true && n.done === true,
         done: n.gate !== true && n.done === true,   // containers recompute below
         gate: n.gate === true,
@@ -367,7 +367,7 @@
       const id = TEMP_BOX + name;
       if (byId.has(id)) return;
       const box = {
-        uuid: id, description: name, difficulty: null,
+        uuid: id, description: name,
         doneSelf: false, done: false, gate: false,
         notes: "", details: "", pinned: false, focusAt: 0,
         groupSelf: null, group: null, tgroup: null, pSpec: false,
@@ -969,13 +969,21 @@
   // currently drawn at. Takes a line-height rather than assuming LABEL_BASE's
   // so the zoomed-out header can be re-measured at its grown label size and
   // grow along with it. The permanent note, if any, sits above the per-job
-  // note.
+  // note, under a separator; the first note sits under the title with a
+  // plain gap, and the last is followed only by NOTE_FOOT. A box's header with
+  // no notes ends TITLE_FOOT below its title, its tasks starting just under it.
+  const NOTE_GAP = 20;        // title's last baseline to the first note's top
+  const NOTE_FOOT = 14;       // the last note line's baseline to the card's bottom
+  const TITLE_FOOT = 8;       // a box's last title baseline to the end of its header
   function headMetrics(n, lineH) {
-    const pnoteH = n.pnoteLines.length ? n.pnoteLines.length * NOTE_LINE_H + 9 : 0;
-    const noteH = n.noteLines.length ? n.noteLines.length * NOTE_LINE_H + 9 : 0;
-    const head = PAD_TOP * 2 + n.lines.length * lineH + 15 + pnoteH + noteH;
-    const pnoteTop = PAD_TOP + 13 + (n.lines.length - 1) * lineH + 14;
-    const noteTop = pnoteTop + pnoteH;
+    const titleBase = PAD_TOP + 13 + (n.lines.length - 1) * lineH;
+    const pnoteTop = titleBase + NOTE_GAP;
+    const noteTop = pnoteTop + (n.pnoteLines.length ? n.pnoteLines.length * NOTE_LINE_H + 9 : 0);
+    const last = n.noteLines.length ? [noteTop, n.noteLines.length]
+               : (n.pnoteLines.length ? [pnoteTop, n.pnoteLines.length] : null);
+    const head = last ? last[0] + 2 + (last[1] - 1) * NOTE_LINE_H + NOTE_FOOT
+               : (n.openKids && n.openKids.length) ? titleBase + TITLE_FOOT
+               : PAD_TOP * 2 + n.lines.length * lineH + 15;
     return { head: head, pnoteTop: pnoteTop, noteTop: noteTop };
   }
 
@@ -983,10 +991,10 @@
   // to be — a box holding tasks is measured again once its contents are laid out.
   function measureHead(n, width) {
     const labelFont = '500 14px Archivo, sans-serif';
-    const textW = width - PAD_X * 2 - RAIL_W;
-    n.lines = wrap(n.description || n.uuid, textW - 22, labelFont);
-    n.pnoteLines = n.details ? noteLines(n.details, textW - PNOTE_INDENT) : [];
-    n.noteLines = n.notes ? noteLines(n.notes, textW) : [];
+    const textW = width - PAD_X * 2;
+    n.lines = wrap(n.description || n.uuid, textW - TICK_ROOM, labelFont);
+    n.pnoteLines = n.details ? noteLines(n.details, textW - NOTE_INDENT) : [];
+    n.noteLines = n.notes ? noteLines(n.notes, textW - NOTE_INDENT) : [];
     n.head = headMetrics(n, LINE_H).head;
   }
 
@@ -995,9 +1003,10 @@
       const labelFont = '500 14px Archivo, sans-serif';
       n.lines = wrap(n.description || n.uuid, GATE_TEXT_W, labelFont, 4);
       const th = n.lines.length * LINE_H;
-      // the label has to fit the circle, not just its bounding box
-      const d = Math.ceil(Math.sqrt(GATE_TEXT_W * GATE_TEXT_W + th * th)) + 20;
-      n.w = n.h = Math.max(96, d);
+      // the label has to fit the circle, not just its bounding box; the circle
+      // is then drawn roomier than that, so a gate reads big on the board
+      const d = Math.ceil((Math.sqrt(GATE_TEXT_W * GATE_TEXT_W + th * th) + 20) * GATE_GROW);
+      n.w = n.h = Math.max(125, d);
       n.head = n.h;
       return;
     }
@@ -1374,11 +1383,9 @@
     g.nodes.forEach((n) => {
       const kind = n.in.length === 0 ? "root" : (n.out.length === 0 ? "leaf" : "");
       const holds = n.openKids.length > 0;
-      const hh = holds ? n.head : n.h;          // the header, when there's a body below it
       const cls = "node " + kind + (n.gate ? " gate" : "") + (holds ? " group" : "")
                + (n.synthetic ? " review" : "") + (n.tgroup ? " flagged" : "")
                + (n.kids.length && !holds ? " closed" : "")
-               + (n.difficulty && !n.gate ? " diff-" + n.difficulty : "")
                + (n.pSpec ? " pspec" : "")
                + (n.done ? " done" : "") + (n.passed ? " passed" : "")
                + (n.asleep ? " snoozed" : "")
@@ -1391,7 +1398,7 @@
       }, holds ? gGroups : (n.gate ? gGates : gNodes));
       grp.style.opacity = "";
 
-      // A held box's own title — its name, rail, id line, note and tick —
+      // A held box's own title — its name, id line, note and tick —
       // is drawn again in a top-most layer so nothing, not a link and not
       // another box, ever paints over it. The box's background and its
       // ports stay where they were, in their normal place in the stack.
@@ -1412,8 +1419,6 @@
         // a ring, and a non-scaling stroke keeps it the same on screen at any zoom.
         if (n === top) el("rect", { class: "halo", x: 0, y: 0, width: n.w, height: n.h }, grp);
         el("rect", { class: "box", x: 0, y: 0, width: n.w, height: n.h }, grp);
-        el("rect", { class: "rail", x: 1.5, y: 8, width: RAIL_W, height: hh - 16, rx: 2 }, hdr);
-        if (holds) el("line", { class: "grouprule", x1: 1, y1: hh, x2: n.w - 1, y2: hh }, hdr);
       }
 
       if (!n.gate && !n.synthetic) {
@@ -1422,7 +1427,7 @@
       const derived = n.groupDone;
       const tick = el("g", {
         class: "tick" + (derived ? " derived" : ""),
-        transform: `translate(${n.w - 24},9)`,
+        transform: `translate(${PAD_X},${PAD_TOP})`,
         tabindex: derived ? "-1" : "0",
         role: "checkbox",
         "aria-checked": String(n.done),
@@ -1448,12 +1453,12 @@
       }
 
       // A temporary group is display-only, so it carries no tick — this is
-      // its one header control, in the same top-right spot the tick would
+      // its one header control, in the same top-left spot the tick would
       // otherwise sit.
       if (n.synthetic) {
       const addBtn = el("g", {
         class: "addTemp",
-        transform: `translate(${n.w - 24},9)`,
+        transform: `translate(${PAD_X},${PAD_TOP})`,
         tabindex: "0",
         role: "button",
         "aria-label": "Add a task to " + n.description
@@ -1478,18 +1483,22 @@
           const ts = el("tspan", { x: cx, dy: i ? LINE_H : 0 }, label);
           ts.textContent = ln;
         });
+        // grows on zoom-out like a group's label, kept centred on the circle
+        label.dataset.cy = n.h / 2;
+        groupLabels.push(label);
       } else {
-        const label = el("text", { class: "label", x: PAD_X + RAIL_W, y: PAD_TOP + 13 }, hdr);
+        const label = el("text", { class: "label", x: PAD_X + TICK_ROOM, y: PAD_TOP + 13 }, hdr);
         n.lines.forEach((ln, i) => {
-          const ts = el("tspan", { x: PAD_X + RAIL_W, dy: i ? LINE_H : 0 }, label);
+          const ts = el("tspan", { x: PAD_X + TICK_ROOM, dy: i ? LINE_H : 0 }, label);
           ts.textContent = ln;
         });
         if (holds) groupLabels.push(label);
         const metrics = headMetrics(n, LINE_H);
-        const drawNote = (lines, field, top, x, cls) => {
-          el("line", {
+        // Only a per-job note under a permanent one gets a separator.
+        const drawNote = (lines, field, top, x, cls, rule) => {
+          if (rule) el("line", {
             class: "notesep",
-            x1: PAD_X + RAIL_W, y1: top - 9,
+            x1: PAD_X, y1: top - 9,
             x2: n.w - PAD_X, y2: top - 9
           }, hdr);
           const txt = el("text", { class: cls, x: x, y: top + 2, "xml:space": "preserve" }, hdr);
@@ -1501,16 +1510,15 @@
           });
         };
         if (n.pnoteLines && n.pnoteLines.length) {
-          drawNote(n.pnoteLines, "details", metrics.pnoteTop, PAD_X + RAIL_W + PNOTE_INDENT, "note pnote");
+          drawNote(n.pnoteLines, "details", metrics.pnoteTop, PAD_X + NOTE_INDENT, "note pnote", false);
         }
         if (n.noteLines && n.noteLines.length) {
-          drawNote(n.noteLines, "notes", metrics.noteTop, PAD_X + RAIL_W, "note");
+          drawNote(n.noteLines, "notes", metrics.noteTop, PAD_X + NOTE_INDENT, "note", n.pnoteLines.length > 0);
         }
       }
 
       const title = el("title", {}, grp);
       title.textContent = n.description
-        + (n.difficulty ? "\n" + n.difficulty : "")
         + (n === top ? "\nfocus" : "");
       if (hdrGrp) {
         const title2 = el("title", {}, hdrGrp);
@@ -2495,7 +2503,6 @@
     e.stopPropagation();
     const open = $("snoozeMenu").hidden;
     setMoreMenu(false);
-    setDiffMenu(false);
     setSnoozeMenu(open);
     if (open) { $("snoozeDays").focus(); $("snoozeDays").select(); }
   });
@@ -2668,7 +2675,6 @@
     if (linking) cancelLink();
     const id = newUuid();
     const t = { uuid: id, description: src.description, template: true };
-    if (src.difficulty) t.difficulty = src.difficulty;
     if (src.tags.length) t.tags = src.tags.slice();
     if (src.details) t.details = src.details;
     if (src.span > 1) t.width = src.span;
@@ -2945,11 +2951,10 @@
         else delete out.template;
         if (n.tags && n.tags.length) out.tags = n.tags.slice();
         else delete out.tags;
-        if (n.difficulty) out.difficulty = n.difficulty;
-        else delete out.difficulty;
+        delete out.difficulty;
         if (n.doneSelf) out.done = true;
         else delete out.done;
-        if (n.gate) { out.gate = true; delete out.difficulty; delete out.done; }
+        if (n.gate) { out.gate = true; delete out.done; }
         else delete out.gate;
         if (n.groupSelf) out.group = n.groupSelf;
         else delete out.group;
@@ -3986,7 +3991,6 @@
   $("insMore").addEventListener("click", (e) => {
     e.stopPropagation();
     const open = $("moreMenu").hidden;
-    setDiffMenu(false);
     setSnoozeMenu(false);
     setMoreMenu(open);
   });
@@ -4668,66 +4672,9 @@
     if (!n || n.gate === value) return;
     pushHistory();
     n.gate = value;
-    if (value) { n.difficulty = null; n.done = n.doneSelf = false; n.focusAt = 0; n.span = 1; unrank(n); }   // gates carry none of these
+    if (value) { n.done = n.doneSelf = false; n.focusAt = 0; n.span = 1; unrank(n); }   // gates carry none of these
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing task type");
-    setDirty(true);
-  }
-
-  // Tasks and boxes only. Every label sits stacked in the button so its width
-  // never moves; only the current one shows.
-  const LEVEL_NAMES = { easy: "Small", medium: "Medium", hard: "Large" };
-
-  function drawDifficulty(n) {
-    const b = $("insDiff");
-    b.hidden = n.gate;
-    const level = n.difficulty || "";
-    b.dataset.level = level;
-    b.setAttribute("aria-pressed", String(!!level));
-    b.querySelectorAll(".sizer > span").forEach((s) => {
-      s.classList.toggle("on", s.dataset.level === level);
-    });
-    b.title = level ? "Difficulty: " + LEVEL_NAMES[level] + " — click to change"
-                    : "No difficulty set — click to pick one";
-    $("diffMenu").querySelectorAll("button").forEach((m) => {
-      const on = m.dataset.level === level;
-      m.setAttribute("aria-pressed", String(on));
-      m.title = on ? "Clear the difficulty" : "Set to " + LEVEL_NAMES[m.dataset.level];
-    });
-    setDiffMenu(false);
-  }
-
-  function setDiffMenu(open) {
-    $("diffMenu").hidden = !open;
-    $("diffMenu").style.left = $("insDiff").offsetLeft + "px";   // hang it under its own button
-    $("insDiff").setAttribute("aria-expanded", String(!!open));
-  }
-
-  $("insDiff").addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = $("diffMenu").hidden;
-    setMoreMenu(false);
-    setSnoozeMenu(false);
-    setDiffMenu(open);
-  });
-  $("diffMenu").addEventListener("click", (e) => {
-    e.stopPropagation();
-    const m = e.target.closest("button");
-    if (!m || !selected) return;
-    const n = nodeOf(selected);
-    if (!n) return;
-    setDiffMenu(false);
-    setDifficulty(n.uuid, n.difficulty === m.dataset.level ? null : m.dataset.level);
-  });
-  document.addEventListener("click", () => setDiffMenu(false));
-
-  function setDifficulty(uuid, level) {
-    const n = nodeOf(uuid);
-    if (!n || n.difficulty === level) return;
-    if (level !== null && LEVELS.indexOf(level) === -1) return;
-    pushHistory();
-    n.difficulty = level;
-    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid }, "setting difficulty");
     setDirty(true);
   }
 
@@ -5397,7 +5344,6 @@
     setMoreMenu(false);
     drawDetails(n);
     drawNotes(n);
-    drawDifficulty(n);
     drawSnooze(n);
     drawFocus(n);
     drawHideCleared(n);
@@ -5566,16 +5512,22 @@
   // simply spills past the box's edges once it needs more room than the box
   // has. A multi-line label gets its own line spacing scaled up to match, so
   // its lines don't run into each other. Zooming in past 100% is left alone;
-  // the label just scales with the board.
+  // the label just scales with the board. A gate's label grows the same way,
+  // re-centred on its circle as it does.
   function updateGroupLabelFonts() {
     if (tf.k === labelZoomK) return;
     labelZoomK = tf.k;
     const k = tf.k;
     const size = k >= 1 ? LABEL_BASE : LABEL_BASE / k;
-    const curLineH = LINE_H * (size / LABEL_BASE);
+    const grow = size / LABEL_BASE;
+    const curLineH = LINE_H * grow;
     groupLabelEls.forEach((label) => {
       label.style.fontSize = size.toFixed(2) + "px";
       [...label.children].forEach((ts, i) => { if (i) ts.setAttribute("dy", curLineH); });
+      if (label.dataset.cy) {
+        const lines = label.children.length;
+        label.setAttribute("y", +label.dataset.cy - ((lines - 1) * curLineH) / 2 + 5 * grow);
+      }
     });
   }
 
@@ -5904,7 +5856,6 @@
     if (!$("fileMenu").hidden) { setFileMenu(false); return; }
     if (!$("viewMenu").hidden) { setViewMenu(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
-    if (!$("diffMenu").hidden) { setDiffMenu(false); return; }
     if (!$("snoozeMenu").hidden) { setSnoozeMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
     if (tunnelVisionPick) { cancelTvPick(); return; }
