@@ -1,4 +1,4 @@
-/* The board's neutrals come from the daisyUI theme (retro), so the board and
+/* The board's neutrals come from the daisyUI theme (autumn), so the board and
    the controls share one palette; the signal colours below are the board's own. */
 :root {
   --ground: var(--color-base-300);
@@ -26,7 +26,7 @@
 }
 
 /* ====================================================================
-   Controls: daisyUI components on Tailwind CSS, in daisyUI's retro theme.
+   Controls: daisyUI components on Tailwind CSS, in daisyUI's autumn theme.
    The rules below only place them and fill the gaps the
    components leave; colours come from the theme's --color-* variables.
    ==================================================================== */
