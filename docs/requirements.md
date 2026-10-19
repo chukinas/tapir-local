@@ -445,6 +445,10 @@ gate, which clears itself once nothing it waits on is outstanding, and on a
 box whose completion comes from everything inside it being finished — its
 tooltip gives the reason.
 
+- **GIVEN** the cursor is in the description, **WHEN** Tab is pressed,
+  **THEN** the description is saved and the cursor moves to the Notes box.
+  For a template, Tab moves on as usual.
+
 Directly below the description sits one horizontal button group, in this
 order:
 
