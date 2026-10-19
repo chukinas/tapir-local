@@ -1420,18 +1420,18 @@ whose Node Details Flyout is open, or the selected link.
 
 ## 10. Presentation
 
-- **Theme.** The whole app uses daisyUI's stock `retro` theme, a warm
-  light theme, whatever the browser's light/dark preference.
+- **Theme.** The whole app uses daisyUI's stock `autumn` theme, a light
+  theme of soft greys with a deep crimson primary, whatever the browser's light/dark preference.
 - The board's background is a single flat colour: the theme's `base-300`, well darker than the task cards so they stand out against it.
 - **Styling.** The app's controls — the toolbar, buttons, flyouts, menus,
   dialogs, panels and form fields — are daisyUI components laid out with
-  Tailwind CSS utility classes, in the `retro` theme. Button labels are flat
+  Tailwind CSS utility classes, in the `autumn` theme. Button labels are flat
   text, crisp on a standard-density screen. Control text is regular weight:
   13px on the toolbar-sized buttons and inputs, 12px on the smallest ones
   (the Node Details Flyout's button rows, chips and menus' inline buttons). The board — task cards,
   group boxes, links, arrowheads, the Next Up Band, loop rings and the focus
   halo — keeps its own stylesheet. Its neutral colours come from the
-  `retro` theme: task cards in a light cream — `base-100` mixed about half
+  `autumn` theme: task cards in a near-white — `base-100` mixed about half
   and half with white, lighter than the theme's own base — lines in
   `base-300`, and text in `base-content`, with lighter text and stronger
   lines mixed from those. A gate takes the theme's `primary`, the same
