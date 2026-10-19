@@ -6188,6 +6188,12 @@
       e.preventDefault();
       commitEdit();
       titleBox.blur();
+    } else if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
+               && notesBox.offsetParent) {
+      // Tab hops straight to the Notes box, past the buttons and rows between.
+      e.preventDefault();
+      commitEdit();
+      notesBox.focus();
     } else if (e.key === "Escape") {
       e.stopPropagation();
       const discard = freshTask && freshTask === editing;
