@@ -213,8 +213,9 @@ nothing, and it is never removed from the file.
   currently carrying that tag — the same rule an ordinary prerequisite earns it.
 - **Crowded columns spill right by rank.** While ranking is shown
   (section 9), once every task has its column from the rules above, the
-  columns are worked left to right, starting with the left-most. **GIVEN** a
-  column holding more than three tasks, **WHEN** the board is laid out,
+  board's first three columns are worked left to right, starting with the
+  left-most. **GIVEN** one of the first three columns holding more than
+  three tasks, **WHEN** the board is laid out,
   **THEN** its outranked tasks — each one outranked by another task in the
   same column — move one column right, lowest first, one at a time, until
   the column holds three tasks or none of its tasks is outranked by another
@@ -224,7 +225,10 @@ nothing, and it is never removed from the file.
   and two tasks in separate chains never push each other out. A task moved this way pushes whatever it
   feeds right too, so each successor still sits right of it. The next
   column to the right is then checked the same way, counting the tasks
-  moved into it, and so on across the board. Only task cards count: gates,
+  moved into it, through the third column. The fourth column and every
+  column past it hold any number of tasks: tasks spilled out of the third
+  column join the fourth, and nothing spills from there. Only task cards
+  count: gates,
   and tasks parked in a temporary group, are neither counted nor moved.
 - **GIVEN** an otherwise empty board with four new, unlinked tasks (A, B, C
   and D) all in the first column, **WHEN** A is ranked higher than B,
@@ -233,6 +237,8 @@ nothing, and it is never removed from the file.
   C, X and Y) all in the first column, **WHEN** A is ranked higher than X
   and B is ranked higher than Y, **THEN** the first column holds A, B and C
   and the second column holds X and Y.
+- **GIVEN** four tasks (A, B, C and D) in the fourth column, **WHEN** A is
+  ranked higher than B, **THEN** all four stay in the fourth column.
 - **Spilled tasks outrank the rest.** For spilling, a task's **spill
   count** is the number of times the rule above has moved it one column
   right during this layout; being pushed right as the successor of a moved
