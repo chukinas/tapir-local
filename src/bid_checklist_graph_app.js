@@ -796,7 +796,9 @@
       it.layer = L;
     });
     layerAll();
-    // Crowded columns spill right by rank, left-most column first: past three
+    // Crowded columns spill right by rank, left-most column first, across
+    // the board's first three columns only (the fourth column on takes any
+    // number of tasks, including what spills out of the third): past three
     // tasks, a task outranked by another in its column moves one column
     // right, taking what it feeds with it, one at a time, lowest first (the
     // one outranked by the most there; ties by uuid). The next column is
@@ -806,13 +808,14 @@
     // beats none); equal counts fall back to the chains of ranks (`above`,
     // everything ranked above the item). Being pushed as a successor isn't a
     // spill.
-    const CROWD = 3;
+    const CROWD = 3, SPILL_COLUMNS = 3;
     if (items.some((it) => it.spill && it.ranked)) {
       const spills = new Map();            // id -> times spilled this layout
       const count = (it) => spills.get(it.id) || 0;
       const outranks = (p, q) => p.ranked && q.ranked
         && (count(p) !== count(q) ? count(p) > count(q) : q.above.has(p.id));
-      for (let c = 0; c <= Math.max(...items.map((it) => it.layer)); c++) {
+      const firstColumn = Math.min(...items.map((it) => it.layer));
+      for (let c = firstColumn; c < firstColumn + SPILL_COLUMNS; c++) {
         for (;;) {
           const col = items.filter((it) => it.spill && it.layer === c);
           if (col.length <= CROWD) break;
