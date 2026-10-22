@@ -1885,7 +1885,7 @@
   // A checklist item's box on an HTML card. Clicking it only flips the
   // item — the task's selection and flyout stay as they are.
   function drawCardNoteCheck(row, uuid, field, box) {
-    const c = html("input", "checkbox absolute top-px size-[11px] rounded-sm", row);
+    const c = html("input", "checkbox absolute top-px size-[11px] p-px rounded-sm", row);
     c.type = "checkbox";
     c.checked = box.checked;
     c.style.left = box.dx + "px";
