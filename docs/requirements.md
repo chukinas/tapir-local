@@ -579,11 +579,20 @@ and disappears at once.
   just as the Task Card does when it pops up. Its background is the theme's `info` colour
 (`bg-info`), the same as the + Task button's. It holds a **Tunnel Vision** button (section 6,
 "Tunnel Vision", "From the Task Card" for a task and "From a group's Task
-Card" for a group). The button is a slightly lighter
+Card" for a group). A task's Task Card also holds the task's two link
+buttons, one on each side of **Tunnel Vision**: **+ Prerequisite** on its
+left and **+ Dependent** on its right (section 6, "Links"). A group's Task
+Card holds **Tunnel Vision** alone; a group's links start from the ports on
+its box. Each button is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
-with white text and a drop shadow. It reacts to the pointer as the + Task button does: it eases
+with white text and a drop shadow. Each reacts to the pointer as the + Task button does: it eases
 up to a slightly larger size, a touch brighter, with a deeper drop shadow,
 and returns to its normal size while pressed.
+
+- **GIVEN** a task's Task Card is up, **WHEN** **+ Prerequisite** or
+  **+ Dependent** is clicked, **THEN** the Node Details Flyout and the Task
+  Card close and linking begins from that task's In or Out side, exactly
+  as clicking a port does on a box or gate.
 
 - **GIVEN** a task is clicked, **WHEN** the Node Details Flyout opens on
   it, **THEN** the Task Card rises with it.
@@ -661,8 +670,9 @@ duplicates in place immediately, as Duplicate always has.
 
 ### Links
 
-- Drag from a port, or use the in/out search bar, to link to an existing task or
-  name a new one.
+- Start a link from a task's Task Card (**+ Prerequisite** or **+ Dependent**,
+  section 6, "Task Card"), or from a port on a box or gate, then pick a card
+  or use the in/out search bar to link to an existing task or name a new one.
 - A task named this way inherits three things from the task it's linked from:
   its Task group (`group`), its Temporary group (`tempGroup`), and its
   Temporary flag (`projectSpecific`). Everything else starts fresh — open,
@@ -691,7 +701,7 @@ the same colour a step thinner. Dashes are kept: a right-to-left link stays dash
 when selected, as does a temporary link.
 
 The head follows the line from CSS rather than from an attribute, so it tracks
-hover on its own and can't be left stale by the chain highlight. A link on a loop
+hover on its own. A link on a loop
 ring keeps its red head even while hovered.
 
 Selecting a link opens a panel naming both ends, with a Delete button and a
@@ -1612,11 +1622,9 @@ whose Node Details Flyout is open, or the selected link.
   **Task cards** are daisyUI cards — borderless, with daisyUI's card
   rounding and a medium drop shadow that lifts them off the board — styled
   with Tailwind utility classes: the tick
-  and a checklist item's box are daisyUI checkboxes, and the card's two ports
-  are small round daisyUI buttons on its left and right edges, shown while
-  the card is hovered or selected. A card's styling is kept to a few
-  states: a thin accent ring on the selected task's upstream cards, a
-  soft glowing aura in the daisyUI theme's `info` colour around the selected
+  and a checklist item's box are daisyUI checkboxes. A task's link buttons
+  live on its Task Card (section 6, "Task Card"). A card's styling is kept to a few
+  states: a soft glowing aura in the daisyUI theme's `info` colour around the selected
   card (holding its on-screen width as you zoom out, and drawn outside the
   focus halo on a card that carries both), the focus halo, a dashed accent outline
   on a temporary card, and a struck-through title on completed work. The
@@ -1629,8 +1637,8 @@ whose Node Details Flyout is open, or the selected link.
   colour as the browser-tab icon: its circle outlined in `primary` and filled with
   a light tint of it. The circle is roomy: about a third wider than the
   least that would fit its label, and never under 125px across. The board's other signal colours are its own,
-  including the rust-orange accent (section 6, "Links"), the focus halo,
-  loop rings and the downstream highlight.
+  including the rust-orange accent (section 6, "Links"), the focus halo
+  and loop rings.
 - **App icon.** A small directed graph on a rounded coral-orange square: two
   white prerequisite nodes stacked on the right, each joined by a white edge
   to a larger white node on the left — two tasks feeding a third. The icon is
@@ -1639,14 +1647,14 @@ whose Node Details Flyout is open, or the selected link.
   the left node solid white, drawn bolder so it reads at tab size — large
   nodes filling most of the square out towards its edges, joined by edges
   kept thin beside them, and tighter corner rounding.
-- Selecting a task colours the links of its upstream and downstream chain,
-  and rings its upstream task cards. It never dims the
-  rest of the board — only a search does that.
+- Selecting a task marks only its own card, with the aura above; every
+  link and every other card keeps its usual look. Only a search dims the
+  rest of the board.
 - A completed task's title is struck through; a completed box or gate is
   dashed. Out-of-scope styling is gone.
 - **A temporary task's** card is outlined with a dashed line in the app's
   accent (red/orange) highlight colour, like a temporary group's box.
-  Selection and the upstream ring draw alongside it as on any card, and it
+  Selection draws alongside it as on any card, and it
   stays the same once the task is completed.
 - **The focus** (section 2) is drawn with a halo — a thick, soft ring just
   outside its outline, around the card for a task and around the whole box
