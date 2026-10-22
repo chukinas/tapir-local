@@ -1190,7 +1190,7 @@ button. The card holds controls only, with the logo button as the app's one
 mark on screen. The board fills the whole window beneath it.
 - **GIVEN** the nav card is closed, **WHEN** the logo button is clicked,
   **THEN** the card appears just below the logo, horizontally centred under
-  it, in the same off-white as the logo button's ground, with rounded corners, a thin
+  it, in the theme's `info` colour (the same as the logo button's background), with rounded corners, a thin
   border and a drop shadow.
 - The card stays open while its controls are used, including while its file
   menu or view menu is open.
@@ -1214,21 +1214,31 @@ while picking. The file controls (section 8) come next, then the Find box
 and the view menu.
 
 **The + Task button.** The **+ Task** button is a circle in the theme's
-`primary` colour (the same as other primary buttons, such as Start!) holding a
-single **+**, floating over the board near its bottom edge, horizontally
+`info` colour (the same as the logo button's background) holding a
+single white **+**, floating over the board near its bottom edge, horizontally
 centred. The **+** sits at the exact centre of the circle, both horizontally
-and vertically. The circle casts a clearly visible drop shadow onto the
-board beneath it, and a slight brighter inset glow along the inside of its
-top edge, as if lit from above. Clicking it adds a new task.
+and vertically. The circle is a flat fill of that colour and casts the same
+drop shadow onto the board beneath it as the logo button. Clicking it adds a
+new task.
+- **GIVEN** the pointer is over the board, **WHEN** it moves onto the + Task
+  button, **THEN** the button reacts the same way as the logo button: it eases
+  up to a slightly larger size, a touch brighter, with a deeper drop shadow,
+  and eases back when the pointer leaves. While pressed, it returns to its
+  normal size.
 
 **The logo button.** A 96px-wide, 72px-tall button with rounded corners
 holds the
-logo (a dark tapir on an off-white ground, a shade darker than the tapir's
-pale body so the body reads faintly against it), with a narrow, roughly even padding of about 10px around the tapir on all
-four sides,
+logo (a dark tapir with a pale body), with a narrow, roughly even padding of about 10px around the tapir on all
+four sides. The logo image is the tapir alone on a transparent ground; the
+ground behind it is the button's own background colour, the autumn theme's
+info colour,
 and floats
 over the board 12px below its top edge, horizontally centred, casting a drop
 shadow onto the board. Clicking it opens and closes the nav card (above).
+- **GIVEN** the pointer is over the board, **WHEN** it moves onto the logo
+  button, **THEN** the button eases up to a slightly larger size, a touch
+  brighter, with a deeper drop shadow, and eases back when the pointer
+  leaves. While pressed, it returns to its normal size.
 
 **The view menu.** An **…** (ellipsis) button sits at the top-right corner of
 the nav, immediately right of the Find box, sized and set in the same type as an
