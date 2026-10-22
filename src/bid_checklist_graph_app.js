@@ -2202,22 +2202,29 @@
 
   let armedNode = null;   // uuid awaiting a confirming second click
 
+  // The button is an icon alone, so what it does lives in its tooltip and
+  // accessible name.
+  function labelDeleteButton(text) {
+    const b = $("delNode");
+    b.title = text;
+    b.setAttribute("aria-label", text);
+  }
+
   function resetDeleteButton(n) {
     armedNode = null;
     const b = $("delNode");
+    b.classList.remove("armed");
     if (n && n.template) {
-      b.textContent = "Delete template";
       b.disabled = false;
-      b.title = "Remove this template from the file — copies already injected stay on the board";
+      labelDeleteButton("Delete template — copies already injected stay on the board");
       return;
     }
-    b.textContent = "Delete task";
     // Rejoining parents to children needs the links as drawn, so deleting is
     // only offered for a task that's actually on the canvas.
     const off = n && !onCanvas(n.uuid);
     b.disabled = G.nodes.length < 2 || off;
-    b.title = off ? "Show this task first — deleting rejoins the tasks either side of it"
-                  : (b.disabled ? "A graph needs at least one task" : "");
+    labelDeleteButton(off ? "Show this task first — deleting rejoins the tasks either side of it"
+                          : (b.disabled ? "A graph needs at least one task" : "Delete task"));
   }
 
   // Removing a task shouldn't sever the chain it sits in: every parent is
@@ -2237,30 +2244,38 @@
 
   function plural(k, word) { return k + " " + word + (k === 1 ? "" : "s"); }
 
+  // The first click always arms the button (it turns red); only a second
+  // click on the same task deletes it.
   function deleteNodeClicked() {
     if (!selected) return;
     const t = G.allById.get(selected);
-    if (t && t.template) { deleteTemplate(t.uuid); return; }
-    const n = G.byId.get(selected);
-    if (!n || G.nodes.length < 2) return;   // off-canvas: no drawn links to rejoin
-    const links = n.in.length + n.out.length;
-    const bridges = bridgesFor(n);
+    const n = t && t.template ? t : G.byId.get(selected);
+    if (!n || (!n.template && G.nodes.length < 2)) return;   // off-canvas: no drawn links to rejoin
 
-    if ((links || n.kids.length) && armedNode !== selected) {
+    if (armedNode !== selected) {
       armedNode = selected;
-      $("delNode").textContent = n.kids.length
+      const links = n.template ? 0 : n.in.length + n.out.length;
+      const what = n.template
+        ? "Delete template — click again"
+        : n.kids.length
         ? "Delete, freeing " + plural(n.kids.length, "nested task") + " — click again"
-        : bridges.length
+        : bridgesFor(n).length
         ? "Delete, rejoining " + plural(n.in.length, "parent") + " to "
           + plural(n.out.length, "child").replace("childs", "children") + " — click again"
-        : "Delete task and " + plural(links, "link") + " — click again";
+        : links
+        ? "Delete task and " + plural(links, "link") + " — click again"
+        : "Delete task — click again";
+      $("delNode").classList.add("armed");   // turns red until clicked again
+      labelDeleteButton(what);
+      note(what);
       return;
     }
+    if (n.template) { deleteTemplate(n.uuid); return; }
     deleteNode(selected);
   }
 
   // Deletes a task straight away, rejoining its parents to its children and
-  // freeing anything it held. The flyout's Delete arms first; the card's red
+  // freeing anything it held. The Task Card's Delete arms first; the card's red
   // × (section 6, "Card delete button") calls this directly.
   function deleteNode(uuid) {
     const n = G.byId.get(uuid);
@@ -5574,7 +5589,10 @@
     // the description or the notes to their content has to happen on screen or
     // they collapse to a single line.
     $("inspector").classList.add("show");
-    $("taskCard").classList.toggle("show", tunnelVisionPickable(n) || groupTunnelVisionPickable(n));
+    // Every selection raises the Task Card, since it holds the Delete button;
+    // Tunnel Vision is there only for a task or a group.
+    $("taskCard").classList.add("show");
+    $("taskCardTunnelVision").hidden = !(tunnelVisionPickable(n) || groupTunnelVisionPickable(n));
     $("taskCardTunnelVision").title = groupTunnelVisionPickable(n)
       ? "Show only this group, centred on a darkened board" : "Open this task first in Tunnel Vision";
     // A task's links start here; a group's start from the ports on its box.

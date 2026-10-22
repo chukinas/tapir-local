@@ -538,7 +538,7 @@ main.now-open #edgeCard {
   background: var(--color-base-200);
 }
 
-#notesWrap, #detailsWrap, #insActions { margin-top: 12px; }
+#notesWrap, #detailsWrap { margin-top: 12px; }
 .noteshead { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
 .noteslabel {
   font-family: var(--mono);

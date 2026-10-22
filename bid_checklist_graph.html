@@ -127,6 +127,11 @@
                               [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
                               motion-reduce:[&.show]:transition-none" aria-label="Task">
       <div class="card-body flex-row items-center gap-2 px-4 py-3">
+        <button type="button" id="delNode"
+                class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] [&.armed]:[--btn-color:var(--color-error)]
+                       mr-4 border-0 text-white shadow-md transition duration-150 ease-out
+                       hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                aria-label="Delete task" title="Delete task"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M3 5 H17 M8 5 V3 H12 V5 M5 5 L6 17 H14 L15 5 M8.5 8.5 V14 M11.5 8.5 V14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button type="button" id="taskCardAddPrerequisite"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
@@ -263,10 +268,6 @@
           <textarea id="insNotes" class="textarea" rows="3" spellcheck="false"
                     aria-label="Notes for this task"></textarea>
           <div class="hint" id="notesHint"></div>
-        </div>
-
-        <div class="row" id="insActions">
-          <button id="delNode" class="btn btn-sm btn-error">Delete task</button>
         </div>
       </div>
     </div>
