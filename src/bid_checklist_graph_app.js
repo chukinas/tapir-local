@@ -1798,13 +1798,16 @@
   }
 
   // A card's look. State classes land on the card itself (sel, lit, done, …)
-  // or on #cardLayer (showloop). The focus halo is a spread shadow divided
-  // by --zoom, so it holds its on-screen width as the board zooms out.
+  // or on #cardLayer (showloop). The focus halo and the selected card's aura
+  // are shadows divided by --zoom, so they hold their on-screen width as the
+  // board zooms out; a card carrying both draws both.
   const CARD_CLASSES = "node card absolute left-0 top-0 bg-[var(--node-bg)] shadow-md"
     + " pointer-events-auto cursor-pointer select-none group/card !transition-none"
     + " [&.pspec]:!outline-dashed [&.pspec]:!outline-[1.5px] [&.pspec]:!outline-[var(--accent)]"
-    + " ring-[var(--accent)] [&.lit]:ring-1 [&.sel]:ring-2"
+    + " ring-[var(--accent)] [&.lit]:ring-1 [&.sel]:ring-0"
     + " [&.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus)]"
+    + " [&.sel]:shadow-[0_0_calc(16px/var(--zoom,1))_calc(4px/var(--zoom,1))_var(--color-info)]"
+    + " [&.sel.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus),0_0_calc(16px/var(--zoom,1))_calc(9px/var(--zoom,1))_var(--color-info)]"
     + " [.showloop_&:not(.loop)]:opacity-30";
   const CARD_PORT_CLASSES = "port btn btn-circle btn-xs absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
     + " invisible group-hover/card:visible group-[.sel]/card:visible"
@@ -4226,8 +4229,7 @@
   $("taskCardTunnelVision").addEventListener("click", () => {
     if (selected && groupTunnelVisionPickable(nodeOf(selected))) openGroupTunnelVision(selected);
     else tunnelVisionFromTaskCard();
-  });
-  // The × button's form closes the dialog, and closeTunnel catches up on
+  });  // The × button's form closes the dialog, and closeTunnel catches up on
   // "close". Escape is left to the page's own Escape handling, innermost first.
   $("tunnelVisionScreen").addEventListener("close", closeTunnel);
   $("tunnelVisionScreen").addEventListener("cancel", (e) => e.preventDefault());
@@ -5636,8 +5638,7 @@
     $("inspector").classList.add("show");
     $("taskCard").classList.toggle("show", tunnelVisionPickable(n) || groupTunnelVisionPickable(n));
     $("taskCardTunnelVision").title = groupTunnelVisionPickable(n)
-      ? "Show only this group, centred on a darkened board" : "Open this task first in Tunnel Vision";
-    // A template shows only what carries over to its copies.
+      ? "Show only this group, centred on a darkened board" : "Open this task first in Tunnel Vision";    // A template shows only what carries over to its copies.
     $("inspector").classList.toggle("tmpl", !!n.template);
     const here = onCanvas(uuid) || !!n.template;
     selected = uuid;
