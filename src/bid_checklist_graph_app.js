@@ -1269,6 +1269,53 @@
       }
     });
 
+    // Boxes and loose tasks draw in toward the board's horizontal midline.
+    // Each one, nearest the midline first, takes the free spot nearest it, on
+    // either side, when that's nearer than where it sits — hopping over
+    // whatever is in the way when there's room past it — so the gaps a
+    // column-at-a-time placement leaves get filled. While ranking is shown,
+    // nothing passes one it is ranked against. Repeated until nothing moves,
+    // so one can follow another that moved ahead.
+    if (units.length > 1) {
+      const boardTop = Math.min(...units.map((u) => u.n.y));
+      const boardBottom = Math.max(...units.map((u) => u.n.y + u.n.h));
+      const centreLine = (boardTop + boardBottom) / 2;
+      const shareColumn = (a, b) => a.cols.some((c) => b.cols.includes(c));
+      const rankedAgainst = (a, b) => priorityView && [...a.self].some((p) => [...b.self].some((q) =>
+        (g.rankUp.get(p) || new Set()).has(q) || (g.rankUp.get(q) || new Set()).has(p)));
+      const slideToCentre = (u) => {
+        const h = u.n.h, y = u.n.y;
+        const centred = centreLine - h / 2;
+        let lowest = -Infinity, highest = Infinity;
+        const others = units.filter((v) => v !== u && shareColumn(u, v));
+        others.forEach((v) => {
+          if (!rankedAgainst(u, v)) return;
+          if (v.n.y >= y + h) highest = Math.min(highest, v.n.y - V_GAP - h);
+          else if (v.n.y + v.n.h <= y) lowest = Math.max(lowest, v.n.y + v.n.h + V_GAP);
+        });
+        const free = (t) => others.every((v) => t + h + V_GAP <= v.n.y + 0.5
+                                                || t >= v.n.y + v.n.h + V_GAP - 0.5);
+        const candidates = [centred];
+        others.forEach((v) => candidates.push(v.n.y - V_GAP - h, v.n.y + v.n.h + V_GAP));
+        let best = y;
+        candidates.forEach((t) => {
+          if (t < lowest - 0.5 || t > highest + 0.5 || !free(t)) return;
+          if (Math.abs(t - centred) < Math.abs(best - centred) - 0.5) best = t;
+        });
+        if (best === y) return false;
+        u.n.y = best;
+        u.ks.forEach((x) => { x.y += best - y; });
+        return true;
+      };
+      for (let pass = 0; pass < 8; pass++) {
+        const nearestFirst = units.slice().sort((a, b) =>
+          Math.abs(mid(a.n) - centreLine) - Math.abs(mid(b.n) - centreLine));
+        let moved = false;
+        nearestFirst.forEach((u) => { if (slideToCentre(u)) moved = true; });
+        if (!moved) break;
+      }
+    }
+
     // normalise to positive coordinates
     const top0 = Math.min(...g.nodes.map((n) => n.y));
     g.nodes.forEach((n) => { n.y += 18 - top0; });
