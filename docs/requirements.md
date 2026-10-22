@@ -529,7 +529,6 @@ Below that, it holds:
   can be set or cleared at any time, including before any note text has been
   entered; emptying the note text leaves the tick as it is. A ticked task
   appears in the Notes panel once its note has text
-- Delete
 
 The **⋯ menu** holds *Add permanent note*, *Duplicate* (see below), *Make
 template* (see "Template tasks" below), *Reactivate* (see "Reactivate"
@@ -587,9 +586,27 @@ left-pointing arrow before its label, towards where prerequisites sit, and
 **Add Dependent** a right-pointing arrow after its label. Both arrows are
 drawn with a bold, heavy stroke. A group's Task
 Card holds **Tunnel Vision** alone; a group's links start from the ports on
-its box. Each button is a slightly lighter
+its box. Every Task Card starts, at its left, with a **Delete** button: a
+small full circle holding a trash-can icon alone, set a little further
+from the button after it than the other buttons are from each other. Its
+tooltip reads *Delete task* for a task, a group or a gate, and *Delete
+template* for a template. A gate's and a template's Task Card holds this
+Delete button alone.
+
+- **GIVEN** the Delete button is clicked once, **WHEN** that first click
+  lands, **THEN** the button turns red (the theme's `error` colour) and its
+  tooltip says what the delete will do ("Delete, rejoining 2 parents to 3
+  children — click again", "Delete, freeing 2 nested tasks — click again",
+  "Delete task and 1 link — click again", "Delete task — click again" or
+  "Delete template — click again"), and nothing is deleted yet.
+- **GIVEN** the Delete button is red, **WHEN** it is clicked again, **THEN**
+  the task or template is deleted. Selecting anything else first puts the
+  button back to its usual colour, unarmed.
+
+Every button, the Delete button
+included, is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
-with white text and a drop shadow. Each reacts to the pointer as the + Task button does: it eases
+with white text and a drop shadow. Each button reacts to the pointer as the + Task button does: it eases
 up to a slightly larger size, a touch brighter, with a deeper drop shadow,
 and returns to its normal size while pressed.
 
@@ -602,7 +619,9 @@ and returns to its normal size while pressed.
   it, **THEN** the Task Card rises with it.
 - **GIVEN** a group is clicked, by its box header or its box, **WHEN** the
   Node Details Flyout opens on it, **THEN** the Task Card rises with it too.
-  Clicking a gate or a template opens the flyout alone.
+- **GIVEN** a gate or a template is clicked, **WHEN** the Node Details
+  Flyout opens on it, **THEN** the Task Card rises with it, holding its
+  Delete button.
 
 ### Temporary groups
 
@@ -936,7 +955,7 @@ button:
   Flyout on the right — the same panel a board task opens — and marks the
   row as selected while the panel shows it. The Templates flyout never
   covers the node details panel. For a template, the panel holds the
-  description, editable in place; then the Tags row, the Permanent note, and Delete. The Permanent note field is always
+  description, editable in place; then the Tags row and the Permanent note. Its Task Card holds the Delete button (section 6, "Task Card"). The Permanent note field is always
   shown for a template, blank until something is typed. Edits save like any
   other edit.
 - **Inject** puts a copy of the template on the board: fresh uuid, marked
