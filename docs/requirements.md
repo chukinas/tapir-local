@@ -1616,7 +1616,9 @@ whose Node Details Flyout is open, or the selected link.
   are small round daisyUI buttons on its left and right edges, shown while
   the card is hovered or selected. A card's styling is kept to a few
   states: a thin accent ring on the selected task's upstream cards, a
-  thicker one on the selected card, the focus halo, a dashed accent outline
+  soft glowing aura in the daisyUI theme's `info` colour around the selected
+  card (holding its on-screen width as you zoom out, and drawn outside the
+  focus halo on a card that carries both), the focus halo, a dashed accent outline
   on a temporary card, and a struck-through title on completed work. The
   rest of the board — group boxes, gates, links, arrowheads, the Next Up
   Band, loop rings and a box's focus halo — keeps its own stylesheet. Its neutral colours come from the
@@ -1649,7 +1651,7 @@ whose Node Details Flyout is open, or the selected link.
 - **The focus** (section 2) is drawn with a halo — a thick, soft ring just
   outside its outline, around the card for a task and around the whole box
   for a task group. The halo has a colour of its own, distinct from the
-  accent used for selection and hover, the red of a loop ring, and the Next
+  `info` aura on a selected card, the accent used for hover, the red of a loop ring, and the Next
   Up Band's tint, so it never reads as any of those. Like a group box's name
   (section 9), the halo holds its on-screen width as you zoom out, so it
   stays visible on a board fitted to the screen. Any number of tasks and
