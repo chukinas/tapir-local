@@ -426,8 +426,7 @@ While the view is on:
 
 - Only the chain is drawn, laid out on its own by the usual rules
   (section 5), so it packs together rather than leaving gaps where hidden
-  work would sit. The Next Up Band, Fit Next Up and the Up Next Summary work
-  from what is drawn.
+  work would sit. The Next Up Band and Fit Next Up work from what is drawn.
 - The finished-work filter still applies: completed work in the chain stays
   hidden while the filter hides finished work, and shows when it doesn't. A
   box drawn only to hold chain tasks is shown only while at least one of
@@ -872,9 +871,8 @@ place.
 
 - A snoozed task is still outstanding: it is not complete, and a gate
   waiting on it stays uncleared (section 4).
-- Snoozed tasks take no part in the Next Up Band (section 5), the Up Next
-  Summary, or a focused group's Next Up tasks (section 9), whether shown or
-  hidden.
+- Snoozed tasks take no part in the Next Up Band (section 5) or a focused
+  group's Next Up tasks (section 9), whether shown or hidden.
 - Opening a hidden snoozed task — from the Notes panel, say — shows its
   wake date in the Node Details Flyout with a **Show it** button that turns
   the view menu's Snoozed item to shown.
@@ -893,37 +891,6 @@ A **Notes** tab in the nav (section 9, "View controls") opens a flyout listing
 every note ticked for it. Clicking a row opens that task, whether or not it
 is currently drawn. The flyout never covers the node details panel.
 
-### Up Next Summary
-
-An **Up Next** tab in the nav, grouped alongside the Notes tab (section 9,
-"View controls"), opens a flyout titled **Up Next Summary** listing the Next
-Up Band — minimized by default. It reads
-as a bullet list, not a copy of the board:
-
-- Each task is a bullet holding its description and a checkbox, wired to the
-  same status as the node panel's checkbox — ticking one here ticks it there too.
-- A task inside a task group is indented under a header bullet for the group,
-  named for the box. The header carries the box's own derived checkbox —
-  ticked once every task inside is complete, not clickable directly, same as
-  the box's tick on the board.
-- Gates are never listed, ticked or not: a gate isn't something the estimator
-  completes directly, so it has no checkbox to show.
-- Snoozed tasks are never listed, whether the view menu shows them or not.
-- The finished-work filter applies here exactly as it does to the board: a
-  task drops off the list the moment it's ticked complete while the filter is
-  on, and reappears if the filter is turned off or the task is reopened.
-- Top-level bullets — standalone tasks and task-group headers alike — sort
-  alphabetically by description. Within a task group, children keep the same
-  order they're drawn in on the board.
-- Clicking a bullet's description opens that task's node details panel and
-  pans the board to it, whether or not it is currently drawn — same as a row
-  in the Notes panel, plus the pan. The flyout never covers the node details
-  panel.
-- A **Fit** button in the flyout does the same thing the nav's Fit Next Up
-  button does (section 9, "View controls"): frames the board to the Next Up
-  Band, placing it just right of this flyout, and turns on the Fit Next Up
-  mode. It shares that button's disabled state when there is no Next Up Band.
-
 ### Template tasks
 
 A **template task** is a task kept on file for reuse from job to job. It
@@ -931,10 +898,9 @@ lives only in the **Templates** flyout, never on the board, and it is always
 a plain task: never a gate, never a task group, never inside one, and never
 linked to anything.
 
-A **Templates** tab in the nav, grouped with the Up Next and Notes tabs
-(section 9, "View controls"), opens the Templates flyout on the left. It
-shares that corner with the Notes panel and the Up Next Summary: opening any
-one of the three closes the other two. The flyout lists every template,
+A **Templates** tab in the nav, grouped with the Notes tab (section 9,
+"View controls"), opens the Templates flyout on the left. It shares that
+corner with the Notes panel: opening either one closes the other. The flyout lists every template,
 sorted alphabetically by description, one row each. A **+** button in its
 header adds a blank template and opens it in the Node Details Flyout so its
 description can be typed in.
@@ -1340,13 +1306,13 @@ mark on screen. The board fills the whole window beneath it.
   Escape closes it. Escape closes an open file or view menu first, then the
   card.
 - The card stacks its controls vertically, one control or button group per
-  row, each row centred, in this order top to bottom: the Up Next / Notes /
-  Templates tabs, the Fit Focus / Fit Next Up / Fit group, Prereqs, Tunnel
+  row, each row centred, in this order top to bottom: the Notes / Templates
+  tabs, the Fit Focus / Fit Next Up / Fit group, Prereqs, Tunnel
   Vision, Start! (while picking), the file controls (section 8), the Find
   box, then the view menu's ellipsis.
 
-The **Up Next**, **Notes** and **Templates** tabs (section 6, "Notes panel",
-"Up Next Summary" and "Template tasks") sit together, in that order, as
+The **Notes** and **Templates** tabs (section 6, "Notes panel" and
+"Template tasks") sit together, in that order, as
 their own button group at the left edge of the nav. Fit Focus, Fit Next Up and Fit follow immediately after,
 sitting together as a second horizontal button group. Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
 The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
@@ -1421,7 +1387,7 @@ A group's Next Up tasks are its outstanding, awake members, at any depth of nest
 in the left-most column that holds any of them; Fit Focus frames exactly those
 cards. They sit vertically centred and left-aligned, with a very generous
 left margin — about one and a half task cards wide, at the same zoom as the
-cards — between them and any open Up Next, Notes or Templates flyout, or the
+cards — between them and any open Notes or Templates flyout, or the
 board's left edge when none is open. The zoom is the largest at which that
 margin and those cards together fit beside the flyout, so the rest of the
 group trails off to their right.
@@ -1460,16 +1426,15 @@ plus its margins — so a task group's header and footer land in view along with
 the tasks in it. The zoom is the largest at which that whole rectangle fits in
 the visible part of the board. The band then sits vertically centred and as
 far left as it can go while staying fully in view: its left edge lands just
-right of whatever covers the board's left side — an open Up Next, Notes or
+right of whatever covers the board's left side — an open Notes or
 Templates flyout — or just inside the board's left edge when none is open. It
 is disabled, with an explanatory title, when there is no Next Up Band because
 nothing is outstanding. Like Fit, it is a deliberate view move: it cancels
 position-hold rather than fighting it (see "Position is held across rebuilds"
 below).
 
-**Fit Next Up is a mode that stays on.** Clicking Fit Next Up — or the Up Next
-Summary's Fit button, which does the same thing — frames the band and turns
-the mode on, and the Fit Next Up button stays highlighted for as long as the
+**Fit Next Up is a mode that stays on.** Clicking Fit Next Up frames the band
+and turns the mode on, and the Fit Next Up button stays highlighted for as long as the
 mode is on. While it is on, the board re-frames the Next Up Band, exactly as
 the button does, after every change that redraws the board: ticking a task
 complete or reopening it, an edit, an Undo, toggling the finished-work
@@ -1487,7 +1452,7 @@ button's highlight:
 - zooming by wheel
 - clicking Fit or Fit Focus
 - anything else that pans the board to a particular task, such as clicking a
-  bullet in the Up Next Summary or a row in the Notes panel
+  row in the Notes panel
 - the whole-board fit that opening the page, Relink or opening a JSON file
   makes
 
@@ -1840,10 +1805,6 @@ not
   time. This replaces the existing "mark temporary in one step while creating
   it" option on the add-link feature (section 6, "Links") — that per-link
   toggle goes away once the nav-level mode exists.
-- Stop giving the **Up Next** tab the accent (red/orange) highlight while
-  its flyout is open (section 6, "Up Next Summary" — the tab that opens that
-  flyout) — the open flyout already makes that obvious, so the highlight is
-  redundant.
 - Let a temporary group have predecessors. Section 6, "Temporary groups"
   currently drops a parked task's prerequisites from the drawing entirely
   (only its downstream links are kept); this would keep incoming links to
