@@ -559,8 +559,23 @@ gates" note and no **+** button.
 
 Clicking a task also raises a **Task Card** from the bottom edge of the
 board, horizontally centred, sitting over the **+ Task** button and
-covering it. It slides up as the Node Details Flyout opens and slides back
-down as the flyout closes. Its background is the theme's `info` colour
+covering it. Its bottom edge rests flush on the bottom of the viewport,
+with square bottom corners and rounded top corners. It is borderless, a
+single solid block of colour, and tall enough to hide the + Task button
+completely. It pops up as the Node Details Flyout opens: it rises from the
+bottom edge while growing from a smaller size, its bottom edge held on the
+viewport, swells slightly past its full size, then settles back to rest,
+all in about a fifth of a second. It slides back down as the flyout
+closes. With reduced motion turned on in the operating system, it appears
+and disappears at once.
+
+- **GIVEN** the Task Card pops up, **WHEN** it rises, **THEN** the + Task
+  button pops down out of view at the same moment, shrinking toward the
+  bottom edge as it drops.
+- **GIVEN** the Task Card is up, **WHEN** it slides back down, **THEN** the
+  + Task button pops back up at the same moment: it rises from the bottom
+  edge while growing, swells slightly past its full size, then settles,
+  just as the Task Card does when it pops up. Its background is the theme's `info` colour
 (`bg-info`), the same as the + Task button's. It holds a **Tunnel Vision** button (section 6,
 "Tunnel Vision", "From the Task Card"). The button is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
