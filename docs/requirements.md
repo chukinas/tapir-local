@@ -1143,8 +1143,8 @@ marked temporary, it says so and changes nothing.
   the edge it shares with its neighbour. Relink is shown only while a named
   file is unlinked.
 - **Status messages** — the outcome of a menu action (a file linked or
-  closed, a save failure) — appear as a short notice centred at the bottom of the
-  board, fading after a few seconds. An error stays until clicked.
+  closed, a save failure) — appear as a short notice centred near the bottom of the
+  board, just above the **+ Task** button, fading after a few seconds. An error stays until clicked.
 - A failed render puts back the last graph that worked and shows the error as
   a status message.
 
@@ -1178,8 +1178,16 @@ immediately after that group, followed by the **Tunnel Vision** toggle
 button (section 6, "Tunnel Vision"), with its **Start!** button beside it
 while picking.
 
+**The + Task button.** The **+ Task** button is a circle in the theme's
+`primary` colour (the same as other primary buttons, such as Start!) holding a
+single **+**, floating over the board near its bottom edge, horizontally
+centred. The **+** sits at the exact centre of the circle, both horizontally
+and vertically. The circle casts a clearly visible drop shadow onto the
+board beneath it, and a slight brighter inset glow along the inside of its
+top edge, as if lit from above. Clicking it adds a new task.
+
 **The view menu.** An **…** (ellipsis) button sits at the top-right corner of
-the nav, immediately right of + Task, sized and set in the same type as an
+the nav, immediately right of the Find box, sized and set in the same type as an
 ordinary button. Clicking it drops a menu down from under it, its right edge
 aligned with the button's. The menu holds three toggle items, top to bottom:
 the finished-work filter (section 6, "The finished-work filter"), the
