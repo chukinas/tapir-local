@@ -1584,7 +1584,8 @@ whose Node Details Flyout is open, or the selected link.
   and indent. Leading spaces before the `-` indent the item, box and all; a
   long item wraps with its continuation lines aligned under the item's text,
   clear of the box. The box is small and drawn in the note's muted colour —
-  an outline when empty, filled with a tick mark when ticked — and outlines
+  an outline when empty, filled with a tick mark when ticked, the tick
+  filling nearly the whole box with a one-pixel margin around it — and outlines
   in the accent colour on hover or keyboard focus; on completed work it fades
   with the note. Clicking the box on the card, or pressing Enter or Space
   while it has focus, toggles it and rewrites that
