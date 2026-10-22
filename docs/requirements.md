@@ -203,6 +203,17 @@ nothing, and it is never removed from the file.
   make do with the space left over. The Next Up Band's column and those
   beside it are the tightest stacks on the board, so all the current tasks
   sit together where they can be read at a glance.
+- **Everything draws in toward the middle.** Once everything is placed, each
+  box and each task outside a box slides up or down toward the board's
+  horizontal midline — halfway between the board's top and bottom — taking
+  the free spot nearest the midline, on either side of it, whenever that
+  spot is nearer the midline than where it sits. A box's members move with
+  it. A box or task hops over whatever lies in its way when there is room
+  for it on the far side, so gaps between the boxes and tasks in its columns
+  fill up and the board reads as one dense block. Those nearest the midline
+  move first, and the pass repeats until nothing can move further in. While
+  ranking is shown (section 9), a box or task never moves past a task or box
+  it is ranked against in a column they share.
 - Inside a box, members line up the same way: a member fed by another member
   of the same box sits level with it (the middle one, if several), the rest
   stack from the top of the box, and the box grows to hold them.
