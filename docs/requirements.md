@@ -100,22 +100,22 @@ the one before it. It is rewritten as `outrankedBy` on the next save.
 - A node with no `uuid` is an error; a duplicate `uuid` is an error.
 - An edge names either `from` or `fromTag`, never both; one of the two, plus `to`, is
   required, and `to` must still name a node that's there.
-- An edge naming a node that isn't there is dropped, and the header says so.
+- An edge naming a node that isn't there is dropped, and the nav says so.
 - A gate can neither hold nested tasks nor sit inside a box.
 - A `width` that isn't a positive integer, or a `width` on a gate, is an error.
 - Nesting is one level deep. A task inside a box cannot itself hold tasks.
 - A template is a plain task: `gate`, `group`, `done`, `tempGroup`,
   `projectSpecific`, `focus`, or a task nested inside it, is an error.
 - A template sits at neither end of a link. An edge naming a template in
-  `from` or `to` is dropped, and the header says so.
+  `from` or `to` is dropped, and the nav says so.
 - Self-links and duplicate links — including a duplicate tag-link naming the same tag
   and `to` — are dropped.
 - An `outrankedBy` on a gate or a template is an error. An `outrankedBy`
   entry naming the task itself, a task that isn't there, a gate or a
-  template is dropped, and the header says so; a repeated entry is dropped.
+  template is dropped, and the nav says so; a repeated entry is dropped.
   Ranks that close a loop (a task ranked above itself through a chain) are
   an error. An `outrankedBy` entry pairing a group with a task it holds is
-  dropped, and the header says so.
+  dropped, and the nav says so.
 - A `snoozeUntil` on a gate or a template, or one that isn't a
   `YYYY-MM-DD` date, is an error. A `snoozeUntil` whose date has already
   arrived loads as awake and is left off the next save.
@@ -277,7 +277,7 @@ depth-first walk and set aside for layering; everything else lays out normally,
 so one bad link misplaces its own arrow rather than collapsing everything
 downstream of it into the first column.
 
-The header shows a red `contains a loop` badge. Hovering it paints the whole ring
+The nav shows a red `contains a loop` badge. Hovering it paints the whole ring
 red — links and tasks — and fades the rest of the board. Clicking it zooms to the
 ring. The badge is inert, with an explanatory tooltip, when the loop lies
 entirely inside work the filter has hidden.
@@ -936,7 +936,8 @@ does nothing. Left-drag starting on empty canvas pans the board instead
 
 ### Search
 
-`/` or the search box. Matches description, notes and permanent note. Enter steps
+`/` or the search box. `/` opens the nav card (section 9, "The nav card")
+and puts the cursor in the search box. Matches description, notes and permanent note. Enter steps
 through hits; matches are highlighted and the rest of the board dims lightly:
 a non-matching task stays easily readable, set back just enough that the
 matches stand out. While a search is active, the search box itself takes the
@@ -1117,8 +1118,13 @@ marked temporary, it says so and changes nothing.
 
 ## 8. Files
 
-- **File menu.** An **…** (ellipsis) button sits immediately to the right of
-  the file name in the header, always shown, sized and set in the same type
+- **File name.** The linked file's name floats in the bottom-left corner of
+  the board, in small monospace type, reading "no file linked" while no file
+  is linked. A long name is cut short with an ellipsis before it reaches the
+  **+ Task** button. The left flyout panels slide over it.
+- **File menu.** An **…** (ellipsis) button sits in the nav immediately
+  after the Tunnel Vision controls (and the Relink button and unsaved badge,
+  when shown), always shown, sized and set in the same type
   as an ordinary button. Clicking it drops a menu down from under it, its
   left edge aligned with the button's. Clicking the ellipsis again, choosing
   an item, clicking anywhere outside the menu, or Escape closes it (Escape
@@ -1132,7 +1138,8 @@ marked temporary, it says so and changes nothing.
 - **Open** picks a JSON file, loads it onto the board and links it: every
   edit from then on writes straight to that file.
 - **Close** writes anything pending to the linked file, then disconnects from
-  it: the file is forgotten across reloads, the header names no file, the
+  it: the file is forgotten across reloads, the file name reads "no file
+  linked", the
   board is emptied, and Ctrl+Z starts over with nothing to undo. When that
   save fails, the file stays linked and open.
 - **The board is empty whenever no file is linked** — on opening the page
@@ -1140,16 +1147,15 @@ marked temporary, it says so and changes nothing.
   after Close. An empty board shows a single centred line pointing to the
   file menu's Open. **+ Task** still adds tasks to it, and Save as… writes
   them to a new file.
-- The link is remembered across reloads; the header names the linked file, and an
-  unsaved badge appears when there is anything pending. The badge sits between
-  the file name and the ellipsis, the two forming a single button group; the
+- The link is remembered across reloads, and an unsaved badge appears in the
+  nav when there is anything pending. The badge sits directly left of the
+  file menu's ellipsis, joined to the ellipsis as a single button group; the
   badge is never clickable.
-- **Whenever the header names a file that isn't linked** (a file remembered
-  from before whose write access the browser needs re-granted), a **Relink**
-  button sits directly to the right of the file name, at the left end of the
-  same button group as the badge and ellipsis. Relink asks the browser
+- **Whenever the file name shows a file that isn't linked** (a file
+  remembered from before whose write access the browser needs re-granted), a
+  **Relink** button sits at the left end of the same button group as the badge and ellipsis. Relink asks the browser
   for write access and, once granted, reconnects to that file and fits the
-  board to the screen (section 9). This header button is the only Relink
+  board to the screen (section 9). This nav button is the only Relink
   control. Relink's red border runs unbroken on all four sides, including
   the edge it shares with its neighbour. Relink is shown only while a named
   file is unlinked.
@@ -1176,18 +1182,36 @@ marked temporary, it says so and changes nothing.
 | Snoozed work      | The view menu's Snoozed tasks item, showing or hiding snoozed tasks      |
 | Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
 | Undo              | Ctrl+Z                                                                   |
-| Close what's open | Escape, innermost first: menu, then link mode, then selection            |
+| Close what's open | Escape, innermost first: menu, then the nav card, then link mode, then selection |
+
+**The nav card.** The nav — every control listed in this section and in
+section 8's file controls — lives in a card that drops open from the logo
+button. The card holds controls only, with the logo button as the app's one
+mark on screen. The board fills the whole window beneath it.
+- **GIVEN** the nav card is closed, **WHEN** the logo button is clicked,
+  **THEN** the card appears just below the logo, horizontally centred under
+  it, in the same off-white as the logo button's ground, with rounded corners, a thin
+  border and a drop shadow.
+- The card stays open while its controls are used, including while its file
+  menu or view menu is open.
+- Clicking the logo button again, pressing anywhere outside the card, or
+  Escape closes it. Escape closes an open file or view menu first, then the
+  card.
+- The card stacks its controls vertically, one control or button group per
+  row, each row centred, in this order top to bottom: the Up Next / Notes /
+  Templates tabs, the Fit Focus / Fit Next Up / Fit group, Prereqs, Tunnel
+  Vision, Start! (while picking), the file controls (section 8), the Find
+  box, then the view menu's ellipsis.
 
 The **Up Next**, **Notes** and **Templates** tabs (section 6, "Notes panel",
 "Up Next Summary" and "Template tasks") sit together, in that order, as
 their own button group at the left edge of the nav. Fit Focus, Fit Next Up and Fit follow immediately after,
-sitting together as a second horizontal button group. The title reads closer
-to the header's center as a result, rather than flush against the left edge.
-Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
+sitting together as a second horizontal button group. Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
 The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
 immediately after that group, followed by the **Tunnel Vision** toggle
 button (section 6, "Tunnel Vision"), with its **Start!** button beside it
-while picking.
+while picking. The file controls (section 8) come next, then the Find box
+and the view menu.
 
 **The + Task button.** The **+ Task** button is a circle in the theme's
 `primary` colour (the same as other primary buttons, such as Start!) holding a
@@ -1196,6 +1220,15 @@ centred. The **+** sits at the exact centre of the circle, both horizontally
 and vertically. The circle casts a clearly visible drop shadow onto the
 board beneath it, and a slight brighter inset glow along the inside of its
 top edge, as if lit from above. Clicking it adds a new task.
+
+**The logo button.** A 96px-wide, 72px-tall button with rounded corners
+holds the
+logo (a dark tapir on an off-white ground, a shade darker than the tapir's
+pale body so the body reads faintly against it), with a narrow, roughly even padding of about 10px around the tapir on all
+four sides,
+and floats
+over the board 12px below its top edge, horizontally centred, casting a drop
+shadow onto the board. Clicking it opens and closes the nav card (above).
 
 **The view menu.** An **…** (ellipsis) button sits at the top-right corner of
 the nav, immediately right of the Find box, sized and set in the same type as an
@@ -1464,7 +1497,7 @@ whose Node Details Flyout is open, or the selected link.
   and half with white, lighter than the theme's own base — lines in
   `base-300`, and text in `base-content`, with lighter text and stronger
   lines mixed from those. A gate takes the theme's `primary`, the same
-  colour as the nav icon: its circle outlined in `primary` and filled with
+  colour as the browser-tab icon: its circle outlined in `primary` and filled with
   a light tint of it. The circle is roomy: about a third wider than the
   least that would fit its label, and never under 125px across. The board's other signal colours are its own,
   including the rust-orange accent (section 6, "Links"), the focus halo,
@@ -1473,16 +1506,10 @@ whose Node Details Flyout is open, or the selected link.
   white prerequisite nodes stacked on the right, each joined by a white edge
   to a larger white node on the left — two tasks feeding a third. The icon is
   an SVG embedded in the app's single HTML file, so it stays sharp at any size
-  and needs no separate image file. It appears in two places:
-  - **Browser tab (favicon):** as described, the left node solid white, drawn
-    bolder so it reads at tab size — large nodes filling most of the square
-    out towards its edges, joined by edges kept thin beside them, and tighter
-    corner rounding.
-  - **Nav:** immediately left of the title, vertically centred on it, 32px
-    square — noticeably taller than the title's text. Here the left node holds a tick in
-    its normal left-to-right orientation — two tasks feeding a finished one.
-    The nav icon takes the theme's colours: the square and the tick in the
-    theme's `primary`, the nodes and edges in its `primary-content`.
+  and needs no separate image file. It is the browser tab's icon (favicon):
+  the left node solid white, drawn bolder so it reads at tab size — large
+  nodes filling most of the square out towards its edges, joined by edges
+  kept thin beside them, and tighter corner rounding.
 - Selecting a task colours its upstream and downstream chain. It never dims the
   rest of the board — only a search does that.
 - Completed work is struck through and dashed; out-of-scope styling is gone.

@@ -51,6 +51,13 @@
   is actually there. A list of what something holds already implies nothing
   else is there.
 
+- **Style with daisyUI and Tailwind classes, not custom CSS:** for every new
+  element, and every new style on an existing one, put daisyUI component
+  classes and Tailwind utility classes (arbitrary values like `top-[92px]`
+  are fine) on the element in the HTML. Don't add rules to
+  `src/bid_checklist_graph.css` for it; reach for that file only when no
+  class can express the style.
+
 - **No acronyms in names:** spell out feature names in code identifiers —
   ids, classes, functions, variables, constants (`tunnelVisionList`, not
   `tvList`). Acronyms get confusing.
