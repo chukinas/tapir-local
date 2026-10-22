@@ -13,7 +13,6 @@
   --accent-ink: #8e4320;
   --node-bg: color-mix(in oklab, var(--color-base-100) 45%, white);   /* task cards, lighter than the theme base */
   --node-edge: color-mix(in oklab, var(--color-base-content) 20%, var(--color-base-300));
-  --down: #2b6ca3;
   --down-soft: #d3e4f2;
   --done-fill: #6d7d8c;
   --gate: var(--color-primary);   /* the theme's primary, as the nav logo */
@@ -807,7 +806,6 @@ svg#canvas.dragging { cursor: move; }
 }
 .edgeg.faded { opacity: var(--dim); }
 .edgeg.faded .hit { pointer-events: none; }
-.edgeg.lit .edge { stroke: var(--accent); stroke-width: 2.25; opacity: 1; }
 .edgeg:hover .edge { stroke: var(--accent); stroke-width: 2.25; opacity: 1; marker-end: url(#arrow-sel); }
 .edgeg.sel .edge { stroke: var(--accent); stroke-width: 3; opacity: 1; marker-end: url(#arrow-sel); }
 svg#canvas.linking .hit { pointer-events: none; }
@@ -976,9 +974,6 @@ svg#canvas.linking .node.armed .port.armed { opacity: 1; }
 
 #ghost { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
 #ghost.temp { stroke-dasharray: 1.5 5; stroke-linecap: round; }
-.node.lit .box { stroke: var(--accent); stroke-width: 2; }
-.node.down .box { stroke: var(--down); stroke-width: 2; }
-.edgeg.down .edge { stroke: var(--down); stroke-width: 2.25; opacity: 1; }
 .node.sel .box { stroke: var(--accent); stroke-width: 2.5; }
 .hdrhit { fill: transparent; cursor: pointer; }
 /* ---------- Tunnel Vision ---------- */

@@ -1711,8 +1711,7 @@
       }
 
 
-      // Hover only previews a link in progress — it never dims the graph.
-      // The upstream/downstream highlight belongs to clicking a node. Wired
+      // Hover only previews a link in progress — it never dims the graph. Wired
       // on the title layer too, when there is one, so hovering the title
       // behaves the same as hovering the rest of the box.
       (hdrGrp ? [grp, hdrGrp] : [grp]).forEach((t) => {
@@ -1797,14 +1796,13 @@
     return e;
   }
 
-  // A card's look. State classes land on the card itself (sel, lit, done, …)
+  // A card's look. State classes land on the card itself (sel, done, …)
   // or on #cardLayer (showloop). The focus halo and the selected card's aura
   // are shadows divided by --zoom, so they hold their on-screen width as the
   // board zooms out; a card carrying both draws both.
   const CARD_CLASSES = "node card absolute left-0 top-0 bg-[var(--node-bg)] shadow-md"
     + " pointer-events-auto cursor-pointer select-none group/card !transition-none"
     + " [&.pspec]:!outline-dashed [&.pspec]:!outline-[1.5px] [&.pspec]:!outline-[var(--accent)]"
-    + " ring-[var(--accent)] [&.lit]:ring-1 [&.sel]:ring-0"
     + " [&.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus)]"
     + " [&.sel]:shadow-[0_0_calc(16px/var(--zoom,1))_calc(4px/var(--zoom,1))_var(--color-info)]"
     + " [&.sel.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus),0_0_calc(16px/var(--zoom,1))_calc(9px/var(--zoom,1))_var(--color-info)]"
@@ -1924,72 +1922,34 @@
   let groupTunnelVisionFor = null;
   // Each task's column on the whole board, worked out on every build while group Tunnel Vision is open; null otherwise.
   let groupTunnelVisionColumns = null;
-  let focus = null;
   let query = "";
   let matches = new Set();
   let hitList = [];
   let hitAt = -1;
 
-  // every node that must be finished before `uuid` can start, transitively
-  function ancestors(uuid) {
-    const seen = new Set([uuid]);
-    const stack = [uuid];
-    while (stack.length) {
-      const cur = stack.pop();
-      for (const up of G.byId.get(cur).in) {
-        if (!seen.has(up)) { seen.add(up); stack.push(up); }
-      }
-    }
-    return seen;
-  }
-
-  // The hovered node's ancestor chain is accented on top of whatever a search
-  // has already narrowed to.
+  // A search dims everything outside its matches; the selected link is marked.
   function paint() {
-    const up = focus ? ancestors(focus) : null;      // what must come first
-    const dn = focus ? descendants(focus) : null;    // what waits on it
-    // Selecting a task colours its chain; it never dims the rest of the board.
-    // Only a search — something you asked to narrow to — does that.
     const filtered = !!query;
     const hit = (id) => matches.has(id);
-    // the focused node sits in both sets; it reads as upstream so it keeps the
-    // accent it gets from being selected
-    const isUp = (id) => !!up && up.has(id);
-    const isDn = (id) => !!dn && dn.has(id) && !isUp(id);
 
     G.nodes.forEach((n) => {
-      const u = isUp(n.uuid), d = isDn(n.uuid), m = hit(n.uuid);
-      const f = filtered && !u && !d && !m;
-      n.node.classList.toggle("lit", u);
-      n.node.classList.toggle("down", d);
+      const m = hit(n.uuid);
+      const f = filtered && !m;
       n.node.classList.toggle("match", m);
       n.node.classList.toggle("faded", f);
       // The title layer is a separate element from n.node (see render) — it
-      // needs the same chain/search styling applied to it in step.
+      // needs the same search styling applied to it in step.
       if (n.hdrNode) {
-        n.hdrNode.classList.toggle("lit", u);
-        n.hdrNode.classList.toggle("down", d);
         n.hdrNode.classList.toggle("match", m);
         n.hdrNode.classList.toggle("faded", f);
       }
     });
 
     G.edges.forEach((e) => {
-      const u = isUp(e.from) && isUp(e.to);
-      const d = !u && !!dn && dn.has(e.from) && dn.has(e.to);
       const kept = hit(e.from) && hit(e.to);
-      e.g.classList.toggle("lit", u);
-      e.g.classList.toggle("down", d);
-      e.g.classList.toggle("faded", filtered && !u && !d && !kept);
+      e.g.classList.toggle("faded", filtered && !kept);
       e.g.classList.toggle("sel", !!selEdge && selEdge.from === e.from && selEdge.to === e.to);
-      e.node.setAttribute("marker-end",
-        u ? "url(#arrow-lit)" : d ? "url(#arrow-down)" : "url(#arrow)");
     });
-  }
-
-  function setFocus(uuid) {
-    focus = uuid;
-    paint();
   }
 
   function runSearch(text, keepPosition) {
@@ -3000,19 +2960,6 @@
   let linking = null;   // { uuid, side: "in" | "out" }
   let linkTemp = false;  // sticky: keeps applying until switched off
 
-  // everything that depends on `uuid`, transitively — the mirror of ancestors()
-  function descendants(uuid) {
-    const seen = new Set([uuid]);
-    const stack = [uuid];
-    while (stack.length) {
-      const cur = stack.pop();
-      for (const down of G.byId.get(cur).out) {
-        if (!seen.has(down)) { seen.add(down); stack.push(down); }
-      }
-    }
-    return seen;
-  }
-
   // Returns null when the link is allowed, or the reason it isn't.
   function linkProblem(other) {
     if (!linking) return "not linking";
@@ -3065,7 +3012,7 @@
       p.classList.toggle("armed", p.classList.contains(side));
     });
     linkPrompt("");
-    setFocus(null);
+    paint();
     $("ghost").classList.toggle("temp", linkTemp);
     const box = $("linkNew");
     box.placeholder = side === "in"
@@ -5639,7 +5586,7 @@
     const here = onCanvas(uuid) || !!n.template;
     selected = uuid;
     refreshPrereqs();
-    setFocus(onCanvas(uuid) ? uuid : null);
+    paint();
     G.nodes.forEach((x) => {
       x.node.classList.toggle("sel", x.uuid === uuid);
       if (x.hdrNode) x.hdrNode.classList.toggle("sel", x.uuid === uuid);
@@ -5807,7 +5754,7 @@
     if (duping) cancelDupe();
     selected = null;
     editing = null;
-    setFocus(null);
+    paint();
     G.nodes.forEach((n) => {
       n.node.classList.remove("sel");
       if (n.hdrNode) n.hdrNode.classList.remove("sel");
@@ -6706,7 +6653,6 @@
     G = g;
     chainCache = null;
     selected = null;
-    focus = null;
     editing = null;
     selEdge = null;
     $("edgeCard").classList.remove("show");
