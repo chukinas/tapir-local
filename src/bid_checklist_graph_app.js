@@ -562,6 +562,15 @@
         allNodes.forEach((n) => { if (!chain.has(n.uuid)) outside.add(n.uuid); });
       }
     }
+    // Group Tunnel Vision: the one group and what it holds, nothing else.
+    if (groupTunnelVisionFor) {
+      const box = byId.get(groupTunnelVisionFor);
+      if (!box || box.synthetic || !box.kids.length) groupTunnelVisionFor = null;
+      else {
+        const keep = new Set([box.uuid].concat(box.kids));
+        allNodes.forEach((n) => { if (!keep.has(n.uuid)) outside.add(n.uuid); });
+      }
+    }
 
     const inactive = (n) => n.done || n.spent;
     const inactiveCount = allNodes.filter(inactive).length;
@@ -710,7 +719,8 @@
   // again inside every box that holds nested tasks. Items come in as
   // {id, w, h}; they go out with x/y relative to the block's top-left corner,
   // and the block's own size comes back in the result.
-  function arrange(items, links) {
+  function arrange(items, links, opts) {
+    opts = opts || {};
     const out = { w: 0, h: 0, depth: 0, cyclic: false, layers: [] };
     if (!items.length) return out;
 
@@ -847,6 +857,13 @@
     // a floor that every item shares says nothing — slide the block back to 0
     const floorL = Math.min(...items.map((it) => it.layer));
     if (floorL > 0) items.forEach((it) => { it.layer -= floorL; });
+    // packed: a column nothing sits in (or spans) closes up
+    if (opts.compact) {
+      const used = new Set();
+      items.forEach((it) => { for (let c = it.layer; c < it.layer + (it.span || 1); c++) used.add(c); });
+      const to = new Map([...used].sort((a, b) => a - b).map((c, i) => [c, i]));
+      items.forEach((it) => { it.layer = to.get(it.layer); });
+    }
     out.cyclic = back.size > 0;
 
     const depth = Math.max(...items.map((it) => it.layer + (it.span || 1)));
@@ -1084,13 +1101,15 @@
                                        span: n.gate ? 1 : n.span,
                                        fit: (w) => { measureHead(n, w); return n.head; },
                                        group: boxOf.get(n.uuid) || null,
-                                       floor: n.tgroup ? 1 : 0,
+                                       // group Tunnel Vision keeps each task in its whole-board column
+                                       floor: groupTunnelVisionColumns ? groupTunnelVisionColumns.get(n.uuid) || 0
+                                            : n.tgroup ? 1 : 0,
                                        // while ranking is shown, ranks spill a crowded column
                                        spill: priorityView && !n.gate && !n.tgroup && !n.synthetic,
                                        ranked: priorityView && !!n.rankedEff,
                                        above: g.rankUp.get(n.uuid) || new Set(),
-                                       pick: n.tgroup ? g.tgCols.get(n.tgroup) || null : null }));
-    let blk = arrange(items, links);
+                                       pick: n.tgroup && !groupTunnelVisionColumns ? g.tgCols.get(n.tgroup) || null : null }));
+    let blk = arrange(items, links, { compact: !!groupTunnelVisionFor });
     // A group pinned to a column is measured from the Next Up Band, which is
     // only known once everything has landed — so lay out, find the band, pin
     // the group's tasks there and lay out again until nothing moves. When a
@@ -1110,7 +1129,7 @@
           if (f !== it.floor) { it.floor = f; moved = true; }
         });
         if (!moved) break;
-        blk = arrange(items, links);
+        blk = arrange(items, links, { compact: !!groupTunnelVisionFor });
       }
     }
     g.edges.forEach((e) => { e.loop = false; });
@@ -1910,6 +1929,10 @@
   // The Prereqs view's item: { uuid } for a task, box or gate, or
   // { from, to } / { tag, to } for a link. Null while the whole board shows.
   let prereqFor = null;
+  // The group Tunnel Vision narrows the board to; null while the whole board shows.
+  let groupTunnelVisionFor = null;
+  // Each task's column on the whole board, worked out on every build while group Tunnel Vision is open; null otherwise.
+  let groupTunnelVisionColumns = null;
   let focus = null;
   let query = "";
   let matches = new Set();
@@ -2792,6 +2815,7 @@
     const next = prereqFor ? null : prereqPick();
     if (!prereqFor && !next) return;
     prereqFor = next;
+    if (next) groupTunnelVisionFor = null;
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true },
               "showing prerequisites");
     if (keepEdge) {
@@ -4145,9 +4169,64 @@
     });
   }
 
-  $("tunnel").addEventListener("click", () => { if (tunnelVisionPick) cancelTvPick(); else beginTvPick(); });
+  /* ---------- group Tunnel Vision ---------- */
+
+  // A group the Task Card can narrow the board to: a real box holding tasks.
+  const groupTunnelVisionPickable = (n) => !!n && !n.gate && !n.synthetic && !n.template && n.kids.length > 0;
+
+  function openGroupTunnelVision(uuid) {
+    if (!groupTunnelVisionPickable(nodeOf(uuid))) return;
+    if (tunnelVisionPick) cancelTvPick();
+    prereqFor = null;
+    groupTunnelVisionFor = uuid;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true }, "showing the group");
+    fit();
+  }
+
+  function closeGroupTunnelVision() {
+    if (!groupTunnelVisionFor) return;
+    const keep = selected;
+    groupTunnelVisionFor = null;
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true }, "showing the whole board");
+    fit();
+  }
+
+  // Where every task lands on the whole board, so group Tunnel Vision can
+  // keep its tasks in that left-to-right order with only the empty columns
+  // closed up.
+  function wholeBoardColumns(raw) {
+    const keep = groupTunnelVisionFor;
+    groupTunnelVisionFor = null;
+    try {
+      return new Map(layout(parse(raw)).nodes.map((n) => [n.uuid, n.layer || 0]));
+    } finally {
+      groupTunnelVisionFor = keep;
+    }
+  }
+
+  // The nav's Tunnel Vision button names the group, and the board darkens.
+  function refreshGroupTunnelVision() {
+    const on = !!groupTunnelVisionFor, b = $("tunnel");
+    boardClasses.toggle("groupTunnelVision", on);
+    // the Next Up Band drops behind the boxes, into the darkened background
+    $("view").insertBefore(gBand, on ? gGroups : $("gEdgesTop"));
+    b.textContent = on ? "Tunnel Vision: " + short(groupTunnelVisionFor) : "Tunnel Vision";
+    b.classList.toggle("on", on || !!tunnelVisionPick);
+    b.setAttribute("aria-pressed", String(on || !!tunnelVisionPick));
+    b.title = on ? "Show the whole board again" : "Pick up to three tasks to work on with everything else blacked out";
+  }
+
+  $("tunnel").addEventListener("click", () => {
+    if (groupTunnelVisionFor) closeGroupTunnelVision();
+    else if (tunnelVisionPick) cancelTvPick();
+    else beginTvPick();
+  });
   $("tunnelStart").addEventListener("click", startTunnel);
-  $("taskCardTunnelVision").addEventListener("click", tunnelVisionFromTaskCard);
+  $("groupTunnelVisionClose").addEventListener("click", closeGroupTunnelVision);
+  $("taskCardTunnelVision").addEventListener("click", () => {
+    if (selected && groupTunnelVisionPickable(nodeOf(selected))) openGroupTunnelVision(selected);
+    else tunnelVisionFromTaskCard();
+  });
   // The × button's form closes the dialog, and closeTunnel catches up on
   // "close". Escape is left to the page's own Escape handling, innermost first.
   $("tunnelVisionScreen").addEventListener("close", closeTunnel);
@@ -5555,7 +5634,9 @@
     // the description or the notes to their content has to happen on screen or
     // they collapse to a single line.
     $("inspector").classList.add("show");
-    $("taskCard").classList.toggle("show", tunnelVisionPickable(n));
+    $("taskCard").classList.toggle("show", tunnelVisionPickable(n) || groupTunnelVisionPickable(n));
+    $("taskCardTunnelVision").title = groupTunnelVisionPickable(n)
+      ? "Show only this group, centred on a darkened board" : "Open this task first in Tunnel Vision";
     // A template shows only what carries over to its copies.
     $("inspector").classList.toggle("tmpl", !!n.template);
     const here = onCanvas(uuid) || !!n.template;
@@ -6119,6 +6200,7 @@
     if (selEdge) { clearEdge(); return; }
     if (selected) { deselect(); return; }
     if (tgOpen) { closeTgPanel(); return; }
+    if (groupTunnelVisionFor) { closeGroupTunnelVision(); return; }
     if (query) { $("search").value = ""; runSearch(""); return; }
   });
   window.addEventListener("resize", () => {
@@ -6620,7 +6702,8 @@
       boardClasses.remove("linking");
       $("linkbar").classList.remove("show", "rankpick");
     }
-    if (!opts.keepView) prereqFor = null;     // a newly opened or closed file shows whole
+    if (!opts.keepView) { prereqFor = null; groupTunnelVisionFor = null; }   // a newly opened or closed file shows whole
+    groupTunnelVisionColumns = groupTunnelVisionFor ? wholeBoardColumns(raw) : null;
     const g = layout(parse(raw));
     if (before) captureGhosts(g); else clearGhosts();
     G = g;
@@ -6643,6 +6726,7 @@
     refreshFilter();
     refreshSnoozeFilter();
     refreshPrereqs();
+    refreshGroupTunnelVision();
     buildNotesList();
     buildNowColumn();
     buildTmplList();

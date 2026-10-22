@@ -79,7 +79,7 @@
     </div>
   </header>
 
-  <main class="bg-base-300">
+  <main class="bg-base-300 transition-colors duration-200 [&:has(>#canvas.groupTunnelVision)]:bg-[color-mix(in_oklch,var(--color-base-300),black_80%)]">
     <svg id="canvas" role="img" aria-label="Directed graph, laid out left to right">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -103,7 +103,7 @@
         <g id="gEdges"></g>
         <g id="gGroups"></g>
         <g id="gGates"></g>
-        <g id="gBand"></g>
+        <g id="gBand" class="[svg.groupTunnelVision_&]:opacity-25"></g>
         <g id="gEdgesTop"></g>
         <g id="gNodes"></g>
         <g id="gTitleGhosts"></g>
@@ -125,7 +125,8 @@
                                [transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1),filter_150ms_ease-out,box-shadow_150ms_ease-out]
                                [body:has(#taskCard.show)_&]:translate-y-[calc(100%+2rem)] [body:has(#taskCard.show)_&]:scale-60
                                [body:has(#taskCard.show)_&]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
-                               motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+                               motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none
+                               [body:has(#canvas.groupTunnelVision)_&]:brightness-25 [body:has(#canvas.groupTunnelVision)_&]:pointer-events-none" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
     <div id="taskCard" class="card card-sm absolute left-1/2 bottom-0 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)] scale-60 origin-bottom
                               min-h-20 rounded-b-none bg-info shadow-xl transition-transform duration-150 ease-in
                               motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
@@ -140,8 +141,13 @@
     </div>
     <button id="logoButton" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
             aria-controls="navCard" title="Menu"
-            class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-24 h-18 p-0 border-0 rounded-[14px] overflow-hidden cursor-pointer shadow-lg bg-info transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100"><img
+            class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-24 h-18 p-0 border-0 rounded-[14px] overflow-hidden cursor-pointer shadow-lg bg-info transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100
+                   [body:has(#canvas.groupTunnelVision)_&]:brightness-25 [body:has(#canvas.groupTunnelVision)_&]:pointer-events-none"><img
             src="src/logo.svg" alt="" class="block size-full"></button>
+    <button type="button" id="groupTunnelVisionClose"
+            class="btn btn-circle btn-lg absolute top-4 right-5 z-[2] hidden [body:has(#canvas.groupTunnelVision)_&]:inline-flex
+                   [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1.25rem)]"
+            aria-label="Exit Tunnel Vision" title="Exit Tunnel Vision (Esc)">×</button>
     <div id="toast" class="alert" role="status" hidden></div>
     <div id="msg" class="sr-only" role="status"></div>
 
