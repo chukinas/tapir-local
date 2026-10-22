@@ -19,8 +19,6 @@
   <header id="navCard" class="navbar fixed top-[92px] left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-32px)] min-h-0
                                flex-col flex-nowrap items-center gap-2 px-4 py-2.5 bg-info rounded-box border border-base-300 shadow-xl" hidden>
     <div class="join" id="sideTabs">
-      <button id="nowToggle" class="btn btn-sm join-item" aria-expanded="false"
-              title="Tasks with nothing waiting before them"><span>Up Next</span></button>
       <button id="notesToggle" class="btn btn-sm join-item" aria-expanded="false"
               title="Notes flagged for the list" hidden><span></span></button>
       <button id="tmplToggle" class="btn btn-sm join-item" aria-expanded="false"
@@ -309,17 +307,6 @@
         </div>
       </div>
     </dialog>
-
-    <div class="panel flyout left bg-base-100 border-r border-base-300 shadow-xl" id="nowPanel" aria-label="Up Next Summary">
-      <div class="panelhead">
-        <span>Up Next Summary</span>
-        <button id="nowFit" class="btn btn-xs ml-auto"
-                title="Fit the Next Up Band to view">Fit</button>
-        <button id="closeNow" class="btn btn-ghost btn-xs btn-square" aria-label="Close">×</button>
-      </div>
-      <ul id="nowList"></ul>
-      <div id="nowEmpty" hidden></div>
-    </div>
 
     <div class="panel flyout left bg-base-100 border-r border-base-300 shadow-xl" id="tmplPanel" aria-label="Templates">
       <div class="panelhead">

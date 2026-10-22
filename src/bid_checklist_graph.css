@@ -349,23 +349,21 @@ body {
 }
 #edgeKind { margin-bottom: 12px; }
 
-/* The notes, Up Next Summary and Templates flyouts occupy the same corner (only one
+/* The notes and Templates flyouts occupy the same corner (only one
    open at once), so slide the edge-card clear of whichever is open instead
    of letting it sit on top of it. */
-main { --notes-w: min(400px, 100%); --now-w: min(400px, 100%); }
+main { --notes-w: min(400px, 100%); --tmpl-w: min(400px, 100%); }
 main.notes-open #edgeCard {
   left: calc(var(--notes-w) + 16px);
   width: min(340px, calc(100% - var(--notes-w) - 32px));
 }
-main.tmpl-open #edgeCard,
-main.now-open #edgeCard {
-  left: calc(var(--now-w) + 16px);
-  width: min(340px, calc(100% - var(--now-w) - 32px));
+main.tmpl-open #edgeCard {
+  left: calc(var(--tmpl-w) + 16px);
+  width: min(340px, calc(100% - var(--tmpl-w) - 32px));
 }
 /* Too narrow to sit side by side: let the details box win the overlap. */
 @media (max-width: 800px) {
   main.notes-open #edgeCard,
-  main.now-open #edgeCard,
   main.tmpl-open #edgeCard {
     left: 16px;
     width: min(340px, calc(100% - 32px));
@@ -625,22 +623,7 @@ main.now-open #edgeCard {
   color: var(--ui-muted);
   margin-top: 4px;
 }
-#notesEmpty, #nowEmpty, #tmplEmpty { padding: 16px 14px; font-size: 13px; color: var(--ui-soft); }
-
-/* ---------- Up Next Summary ---------- */
-
-#nowList { overflow-y: auto; margin: 0; padding: 12px 16px 12px 32px; list-style: disc; }
-#nowList li.nowTask { padding: 5px 0; }
-#nowList li.nowGroup { list-style: none; margin: 10px 0; }
-#nowList li.nowGroup:first-child { margin-top: 0; }
-.nowRow, .nowGroupHead { display: flex; align-items: flex-start; gap: 8px; }
-.nowGroupHead { font-weight: 600; }
-.nowSubList { list-style: disc; margin: 4px 0 0; padding-left: 20px; }
-.nowSubList li.nowTask { padding: 4px 0; }
-.nowRow .checkbox, .nowGroupHead .checkbox { margin: 3px 0 0; flex: none; }
-.nowDesc { cursor: pointer; line-height: 1.4; }
-.nowDesc:hover { text-decoration: underline; }
-.nowTask.done .nowDesc { color: var(--ui-muted); text-decoration: line-through; }
+#notesEmpty, #tmplEmpty { padding: 16px 14px; font-size: 13px; color: var(--ui-soft); }
 
 /* ---------- Templates ---------- */
 

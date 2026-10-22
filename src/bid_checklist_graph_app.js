@@ -3803,7 +3803,6 @@
     if (selEdge) clearEdge();
     deselect();
     closeTgPanel();
-    setNowPanel(false);
     setNotesPanel(false);
     setTmplPanel(false);
     tunnelVisionPick = tunnelVisionRemembered();
@@ -5193,91 +5192,6 @@
     if (G.byId.has(uuid)) centreOn(G.byId.get(uuid));
   }
 
-  function nowTaskRow(n) {
-    const li = document.createElement("li");
-    li.className = "nowTask" + (n.done ? " done" : "");
-    const row = document.createElement("span");
-    row.className = "nowRow";
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.className = "checkbox checkbox-xs";
-    box.checked = !!n.done;
-    box.title = n.done ? "Completed — click to reopen" : "Mark complete";
-    box.addEventListener("click", (ev) => ev.stopPropagation());
-    box.addEventListener("change", () => setDone(n.uuid, box.checked));
-    const desc = document.createElement("span");
-    desc.className = "nowDesc";
-    desc.textContent = n.description || n.uuid;
-    desc.addEventListener("click", () => openDetailsAndCentre(n.uuid));
-    row.appendChild(box);
-    row.appendChild(desc);
-    li.appendChild(row);
-    return li;
-  }
-
-  // Up Next Summary lists the Next Up Band: the left-most column holding an
-  // incomplete task. A box never lands there itself (it isn't laid out, its
-  // members are), so it's picked out by looking for its members instead —
-  // one every visible task with a group already points at.
-  function buildNowColumn() {
-    const list = $("nowList");
-    const empty = $("nowEmpty");
-    list.textContent = "";
-
-    const leaves = G.nodes.filter((n) => !n.gate && !n.asleep && !(n.openKids && n.openKids.length));
-    const incomplete = leaves.filter((n) => !n.done);
-    const first = incomplete.length ? Math.min(...incomplete.map((n) => n.layer)) : -1;
-    const tasks = leaves.filter((n) => n.layer === first);
-
-    const groups = new Map();     // box uuid -> { box, kids: [tasks] }
-    const standalone = [];
-    tasks.forEach((n) => {
-      const box = n.group ? G.byId.get(n.group) : null;
-      if (!box) { standalone.push(n); return; }
-      if (!groups.has(box.uuid)) groups.set(box.uuid, { box: box, kids: [] });
-      groups.get(box.uuid).kids.push(n);
-    });
-
-    const label = (n) => n.description || n.uuid;
-    const top = standalone.map((n) => ({ task: n, key: label(n) }))
-      .concat([...groups.values()].map((g2) => ({ group: g2, key: label(g2.box) })));
-    top.sort((a, b) => a.key.localeCompare(b.key));
-
-    empty.hidden = top.length > 0;
-    if (!top.length) {
-      empty.textContent = "Nothing to start — everything is either underway or waiting on "
-        + "something else.";
-      return;
-    }
-
-    top.forEach((entry) => {
-      if (entry.task) { list.appendChild(nowTaskRow(entry.task)); return; }
-      const box = entry.group.box;
-      const li = document.createElement("li");
-      li.className = "nowGroup";
-      const head = document.createElement("div");
-      head.className = "nowGroupHead";
-      const chk = document.createElement("input");
-      chk.type = "checkbox";
-      chk.className = "checkbox checkbox-xs";
-      chk.checked = !!box.done;
-      chk.disabled = true;
-      chk.title = "Everything inside this box is finished";
-      const desc = document.createElement("span");
-      desc.className = "nowDesc";
-      desc.textContent = label(box);
-      desc.addEventListener("click", () => openDetailsAndCentre(box.uuid));
-      head.appendChild(chk);
-      head.appendChild(desc);
-      li.appendChild(head);
-      const sub = document.createElement("ul");
-      sub.className = "nowSubList";
-      entry.group.kids.sort((a, b) => a.y - b.y).forEach((n) => sub.appendChild(nowTaskRow(n)));
-      li.appendChild(sub);
-      list.appendChild(li);
-    });
-  }
-
   // Details are what the task is, kept from one job to the next; notes are what
   // happened on this one and get cleared by Reset. Same box, different lifetime.
   let detailsFor = null;
@@ -5860,7 +5774,7 @@
     const r = svg.getBoundingClientRect();
     if (!G || !G.band || !r.width) return null;
     const pad = 48, gap = 16;
-    const panel = [notesPanel, nowPanel, tmplPanel].find((p) => p.classList.contains("open"));
+    const panel = [notesPanel, tmplPanel].find((p) => p.classList.contains("open"));
     let inset = panel ? panel.offsetWidth : 0;
     if (r.width - inset < 160) inset = 0;     // a flyout filling the screen leaves nothing to fit beside
     const b = G.band;
@@ -5893,7 +5807,8 @@
     const off = !G || !G.band;
     const title = off ? "Nothing is outstanding — no Next Up Band to fit to"
                        : "Fit the Next Up Band to view";
-    [$("fitNextUp"), $("nowFit")].forEach((b) => { b.disabled = off; b.title = title; });
+    $("fitNextUp").disabled = off;
+    $("fitNextUp").title = title;
     if (off && viewMode === "nextUp") setViewMode(null);
   }
 
@@ -5931,7 +5846,7 @@
     if (!r.width) return null;
     const list = pick.list;
     const pad = 48;
-    const panel = [notesPanel, nowPanel, tmplPanel].find((p) => p.classList.contains("open"));
+    const panel = [notesPanel, tmplPanel].find((p) => p.classList.contains("open"));
     let inset = panel ? panel.offsetWidth : 0;
     if (r.width - inset < 160) inset = 0;
     const left = NODE_W * 1.5;      // board units, so it zooms with the cards
@@ -6121,7 +6036,6 @@
   $("fit").addEventListener("click", fit);
   $("fitNextUp").addEventListener("click", fitNextUp);
   $("fitFocus").addEventListener("click", fitFocus);
-  $("nowFit").addEventListener("click", fitNextUp);
 
   // Highlighting is no help if the ring is off screen, so a click goes to it.
   $("warn").addEventListener("click", () => {
@@ -6417,10 +6331,10 @@
     if (notesFor) setPinned(notesFor, $("insPin").checked);
   });
 
-  // Notes, Up Next and Templates share the same corner: opening one closes the others.
+  // Notes and Templates share the same corner: opening one closes the other.
   const notesPanel = $("notesPanel");
   function setNotesPanel(open) {
-    if (open) { setNowPanel(false); setTmplPanel(false); }
+    if (open) setTmplPanel(false);
     notesPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("notes-open", open);
     refitNextUp();
@@ -6431,21 +6345,9 @@
   $("notesToggle").addEventListener("click", () => setNotesPanel(!notesPanel.classList.contains("open")));
   $("closeNotes").addEventListener("click", () => setNotesPanel(false));
 
-  const nowPanel = $("nowPanel");
-  function setNowPanel(open) {
-    if (open) { setNotesPanel(false); setTmplPanel(false); }
-    nowPanel.classList.toggle("open", open);
-    document.querySelector("main").classList.toggle("now-open", open);
-    refitNextUp();
-    $("nowToggle").classList.toggle("on", open);
-    $("nowToggle").setAttribute("aria-expanded", String(open));
-  }
-  $("nowToggle").addEventListener("click", () => setNowPanel(!nowPanel.classList.contains("open")));
-  $("closeNow").addEventListener("click", () => setNowPanel(false));
-
   const tmplPanel = $("tmplPanel");
   function setTmplPanel(open) {
-    if (open) { setNotesPanel(false); setNowPanel(false); }
+    if (open) setNotesPanel(false);
     tmplPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("tmpl-open", open);
     refitNextUp();
@@ -6689,7 +6591,6 @@
     refreshPrereqs();
     refreshGroupTunnelVision();
     buildNotesList();
-    buildNowColumn();
     buildTmplList();
     updateFitNextUp();
     updateFitFocus();
