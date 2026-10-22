@@ -6657,7 +6657,8 @@
     if (opts.select && g.allById.has(opts.select)) openDetails(opts.select);
     if (before) animateFrom(before, shift);
     else if (shift) { tf.x = shift.x1; tf.y = shift.y1; tf.k = shift.k1; applyTf(); }
-    if (!gNodes.childNodes.length && !gGroups.childNodes.length && !gGates.childNodes.length && g.nodes.length) {
+    if (!gNodes.childNodes.length && !cardNodes.childNodes.length && !gGroups.childNodes.length
+        && !gGates.childNodes.length && g.nodes.length) {
       throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
     }
     $("emptyHint").hidden = !!fileHandle || g.allNodes.some((n) => !n.synthetic);
