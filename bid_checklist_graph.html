@@ -33,7 +33,7 @@
     </div>
     <button id="prereqs" class="btn btn-sm" aria-pressed="false" disabled>Prereqs</button>
     <button id="tunnel" class="btn btn-sm" aria-pressed="false"
-            title="Pick up to three tasks to work on with everything else blacked out">Tunnel Vision</button>
+            title="Pick up to three tasks to work on with everything else blacked out"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18 V10 A8 8 0 0 1 18 10 V18 M6 18 V10 A4 4 0 0 1 14 10 V18 M2 10 H6 M14 10 H18 M3.07 6 L6.54 8 M6 3.07 L8 6.54 M10 2 V6 M14 3.07 L12 6.54 M16.93 6 L13.46 8 M2 14 H6 M14 14 H18 M1 18 H19"/></g></svg><span>Tunnel Vision</span></button>
     <button id="tunnelStart" class="btn btn-sm btn-primary" hidden disabled
             title="Pick at least one task first">Start!</button>
     <div class="brand flex-col items-center">
@@ -122,7 +122,7 @@
                                motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none
                                [body:has(#canvas.groupTunnelVision)_&]:brightness-25 [body:has(#canvas.groupTunnelVision)_&]:pointer-events-none" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
     <div id="taskCard" class="card card-sm absolute left-1/2 bottom-0 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)] scale-60 origin-bottom
-                              min-h-20 rounded-b-none bg-info shadow-xl transition-transform duration-150 ease-in
+                              min-h-14 rounded-b-none bg-info shadow-xl transition-transform duration-150 ease-in
                               motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
                               [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
                               motion-reduce:[&.show]:transition-none" aria-label="Task">
@@ -130,15 +130,15 @@
         <button type="button" id="taskCardAddPrerequisite"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
-                title="Add a prerequisite — then pick or name the task that must come first">+ Prerequisite</button>
+                title="Add a prerequisite — then pick or name the task that must come first"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M17 10 H3 M8 5 L3 10 L8 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Add Prerequisite</button>
         <button type="button" id="taskCardTunnelVision"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
-                title="Open this task first in Tunnel Vision">Tunnel Vision</button>
+                title="Open this task first in Tunnel Vision"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18 V10 A8 8 0 0 1 18 10 V18 M6 18 V10 A4 4 0 0 1 14 10 V18 M2 10 H6 M14 10 H18 M3.07 6 L6.54 8 M6 3.07 L8 6.54 M10 2 V6 M14 3.07 L12 6.54 M16.93 6 L13.46 8 M2 14 H6 M14 14 H18 M1 18 H19"/></g></svg>Tunnel Vision</button>
         <button type="button" id="taskCardAddDependent"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
-                title="Add a dependent — then pick or name the task that comes after">+ Dependent</button>
+                title="Add a dependent — then pick or name the task that comes after">Add Dependent<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M3 10 H17 M12 5 L17 10 L12 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
     <button id="logoButton" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"

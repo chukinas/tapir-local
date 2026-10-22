@@ -562,8 +562,8 @@ Clicking a task also raises a **Task Card** from the bottom edge of the
 board, horizontally centred, sitting over the **+ Task** button and
 covering it. Its bottom edge rests flush on the bottom of the viewport,
 with square bottom corners and rounded top corners. It is borderless, a
-single solid block of colour, and tall enough to hide the + Task button
-completely. It pops up as the Node Details Flyout opens: it rises from the
+single solid block of colour, and low: about 56px tall, just its row of
+buttons with a little padding above and below. It pops up as the Node Details Flyout opens: it rises from the
 bottom edge while growing from a smaller size, its bottom edge held on the
 viewport, swells slightly past its full size, then settles back to rest,
 all in about a fifth of a second. It slides back down as the flyout
@@ -580,8 +580,12 @@ and disappears at once.
 (`bg-info`), the same as the + Task button's. It holds a **Tunnel Vision** button (section 6,
 "Tunnel Vision", "From the Task Card" for a task and "From a group's Task
 Card" for a group). A task's Task Card also holds the task's two link
-buttons, one on each side of **Tunnel Vision**: **+ Prerequisite** on its
-left and **+ Dependent** on its right (section 6, "Links"). A group's Task
+buttons, one on each side of **Tunnel Vision**: **Add Prerequisite** on its
+left and **Add Dependent** on its right (section 6, "Links"). Each carries an
+arrow pointing outward, the way the board runs: **Add Prerequisite** has a
+left-pointing arrow before its label, towards where prerequisites sit, and
+**Add Dependent** a right-pointing arrow after its label. Both arrows are
+drawn with a bold, heavy stroke. A group's Task
 Card holds **Tunnel Vision** alone; a group's links start from the ports on
 its box. Each button is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
@@ -589,8 +593,8 @@ with white text and a drop shadow. Each reacts to the pointer as the + Task butt
 up to a slightly larger size, a touch brighter, with a deeper drop shadow,
 and returns to its normal size while pressed.
 
-- **GIVEN** a task's Task Card is up, **WHEN** **+ Prerequisite** or
-  **+ Dependent** is clicked, **THEN** the Node Details Flyout and the Task
+- **GIVEN** a task's Task Card is up, **WHEN** **Add Prerequisite** or
+  **Add Dependent** is clicked, **THEN** the Node Details Flyout and the Task
   Card close and linking begins from that task's In or Out side, exactly
   as clicking a port does on a box or gate.
 
@@ -670,7 +674,7 @@ duplicates in place immediately, as Duplicate always has.
 
 ### Links
 
-- Start a link from a task's Task Card (**+ Prerequisite** or **+ Dependent**,
+- Start a link from a task's Task Card (**Add Prerequisite** or **Add Dependent**,
   section 6, "Task Card"), or from a port on a box or gate, then pick a card
   or use the in/out search bar to link to an existing task or name a new one.
 - A task named this way inherits three things from the task it's linked from:
@@ -1647,6 +1651,12 @@ whose Node Details Flyout is open, or the selected link.
   the left node solid white, drawn bolder so it reads at tab size — large
   nodes filling most of the square out towards its edges, joined by edges
   kept thin beside them, and tighter corner rounding.
+- **Tunnel Vision icon.** A stone railway tunnel arch, drawn in line art in
+  the button's text colour: a semicircular arch of wedge-shaped stones on
+  two block piers, standing on a ground line, its mouth left open and
+  empty. It is drawn at 19px square, a little taller than the label's
+  text. It sits just left of the label on both the nav's
+  **Tunnel Vision** button and the Task Card's **Tunnel Vision** button.
 - Selecting a task marks only its own card, with the aura above; every
   link and every other card keeps its usual look. Only a search dims the
   rest of the board.

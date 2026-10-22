@@ -4148,7 +4148,7 @@
     boardClasses.toggle("groupTunnelVision", on);
     // the Next Up Band drops behind the boxes, into the darkened background
     $("view").insertBefore(gBand, on ? gGroups : $("gEdgesTop"));
-    b.textContent = on ? "Tunnel Vision: " + short(groupTunnelVisionFor) : "Tunnel Vision";
+    b.querySelector("span").textContent = on ? "Tunnel Vision: " + short(groupTunnelVisionFor) : "Tunnel Vision";
     b.classList.toggle("on", on || !!tunnelVisionPick);
     b.setAttribute("aria-pressed", String(on || !!tunnelVisionPick));
     b.title = on ? "Show the whole board again" : "Pick up to three tasks to work on with everything else blacked out";
