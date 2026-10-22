@@ -224,11 +224,25 @@ body {
 
 .panel { position: absolute; }
 
-/* the outcome of a file-menu action, briefly, at the bottom of the board */
-#toast {
+/* the add-task button, a primary-coloured circle floating at the bottom centre of the board */
+#addNode {
   position: absolute;
   left: 50%;
   bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 0;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, .3),
+              0 6px 14px rgba(0, 0, 0, .35), 0 2px 4px rgba(0, 0, 0, .25);
+}
+/* drawn rather than typed, so the + sits dead centre whatever the font */
+#addNode svg { display: block; }
+
+/* the outcome of a file-menu action, briefly, just above the add-task button */
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 82px;
   transform: translateX(-50%);
   z-index: 30;
   width: max-content;
