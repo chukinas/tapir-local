@@ -1809,9 +1809,6 @@
     + " [&.sel]:shadow-[0_0_calc(16px/var(--zoom,1))_calc(4px/var(--zoom,1))_var(--color-info)]"
     + " [&.sel.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus),0_0_calc(16px/var(--zoom,1))_calc(9px/var(--zoom,1))_var(--color-info)]"
     + " [.showloop_&:not(.loop)]:opacity-30";
-  const CARD_PORT_CLASSES = "port btn btn-circle btn-xs absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-    + " invisible group-hover/card:visible group-[.sel]/card:visible"
-    + " [&.armed]:visible [&.armed]:bg-[var(--accent)] [&.armed]:text-white";
 
   // A task card, as an HTML element over the drawing (section 5, "Links").
   function renderCard(n, cls) {
@@ -1857,15 +1854,6 @@
     if (n.noteLines.length) {
       drawNote(n.noteLines, "notes", "opacity-70" + (n.pnoteLines.length ? " border-t border-base-300 pt-2" : ""));
     }
-
-    [["in", "left-0"], ["out", "left-full"]].forEach(([side, at]) => {
-      const port = html("button", CARD_PORT_CLASSES + " " + side + " " + at, card);
-      port.type = "button";
-      port.textContent = "+";
-      port.title = side === "in" ? "Add a prerequisite" : "Add a dependent task";
-      port.addEventListener("click", (ev) => { ev.stopPropagation(); beginLink(n.uuid, side); });
-      port.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-    });
 
     // Hover only previews a link in progress — it never dims the graph.
     card.addEventListener("mouseenter", () => {
@@ -4229,7 +4217,10 @@
   $("taskCardTunnelVision").addEventListener("click", () => {
     if (selected && groupTunnelVisionPickable(nodeOf(selected))) openGroupTunnelVision(selected);
     else tunnelVisionFromTaskCard();
-  });  // The × button's form closes the dialog, and closeTunnel catches up on
+  });
+  $("taskCardAddPrerequisite").addEventListener("click", () => { if (selected) beginLink(selected, "in"); });
+  $("taskCardAddDependent").addEventListener("click", () => { if (selected) beginLink(selected, "out"); });
+  // The × button's form closes the dialog, and closeTunnel catches up on
   // "close". Escape is left to the page's own Escape handling, innermost first.
   $("tunnelVisionScreen").addEventListener("close", closeTunnel);
   $("tunnelVisionScreen").addEventListener("cancel", (e) => e.preventDefault());
@@ -5638,7 +5629,12 @@
     $("inspector").classList.add("show");
     $("taskCard").classList.toggle("show", tunnelVisionPickable(n) || groupTunnelVisionPickable(n));
     $("taskCardTunnelVision").title = groupTunnelVisionPickable(n)
-      ? "Show only this group, centred on a darkened board" : "Open this task first in Tunnel Vision";    // A template shows only what carries over to its copies.
+      ? "Show only this group, centred on a darkened board" : "Open this task first in Tunnel Vision";
+    // A task's links start here; a group's start from the ports on its box.
+    const linkable = tunnelVisionPickable(n) && onCanvas(uuid);
+    $("taskCardAddPrerequisite").hidden = !linkable;
+    $("taskCardAddDependent").hidden = !linkable;
+    // A template shows only what carries over to its copies.
     $("inspector").classList.toggle("tmpl", !!n.template);
     const here = onCanvas(uuid) || !!n.template;
     selected = uuid;

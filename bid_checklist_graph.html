@@ -132,11 +132,19 @@
                               motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
                               [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
                               motion-reduce:[&.show]:transition-none" aria-label="Task">
-      <div class="card-body flex-row items-center px-4 py-3">
+      <div class="card-body flex-row items-center gap-2 px-4 py-3">
+        <button type="button" id="taskCardAddPrerequisite"
+                class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
+                       hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                title="Add a prerequisite — then pick or name the task that must come first">+ Prerequisite</button>
         <button type="button" id="taskCardTunnelVision"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
                 title="Open this task first in Tunnel Vision">Tunnel Vision</button>
+        <button type="button" id="taskCardAddDependent"
+                class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
+                       hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                title="Add a dependent — then pick or name the task that comes after">+ Dependent</button>
       </div>
     </div>
     <button id="logoButton" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
