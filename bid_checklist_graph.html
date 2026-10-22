@@ -121,10 +121,16 @@
     <div id="emptyHint" hidden>No file open — click the logo, then choose Open from the file … menu.</div>
     <span id="fileTag" class="absolute left-4 bottom-4 z-[2] max-w-[calc(50%-60px)] truncate font-[family-name:var(--mono)]
                               text-[11.5px] tracking-[.02em] text-[var(--ui-soft)] [&.nofile]:italic [&.nofile]:text-[var(--ui-muted)]">no file linked</span>
-    <button id="addNode" class="btn btn-circle btn-lg btn-info shadow-lg transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
-    <div id="taskCard" class="card card-sm absolute left-1/2 bottom-3 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)]
-                              bg-info border border-base-300 shadow-xl transition-transform duration-200 ease-out
-                              motion-reduce:transition-none [&.show]:translate-y-0" aria-label="Task">
+    <button id="addNode" class="btn btn-circle btn-lg btn-info shadow-lg origin-bottom hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100
+                               [transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1),filter_150ms_ease-out,box-shadow_150ms_ease-out]
+                               [body:has(#taskCard.show)_&]:translate-y-[calc(100%+2rem)] [body:has(#taskCard.show)_&]:scale-60
+                               [body:has(#taskCard.show)_&]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
+                               motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+    <div id="taskCard" class="card card-sm absolute left-1/2 bottom-0 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)] scale-60 origin-bottom
+                              min-h-20 rounded-b-none bg-info shadow-xl transition-transform duration-150 ease-in
+                              motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
+                              [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
+                              motion-reduce:[&.show]:transition-none" aria-label="Task">
       <div class="card-body flex-row items-center px-4 py-3">
         <button type="button" id="taskCardTunnelVision"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
