@@ -17,7 +17,7 @@
 
 <div class="shell">
   <header id="navCard" class="navbar fixed top-[92px] left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-32px)] min-h-0
-                               flex-col flex-nowrap items-center gap-2 px-4 py-2.5 bg-[#d8d2ce] rounded-box border border-base-300 shadow-xl" hidden>
+                               flex-col flex-nowrap items-center gap-2 px-4 py-2.5 bg-info rounded-box border border-base-300 shadow-xl" hidden>
     <div class="join" id="sideTabs">
       <button id="nowToggle" class="btn btn-sm join-item" aria-expanded="false"
               title="Tasks with nothing waiting before them"><span>Up Next</span></button>
@@ -115,10 +115,10 @@
     <div id="emptyHint" hidden>No file open — click the logo, then choose Open from the file … menu.</div>
     <span id="fileTag" class="absolute left-4 bottom-4 z-[2] max-w-[calc(50%-60px)] truncate font-[family-name:var(--mono)]
                               text-[11.5px] tracking-[.02em] text-[var(--ui-soft)] [&.nofile]:italic [&.nofile]:text-[var(--ui-muted)]">no file linked</span>
-    <button id="addNode" class="btn btn-circle btn-lg btn-primary" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+    <button id="addNode" class="btn btn-circle btn-lg btn-info shadow-lg transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
     <button id="logoButton" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
             aria-controls="navCard" title="Menu"
-            class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-24 h-18 p-0 border-0 rounded-[14px] overflow-hidden cursor-pointer shadow-lg"><img
+            class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-24 h-18 p-0 border-0 rounded-[14px] overflow-hidden cursor-pointer shadow-lg bg-info transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100"><img
             src="src/logo.svg" alt="" class="block size-full"></button>
     <div id="toast" class="alert" role="status" hidden></div>
     <div id="msg" class="sr-only" role="status"></div>
