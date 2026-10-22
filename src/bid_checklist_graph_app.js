@@ -46,6 +46,19 @@
   const gNodes = $("gNodes");
   const gTitleGhosts = $("gTitleGhosts");
   const gTitles = $("gTitles");
+  // Task cards are HTML, in a layer over the whole SVG drawing, so every link
+  // runs beneath them; cardView carries the same pan and zoom as #view.
+  const cardLayer = $("cardLayer");
+  const cardView = $("cardView");
+  const cardGhosts = $("cardGhosts");
+  const cardNodes = $("cardNodes");
+  // Board-wide state (linking, dragging, picking, the loop ring) goes on both
+  // layers, so the drawing's CSS and the cards' Tailwind variants both see it.
+  const boardClasses = {
+    add(c) { svg.classList.add(c); cardLayer.classList.add(c); },
+    remove(c) { svg.classList.remove(c); cardLayer.classList.remove(c); },
+    toggle(c, on) { svg.classList.toggle(c, on); cardLayer.classList.toggle(c, on); }
+  };
 
   let G = null;          // laid-out graph
   let selected = null;   // uuid
@@ -998,7 +1011,26 @@
     n.lines = wrap(n.description || n.uuid, textW - TICK_ROOM, labelFont);
     n.pnoteLines = n.details ? noteLines(n.details, textW - NOTE_INDENT) : [];
     n.noteLines = n.notes ? noteLines(n.notes, textW - NOTE_INDENT) : [];
-    n.head = headMetrics(n, LINE_H).head;
+    n.head = isCard(n) ? cardHeight(n) : headMetrics(n, LINE_H).head;
+  }
+
+  // A task card is an HTML element (renderCard), not part of the drawing:
+  // anything that isn't a gate, a temporary group or a box holding tasks.
+  function isCard(n) {
+    return !n.gate && !n.synthetic && !(n.openKids && n.openKids.length);
+  }
+
+  // A card's height, matching renderCard's classes: p-3 above and below,
+  // gap-2 between the title row and each note, and a border-t with pt-2 over
+  // a per-job note that follows a permanent one.
+  const CARD_PAD = 12, CARD_GAP = 8, CARD_RULE = 9;
+  function cardHeight(n) {
+    let h = CARD_PAD * 2 + n.lines.length * LINE_H;
+    if (n.pnoteLines.length) h += CARD_GAP + n.pnoteLines.length * NOTE_LINE_H;
+    if (n.noteLines.length) {
+      h += CARD_GAP + (n.pnoteLines.length ? CARD_RULE : 0) + n.noteLines.length * NOTE_LINE_H;
+    }
+    return h;
   }
 
   function measure(n) {
@@ -1379,6 +1411,7 @@
     if (anim) { cancelAnimationFrame(anim); anim = null; }
     const groupLabels = [];
     gGhosts.style.opacity = "";
+    cardGhosts.style.opacity = "";
     gBand.textContent = "";
     if (g.band) {
       el("rect", { x: g.band.x, y: g.band.top, width: g.band.w, height: g.band.h,
@@ -1392,6 +1425,7 @@
     gEdgesTop.textContent = "";
     gNodes.textContent = "";
     gTitles.textContent = "";
+    cardNodes.textContent = "";
 
     // Three bands, bottom to top: ordinary links, the boxes that hold tasks,
     // then the links that touch what's in those boxes. A link to a nested task
@@ -1441,6 +1475,7 @@
                + (n.asleep ? " snoozed" : "")
                + (n.loop ? " loop" : "")
                + (n === top ? " focus" : "");
+      if (isCard(n)) { renderCard(n, cls); return; }
       const grp = el("g", {
         class: cls,
         transform: `translate(${n.x},${n.y})`,
@@ -1736,6 +1771,139 @@
     updateGroupLabelFonts();
   }
 
+  function html(tag, cls, parent) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // A card's look. State classes land on the card itself (sel, lit, done, …)
+  // or on #cardLayer (showloop). The focus halo is a spread shadow divided
+  // by --zoom, so it holds its on-screen width as the board zooms out.
+  const CARD_CLASSES = "node card absolute left-0 top-0 bg-[var(--node-bg)] shadow-md"
+    + " pointer-events-auto cursor-pointer select-none group/card !transition-none"
+    + " [&.pspec]:!outline-dashed [&.pspec]:!outline-[1.5px] [&.pspec]:!outline-[var(--accent)]"
+    + " ring-[var(--accent)] [&.lit]:ring-1 [&.sel]:ring-2"
+    + " [&.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus)]"
+    + " [.showloop_&:not(.loop)]:opacity-30";
+  const CARD_PORT_CLASSES = "port btn btn-circle btn-xs absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+    + " invisible group-hover/card:visible group-[.sel]/card:visible"
+    + " [&.armed]:visible [&.armed]:bg-[var(--accent)] [&.armed]:text-white";
+
+  // A task card, as an HTML element over the drawing (section 5, "Links").
+  function renderCard(n, cls) {
+    const card = html("div", CARD_CLASSES + " " + cls, cardNodes);
+    card.style.width = n.w + "px";
+    card.style.height = n.h + "px";
+    card.style.transform = `translate(${n.x}px,${n.y}px)`;
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.title = n.description;
+
+    const body = html("div", "card-body p-3 gap-2", card);
+    const head = html("div", "flex items-start gap-2", body);
+
+    // A box that is only finished because everything inside it is has
+    // nothing to un-tick here — reopen one of the tasks instead.
+    const derived = n.groupDone;
+    const tick = html("input", "checkbox checkbox-xs mt-px", head);
+    tick.type = "checkbox";
+    tick.checked = !!n.done;
+    tick.title = derived ? "Everything inside this box is finished" : "Mark complete";
+    tick.addEventListener("click", (ev) => {
+      ev.stopPropagation(); ev.preventDefault();
+      if (derived) { note("This box is finished because everything inside it is."); return; }
+      setDone(n.uuid, !n.done);
+    });
+    tick.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+
+    const label = html("div", "whitespace-pre-line text-[14px] leading-[18px] font-medium [.done_&]:line-through", head);
+    label.textContent = n.lines.join("\n");
+
+    // Only a per-job note under a permanent one gets a separator.
+    const drawNote = (lines, field, cls) => {
+      const box = html("div", "pl-[9px] font-mono text-[10.5px] leading-[13px] " + cls, body);
+      lines.forEach((ln) => {
+        const row = html("div", "relative h-[13px] whitespace-pre", box);
+        row.style.paddingLeft = ln.dx + "px";
+        row.textContent = ln.text;
+        if (ln.box) drawCardNoteCheck(row, n.uuid, field, ln.box);
+      });
+    };
+    if (n.pnoteLines.length) drawNote(n.pnoteLines, "details", "");
+    if (n.noteLines.length) {
+      drawNote(n.noteLines, "notes", "opacity-70" + (n.pnoteLines.length ? " border-t border-base-300 pt-2" : ""));
+    }
+
+    [["in", "left-0"], ["out", "left-full"]].forEach(([side, at]) => {
+      const port = html("button", CARD_PORT_CLASSES + " " + side + " " + at, card);
+      port.type = "button";
+      port.textContent = "+";
+      port.title = side === "in" ? "Add a prerequisite" : "Add a dependent task";
+      port.addEventListener("click", (ev) => { ev.stopPropagation(); beginLink(n.uuid, side); });
+      port.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+    });
+
+    // Hover only previews a link in progress — it never dims the graph.
+    card.addEventListener("mouseenter", () => {
+      if (linking) previewTarget(n.uuid);
+      else if (nesting) previewNest(n.uuid);
+      else if (cardDrag) previewCardDrop(n.uuid);
+    });
+    card.addEventListener("mouseleave", () => {
+      if (linking) previewTarget(null);
+      else if (nesting) previewNest(null);
+      else if (cardDrag) previewCardDrop(null);
+    });
+    card.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (dragged) return;
+      if (tunnelVisionPick) { toggleTvPick(n.uuid); return; }
+      if (rankPick) { completeRankPick(n.uuid); return; }
+      if (linking) { completeLink(n.uuid); return; }
+      if (nesting) { completeNest(n.uuid); return; }
+      select(n.uuid);
+    });
+    card.addEventListener("keydown", (ev) => {
+      if (ev.target !== card) return;
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(n.uuid); }
+    });
+    // Dragging the card by click-and-hold regroups it (section 6, "Drag to
+    // regroup") rather than panning the board.
+    if (dragEligible(n)) {
+      card.addEventListener("pointerdown", (ev) => {
+        if (ev.button !== 0 || linking || nesting || duping || rankPick || tunnelVisionPick) return;
+        ev.stopPropagation();
+        beginCardDrag(n.uuid, ev);
+      });
+    }
+    n.node = card;
+    n.hdrNode = null;
+  }
+
+  // A checklist item's box on an HTML card. Clicking it only flips the
+  // item — the task's selection and flyout stay as they are.
+  function drawCardNoteCheck(row, uuid, field, box) {
+    const c = html("input", "checkbox absolute top-px size-[11px] rounded-sm", row);
+    c.type = "checkbox";
+    c.checked = box.checked;
+    c.style.left = box.dx + "px";
+    c.addEventListener("click", (ev) => {
+      ev.stopPropagation(); ev.preventDefault();
+      toggleNoteCheck(uuid, field, box.line);
+    });
+    c.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  }
+
+  // Moves a node's drawn element(s) to (x, y): a CSS transform on an HTML
+  // card, an SVG transform on anything in the drawing.
+  function placeNode(n, x, y) {
+    if (n.node instanceof HTMLElement) n.node.style.transform = `translate(${x}px,${y}px)`;
+    else n.node.setAttribute("transform", `translate(${x},${y})`);
+    if (n.hdrNode) n.hdrNode.setAttribute("transform", `translate(${x},${y})`);
+  }
+
   let hideInactive = true;    // hides finished work; on by default
   let hideSnoozed = true;     // hides snoozed work; on by default
   let priorityView = true;    // crowded columns spill right by rank; on by default
@@ -1929,13 +2097,14 @@
   function captureGhosts(next) {
     gGhosts.textContent = "";
     gTitleGhosts.textContent = "";
+    cardGhosts.textContent = "";
     if (!G) return false;
     let any = false;
     G.nodes.forEach((n) => {
       if (!n.node || next.byId.has(n.uuid)) return;
       const c = n.node.cloneNode(true);
       c.removeAttribute("tabindex");
-      gGhosts.appendChild(c);
+      (c instanceof HTMLElement ? cardGhosts : gGhosts).appendChild(c);
       if (n.hdrNode) gTitleGhosts.appendChild(n.hdrNode.cloneNode(true));
       any = true;
     });
@@ -1946,7 +2115,7 @@
       gGhosts.appendChild(c);
       any = true;
     });
-    if (!any) { gGhosts.textContent = ""; gTitleGhosts.textContent = ""; }
+    if (!any) { gGhosts.textContent = ""; gTitleGhosts.textContent = ""; cardGhosts.textContent = ""; }
     return any;
   }
 
@@ -1955,6 +2124,8 @@
     gGhosts.style.opacity = "";
     gTitleGhosts.textContent = "";
     gTitleGhosts.style.opacity = "";
+    cardGhosts.textContent = "";
+    cardGhosts.style.opacity = "";
   }
 
   function animateFrom(prev, shift) {
@@ -1978,7 +2149,7 @@
     }
     const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still || !prev || !prev.size) { clearGhosts(); settle(); return; }
-    const hasGhosts = gGhosts.childNodes.length > 0;
+    const hasGhosts = gGhosts.childNodes.length > 0 || cardGhosts.childNodes.length > 0;
 
     const moves = G.nodes.map((n) => {
       const p = prev.get(n.uuid);
@@ -2001,9 +2172,7 @@
       moves.forEach((m) => {
         m.n.x = m.x0 + (m.x1 - m.x0) * e;
         m.n.y = m.y0 + (m.y1 - m.y0) * e;
-        const tr = "translate(" + m.n.x + "," + m.n.y + ")";
-        m.n.node.setAttribute("transform", tr);
-        if (m.n.hdrNode) m.n.hdrNode.setAttribute("transform", tr);
+        placeNode(m.n, m.n.x, m.n.y);
         if (m.fresh) {
           m.n.node.style.opacity = String(e);
           if (m.n.hdrNode) m.n.hdrNode.style.opacity = String(e);
@@ -2021,16 +2190,16 @@
         const op = String(Math.max(0, 1 - t * 2));
         gGhosts.style.opacity = op;
         gTitleGhosts.style.opacity = op;
+        cardGhosts.style.opacity = op;
       }
       if (t < 1) { anim = requestAnimationFrame(step); return; }
       anim = null;
       moves.forEach((m) => {
         m.n.x = m.x1;
         m.n.y = m.y1;
-        const tr = "translate(" + m.x1 + "," + m.y1 + ")";
-        m.n.node.setAttribute("transform", tr);
+        placeNode(m.n, m.x1, m.y1);
         m.n.node.style.opacity = "";
-        if (m.n.hdrNode) { m.n.hdrNode.setAttribute("transform", tr); m.n.hdrNode.style.opacity = ""; }
+        if (m.n.hdrNode) m.n.hdrNode.style.opacity = "";
       });
       settle();
       redrawEdges();
@@ -2873,7 +3042,7 @@
     if (selected) deselect();
     if (duping) cancelDupe();
     linking = { uuid: uuid, side: side };
-    svg.classList.add("linking");
+    boardClasses.add("linking");
     $("linkbar").classList.add("show");
     const n = G.byId.get(uuid);
     n.node.classList.add("armed");
@@ -2906,12 +3075,12 @@
     if (!linking) return;
     const n = G.byId.get(linking.uuid);
     linking = null;
-    svg.classList.remove("linking");
+    boardClasses.remove("linking");
     $("linkbar").classList.remove("show");
     $("ghost").removeAttribute("d");
     if (n && n.node) n.node.classList.remove("armed");
     G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
-    [...svg.querySelectorAll(".port.armed")].forEach((p) => p.classList.remove("armed"));
+    [...document.querySelectorAll(".port.armed")].forEach((p) => p.classList.remove("armed"));
     clearNestHits();
   }
 
@@ -2965,7 +3134,7 @@
   }
 
   // rubber band from the port to the cursor
-  svg.addEventListener("pointermove", (e) => {
+  const onLinkMove = (e) => {
     if (!linking) return;
     const n = G.byId.get(linking.uuid);
     const r = svg.getBoundingClientRect();
@@ -2976,7 +3145,10 @@
     const bend = Math.max(30, Math.abs(gx - ax) * 0.4) * (linking.side === "in" ? -1 : 1);
     $("ghost").setAttribute("d",
       `M ${ax} ${ay} C ${ax + bend} ${ay}, ${gx - bend} ${gy}, ${gx} ${gy}`);
-  });
+  };
+  // The card layer sits over the drawing, so it hears the pointer over a card.
+  svg.addEventListener("pointermove", onLinkMove);
+  cardLayer.addEventListener("pointermove", onLinkMove);
 
   /* ---------- editing ---------- */
 
@@ -3549,7 +3721,7 @@
     if (duping) cancelDupe();
     cancelRankPick();
     rankPick = { uuid: uuid, side: side };
-    svg.classList.add("linking");
+    boardClasses.add("linking");
     $("linkbar").classList.add("show", "rankpick");
     $("linkMsg").innerHTML = "Click the task that should rank directly <b>"
       + (side === "after" ? "above" : "below") + "</b> " + esc(short(uuid));
@@ -3570,7 +3742,7 @@
     if (!rankPick) return;
     const n = G.byId.get(rankPick.uuid);
     rankPick = null;
-    svg.classList.remove("linking");
+    boardClasses.remove("linking");
     $("linkbar").classList.remove("show", "rankpick");
     if (n && n.node) n.node.classList.remove("armed");
     G.nodes.forEach((x) => {
@@ -3658,14 +3830,14 @@
     setNotesPanel(false);
     setTmplPanel(false);
     tunnelVisionPick = tunnelVisionRemembered();
-    svg.classList.add("tunnelVisionPicking");
+    boardClasses.add("tunnelVisionPicking");
     refreshTvPick();
   }
 
   function cancelTvPick() {
     if (!tunnelVisionPick) return;
     tunnelVisionPick = null;
-    svg.classList.remove("tunnelVisionPicking");
+    boardClasses.remove("tunnelVisionPicking");
     refreshTvPick();
   }
 
@@ -3694,6 +3866,12 @@
       const at = tunnelVisionPick ? tunnelVisionPick.indexOf(n.uuid) : -1;
       n.node.classList.toggle("tunnelVisionPicked", at !== -1);
       if (at === -1) return;
+      if (n.node instanceof HTMLElement) {
+        const badge = html("span", "tunnelVisionBadge badge badge-sm absolute left-full top-0 -translate-x-1/2"
+          + " -translate-y-1/2 bg-[var(--accent)] text-white", n.node);
+        badge.textContent = String(at + 1);
+        return;
+      }
       const badge = el("g", { class: "tunnelVisionBadge", transform: `translate(${n.w},0)` }, n.node);
       el("circle", { cx: 0, cy: 0, r: 9 }, badge);
       el("text", { x: 0, y: 0 }, badge).textContent = String(at + 1);
@@ -4081,7 +4259,7 @@
     if (linking) cancelLink();
     if (duping) cancelDupe();
     nesting = uuid;
-    svg.classList.add("linking");
+    boardClasses.add("linking");
     $("linkbar").classList.add("show");
     $("linkTemp").hidden = true;
     const box = $("linkNew");
@@ -4098,7 +4276,7 @@
   function cancelNest() {
     if (!nesting) return;
     nesting = null;
-    svg.classList.remove("linking");
+    boardClasses.remove("linking");
     $("linkbar").classList.remove("show");
     $("linkNew").placeholder = "…or type a new task name";
     $("linkTemp").hidden = false;
@@ -4147,14 +4325,13 @@
       if (Math.abs(dx) + Math.abs(dy) <= 4) return;
       cardDrag.moved = true;
       dragged = true;
-      svg.classList.add("carddrag");
+      boardClasses.add("carddrag");
       const n = G.byId.get(cardDrag.uuid);
       if (n && n.node) { n.node.classList.add("carddrag"); n.node.style.pointerEvents = "none"; }
     }
     const n = G.byId.get(cardDrag.uuid);
     if (n && n.node) {
-      n.node.setAttribute("transform",
-        `translate(${cardDrag.baseX + dx / tf.k},${cardDrag.baseY + dy / tf.k})`);
+      placeNode(n, cardDrag.baseX + dx / tf.k, cardDrag.baseY + dy / tf.k);
     }
   }
 
@@ -4165,13 +4342,13 @@
   function endCardDrag(uuid) {
     window.removeEventListener("pointermove", onCardDragMove);
     window.removeEventListener("pointerup", onCardDragUp);
-    svg.classList.remove("carddrag");
+    boardClasses.remove("carddrag");
     G.nodes.forEach((x) => x.node.classList.remove("target", "blocked"));
     const n = G.byId.get(uuid);
     if (n && n.node) {
       n.node.classList.remove("carddrag");
       n.node.style.pointerEvents = "";
-      n.node.setAttribute("transform", `translate(${n.x},${n.y})`);
+      placeNode(n, n.x, n.y);
     }
   }
 
@@ -4215,7 +4392,7 @@
     if (nesting) cancelNest();
     duping = uuid;
     dupePicks = [];
-    svg.classList.add("linking");
+    boardClasses.add("linking");
     $("linkbar").classList.add("show");
     $("linkTemp").hidden = true;
     $("linkCreate").hidden = true;
@@ -4236,7 +4413,7 @@
     const n = G.byId.get(duping);
     duping = null;
     dupePicks = [];
-    svg.classList.remove("linking");
+    boardClasses.remove("linking");
     $("linkbar").classList.remove("show");
     $("linkNew").placeholder = "…or type a new task name";
     $("linkTemp").hidden = false;
@@ -5583,6 +5760,13 @@
 
   function applyTf() {
     view.setAttribute("transform", `translate(${tf.x},${tf.y}) scale(${tf.k})`);
+    // The cards zoom by CSS zoom, not scale(): zoom lays their text out again
+    // at its on-screen size, so it stays as crisp as the drawing's. The pan
+    // sits on cardView, outside the zoom, so it stays in screen pixels.
+    cardView.style.transform = `translate(${tf.x}px,${tf.y}px)`;
+    cardView.style.setProperty("--zoom", tf.k);
+    cardGhosts.style.zoom = tf.k;
+    cardNodes.style.zoom = tf.k;
     updateGroupLabelFonts();
   }
 
@@ -5764,7 +5948,7 @@
 
   function onUp() {
     drag = null;
-    svg.classList.remove("dragging");
+    boardClasses.remove("dragging");
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
   }
@@ -5773,13 +5957,13 @@
   // above, so the "was that a drag?" flag has to be cleared where nothing can
   // stop it: otherwise one drag left it stuck on and every later edge or node
   // click was ignored.
-  svg.addEventListener("pointerdown", (e) => {
+  [svg, cardLayer].forEach((t) => t.addEventListener("pointerdown", (e) => {
     if (e.button === 0) dragged = false;
-  }, true);
+  }, true));
 
   function startPan(e) {
     drag = { x: e.clientX, y: e.clientY, ox: tf.x, oy: tf.y };
-    svg.classList.add("dragging");
+    boardClasses.add("dragging");
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }
@@ -5798,13 +5982,16 @@
   // press on the way up, and the browser's own middle-click behaviour (the
   // autoscroll cursor, or a paste on Linux) has to be called off in the same
   // breath: preventing pointerdown doesn't stop the mousedown that follows it.
-  svg.addEventListener("pointerdown", (e) => {
-    if (e.button !== 1) return;
-    e.preventDefault();
-    startPan(e);
-  }, true);
-  svg.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }, true);
-  svg.addEventListener("auxclick", (e) => { if (e.button === 1) e.preventDefault(); }, true);
+  // The card layer gets the same, so a middle press on a card pans too.
+  [svg, cardLayer].forEach((t) => {
+    t.addEventListener("pointerdown", (e) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      startPan(e);
+    }, true);
+    t.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }, true);
+    t.addEventListener("auxclick", (e) => { if (e.button === 1) e.preventDefault(); }, true);
+  });
 
   $("linkbar").addEventListener("pointerdown", (e) => e.stopPropagation());
   svg.addEventListener("click", (e) => {
@@ -5815,11 +6002,12 @@
     else if (selEdge) clearEdge();
     else { deselect(); closeTgPanel(); }
   });
-  svg.addEventListener("wheel", (e) => {
+  // The wheel zooms over a card just as over the drawing.
+  [svg, cardLayer].forEach((t) => t.addEventListener("wheel", (e) => {
     e.preventDefault();
     const r = svg.getBoundingClientRect();
     zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
-  }, { passive: false });
+  }, { passive: false }));
 
   const searchBox = $("search");
   searchBox.addEventListener("input", () => runSearch(searchBox.value));
@@ -6375,7 +6563,7 @@
   // Paint the ring on hover. The arrowheads follow from CSS, so there is nothing
   // to swap back afterwards.
   function showLoop(on) {
-    svg.classList.toggle("showloop", !!on);
+    boardClasses.toggle("showloop", !!on);
   }
 
   function setFileTag(name) {
@@ -6410,13 +6598,13 @@
     const anchor = opts.keepView ? anchorNow(opts.hold || opts.select || selected) : null;
     if (linking) {
       linking = null;
-      svg.classList.remove("linking");
+      boardClasses.remove("linking");
       $("linkbar").classList.remove("show");
       $("ghost").removeAttribute("d");
     }
     if (rankPick) {
       rankPick = null;
-      svg.classList.remove("linking");
+      boardClasses.remove("linking");
       $("linkbar").classList.remove("show", "rankpick");
     }
     if (!opts.keepView) prereqFor = null;     // a newly opened or closed file shows whole

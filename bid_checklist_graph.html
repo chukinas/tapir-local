@@ -111,6 +111,12 @@
         <path id="ghost"></path>
       </g>
     </svg>
+    <div id="cardLayer" class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div id="cardView" class="absolute left-0 top-0 origin-top-left">
+        <div id="cardGhosts" class="absolute left-0 top-0"></div>
+        <div id="cardNodes" class="absolute left-0 top-0"></div>
+      </div>
+    </div>
 
     <div id="emptyHint" hidden>No file open — click the logo, then choose Open from the file … menu.</div>
     <span id="fileTag" class="absolute left-4 bottom-4 z-[2] max-w-[calc(50%-60px)] truncate font-[family-name:var(--mono)]
