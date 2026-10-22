@@ -3885,6 +3885,16 @@
     openTunnel(pick);
   }
 
+  // The Task Card's Tunnel Vision button: the selected task goes first in the
+  // remembered pick, the last one drops out past three, and the screen opens.
+  function tunnelVisionFromTaskCard() {
+    const uuid = selected;
+    if (!tunnelVisionPickable(nodeOf(uuid))) return;
+    const pick = [uuid].concat(tunnelVisionRemembered().filter((u) => u !== uuid)).slice(0, TUNNEL_VISION_MAX);
+    deselect();
+    openTunnel(pick);
+  }
+
   // The ? button rides inside the modal while it is open, so it stays clickable.
   const keysHelpBox = document.querySelector(".keyshelp");
 
@@ -4137,6 +4147,7 @@
 
   $("tunnel").addEventListener("click", () => { if (tunnelVisionPick) cancelTvPick(); else beginTvPick(); });
   $("tunnelStart").addEventListener("click", startTunnel);
+  $("taskCardTunnelVision").addEventListener("click", tunnelVisionFromTaskCard);
   // The × button's form closes the dialog, and closeTunnel catches up on
   // "close". Escape is left to the page's own Escape handling, innermost first.
   $("tunnelVisionScreen").addEventListener("close", closeTunnel);
@@ -5544,6 +5555,7 @@
     // the description or the notes to their content has to happen on screen or
     // they collapse to a single line.
     $("inspector").classList.add("show");
+    $("taskCard").classList.toggle("show", tunnelVisionPickable(n));
     // A template shows only what carries over to its copies.
     $("inspector").classList.toggle("tmpl", !!n.template);
     const here = onCanvas(uuid) || !!n.template;
@@ -5723,6 +5735,7 @@
       if (n.hdrNode) n.hdrNode.classList.remove("sel");
     });
     $("inspector").classList.remove("show");
+    $("taskCard").classList.remove("show");
     markTmplSel();
     refreshPrereqs();
   }
@@ -6618,6 +6631,7 @@
     selEdge = null;
     $("edgeCard").classList.remove("show");
     $("inspector").classList.remove("show");
+    $("taskCard").classList.remove("show");
     render(g);
     if (tunnelVisionPick) refreshTvPick();
     drawTunnel();

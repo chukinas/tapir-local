@@ -122,6 +122,16 @@
     <span id="fileTag" class="absolute left-4 bottom-4 z-[2] max-w-[calc(50%-60px)] truncate font-[family-name:var(--mono)]
                               text-[11.5px] tracking-[.02em] text-[var(--ui-soft)] [&.nofile]:italic [&.nofile]:text-[var(--ui-muted)]">no file linked</span>
     <button id="addNode" class="btn btn-circle btn-lg btn-info shadow-lg transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+    <div id="taskCard" class="card card-sm absolute left-1/2 bottom-3 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)]
+                              bg-info border border-base-300 shadow-xl transition-transform duration-200 ease-out
+                              motion-reduce:transition-none [&.show]:translate-y-0" aria-label="Task">
+      <div class="card-body flex-row items-center px-4 py-3">
+        <button type="button" id="taskCardTunnelVision"
+                class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
+                       hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                title="Open this task first in Tunnel Vision">Tunnel Vision</button>
+      </div>
+    </div>
     <button id="logoButton" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
             aria-controls="navCard" title="Menu"
             class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-24 h-18 p-0 border-0 rounded-[14px] overflow-hidden cursor-pointer shadow-lg bg-info transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100"><img
