@@ -300,7 +300,8 @@ margin — five times the left/right one — and a task that belongs to a task
 group pushes the band past that box's own top and bottom on top of that
 margin, header and footer included, so the tint isn't cut short partway
 through it. The band is painted over the boxes and the gates and under the
-task cards, so it tints evenly.
+task cards, so it tints evenly — except in group Tunnel Vision, where it
+sits darkened beneath the boxes (section 6, "Tunnel Vision").
 
 ### Links
 
@@ -577,15 +578,18 @@ and disappears at once.
   edge while growing, swells slightly past its full size, then settles,
   just as the Task Card does when it pops up. Its background is the theme's `info` colour
 (`bg-info`), the same as the + Task button's. It holds a **Tunnel Vision** button (section 6,
-"Tunnel Vision", "From the Task Card"). The button is a slightly lighter
+"Tunnel Vision", "From the Task Card" for a task and "From a group's Task
+Card" for a group). The button is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
 with white text and a drop shadow. It reacts to the pointer as the + Task button does: it eases
 up to a slightly larger size, a touch brighter, with a deeper drop shadow,
 and returns to its normal size while pressed.
 
 - **GIVEN** a task is clicked, **WHEN** the Node Details Flyout opens on
-  it, **THEN** the Task Card rises with it. Clicking a gate, a task
-  holding a box, a box header or a template opens the flyout alone.
+  it, **THEN** the Task Card rises with it.
+- **GIVEN** a group is clicked, by its box header or its box, **WHEN** the
+  Node Details Flyout opens on it, **THEN** the Task Card rises with it too.
+  Clicking a gate or a template opens the flyout alone.
 
 ### Temporary groups
 
@@ -1023,6 +1027,60 @@ picking.
   moves to first place and the others keep their order behind it.
 - The Node Details Flyout and the Task Card close as the screen opens.
 
+**From a group's Task Card.** A group's Task Card holds the same **Tunnel
+Vision** button. On a group it opens **group Tunnel Vision**: the board
+itself narrows to that one group, rather than opening the Tunnel Vision
+screen.
+
+- **GIVEN** a group's Task Card is up, **WHEN** its **Tunnel Vision** button
+  is clicked, **THEN** the board shows only that group — its box and the
+  tasks inside it — framed centred in the window, and the board's
+  background darkens to near-black around it.
+- The group keeps the left-to-right order its tasks have on the whole
+  board, with its tasks packed into consecutive columns. **GIVEN** a group
+  whose tasks sit in columns with empty columns between them on the whole
+  board, **WHEN** group Tunnel Vision opens on it, **THEN** those empty
+  columns close up, and every column from the group's first to its last
+  holds at least one of its tasks.
+- Closing up the empty columns is the only change to the group's columns:
+  each task keeps its place in the flow relative to the others.
+  **GIVEN** a task in the group sits in a later column on the whole board,
+  with empty columns to its left because its prerequisites lie outside the
+  group, **WHEN** group Tunnel Vision opens, **THEN** it stays right of
+  every task of the group that sits in an earlier column on the whole
+  board, and level with any that share its column.
+- The Node Details Flyout and the Task Card close as group Tunnel Vision
+  opens. The tasks in the group are then worked as on the board: clicking
+  one opens its flyout and Task Card, ticking, editing and Undo work as
+  usual, and a task's own Task Card **Tunnel Vision** button opens the
+  Tunnel Vision screen as described above. The finished-work filter applies
+  as on the whole board.
+- While group Tunnel Vision is open, the nav's **Tunnel Vision** button
+  reads **Tunnel Vision:** followed by the group's name and takes the
+  red/orange accent highlight, like any active toggle.
+- The logo button and the **+ Task** button stay in place behind the
+  group, darkened along with the background and out of reach of the
+  pointer.
+- The Next Up Band stays on its column behind the group, darkened along
+  with the background: it is painted beneath the group's box, so the box
+  and its task cards sit over it untinted.
+- An **×** close button sits in the board's top-right corner while group
+  Tunnel Vision is open — a stock DaisyUI large circle button
+  (`btn btn-circle btn-lg`), the same as the Tunnel Vision screen's **×**.
+  While the Node Details Flyout is open, the **×** sits just left of it.
+- **GIVEN** group Tunnel Vision is open, **WHEN** its **×** button or the
+  nav's **Tunnel Vision** button is clicked, or Escape is pressed with
+  nothing else open for Escape to close first (section 9), **THEN** the
+  whole board shows again, framed as the Fit button frames it.
+- Turning on the Prereqs view closes group Tunnel Vision, and opening group
+  Tunnel Vision turns the Prereqs view off. Group Tunnel Vision also closes
+  when its group is deleted or holds no more tasks, and when a file is
+  opened or closed.
+- Group Tunnel Vision is a view, never an edit: nothing about it is saved
+  or remembered, and opening or closing it is not a Ctrl+Z step. In the
+  code its ids, classes, functions and variables spell out
+  `groupTunnelVision` in full.
+
 **The Tunnel Vision screen.** Clicking **Start!** ends picking and opens a
 full-window layer over everything else in the app — board, nav and flyouts
 alike — with a near-black backdrop that lets only a faint trace of the board
@@ -1231,6 +1289,7 @@ marked temporary, it says so and changes nothing.
 | Finished work     | The view menu's Completed tasks item, showing or hiding finished work    |
 | Snoozed work      | The view menu's Snoozed tasks item, showing or hiding snoozed tasks      |
 | Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
+| Group Tunnel Vision | A group's Task Card Tunnel Vision button, showing only that group, centred on a darkened board |
 | Undo              | Ctrl+Z                                                                   |
 | Close what's open | Escape, innermost first: menu, then the nav card, then link mode, then selection |
 
