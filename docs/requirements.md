@@ -277,8 +277,8 @@ depth-first walk and set aside for layering; everything else lays out normally,
 so one bad link misplaces its own arrow rather than collapsing everything
 downstream of it into the first column.
 
-The nav shows a red `contains a loop` badge. Hovering it paints the whole ring
-red — links and tasks — and fades the rest of the board. Clicking it zooms to the
+The nav shows a red `contains a loop` badge. Hovering it paints the ring's links
+red and fades the rest of the board, task cards off the ring included. Clicking it zooms to the
 ring. The badge is inert, with an explanatory tooltip, when the loop lies
 entirely inside work the filter has hidden.
 
@@ -311,11 +311,19 @@ task cards, so it tints evenly.
 - A tag-link is drawn as one line per task currently carrying its tag, fanned
   into whatever it feeds, in a dash pattern of its own — distinct from an
   ordinary link and a temporary link's dots. See section 6, "Tag-based links."
-- **A box's own title always draws above everything else on the board** — no
-  link and no task card ever covers it, even a link riding over the box wall
-  or a task that happens to land on top of it. The rest of the box (its body,
-  its ports) keeps its normal place in the stacking order; only the title
-  itself is held to the front.
+- **Task cards sit on top of every link.** The board is two layers: an SVG
+  drawing holding the links, arrowheads, group boxes, gates, temporary groups
+  and the Next Up Band, and above it a layer of task cards, each one an HTML
+  element. Every link passes beneath every task card, a link into a nested
+  task included. The card layer pans and zooms in step with the drawing
+  beneath it, so each card stays exactly where the layout puts it. The
+  cards zoom by being laid out again at their on-screen size, so their text
+  stays as crisp as the drawing's at every zoom level.
+- **A box's own title draws above every link and every box** — no link covers
+  it, even a link riding over the box wall. The rest of the box (its body,
+  its ports) keeps its normal place in the drawing's stacking order; only the
+  title itself is held above the links. Task cards sit above it, like
+  everything else in the drawing.
 
 ---
 
@@ -529,12 +537,6 @@ above), and the *task / gate* switch.
 Deleting a task rejoins its parents to its children so the chain isn't broken.
 Deleting a box frees what it held rather than deleting it.
 
-#### Card delete button
-
-- **WHEN** the pointer is over a task's card, or the task is selected,
-  **THEN** a red **×** button appears in the bottom-left corner of the card.
-  Clicking it deletes the task, the same as the flyout's Delete.
-
 #### Tag picker
 
 The Tags row's **+** button opens a modal over the board listing every tag
@@ -731,13 +733,12 @@ itself is never moved by a rank — only the cards inside it spill.
 **Storage.** Each task lists the tasks ranked directly above it
 (`outrankedBy`, section 3).
 
-**Rank buttons.** While a task is selected, and while the pointer is over
-its card, three buttons sit along its card's bottom border: **←**, **×**
-and **→**. Hovering a card shows them without selecting it, so they can be
-used straight from the hover. A group drawn as a box carries the same three
-buttons on the top border of its box, close to its left border without
-touching it, shown the same way while the group is selected or the pointer
-is over its header.
+**Rank buttons.** A group drawn as a box carries three buttons on the top
+border of its box, close to its left border without touching it: **←**,
+**×** and **→**. They show while the group is selected or the pointer is
+over its header, so they can be used straight from the hover. A single
+task is ranked by picking it from a group's buttons, or with a link's
+**Make rank** button.
 
 - **×** removes every pair the task is in, leaving it unranked. Each task
   it was directly above is then ranked directly below each task it was
@@ -938,7 +939,7 @@ does nothing. Left-drag starting on empty canvas pans the board instead
 
 `/` or the search box. `/` opens the nav card (section 9, "The nav card")
 and puts the cursor in the search box. Matches description, notes and permanent note. Enter steps
-through hits; matches are highlighted and the rest of the board dims lightly:
+through hits; matches stay at full strength and the rest of the board dims lightly:
 a non-matching task stays easily readable, set back just enough that the
 matches stand out. While a search is active, the search box itself takes the
 red/orange accent styling used elsewhere for an active toggle.
@@ -953,8 +954,8 @@ controls") starts picking: the button takes the red/orange accent
 highlight, and a **Start!** button appears immediately to its right.
 
 - Clicking a task card while picking adds it to the pick, and clicking a
-  picked card again takes it back out. A picked card is drawn with the
-  accent outline and a small number (1, 2 or 3) in its top-right corner
+  picked card again takes it back out. A picked card carries a small
+  accent badge with a number (1, 2 or 3) on its top-right corner
   giving its place in the pick order.
 - Up to three tasks can be picked. **GIVEN** two tasks are picked, **WHEN**
   a third is picked, **THEN** picking ends and the Tunnel Vision screen
@@ -1463,8 +1464,7 @@ whose Node Details Flyout is open, or the selected link.
 - **GIVEN** nothing is selected, **WHEN** T is pressed, **THEN** nothing
   happens.
 - **GIVEN** a task, gate or box is selected, **WHEN** Delete is pressed,
-  **THEN** it is deleted straight away, exactly as clicking its card's red
-  **×** does (section 6, "Card delete button") — parents rejoined to
+  **THEN** it is deleted straight away — parents rejoined to
   children, anything it held freed, the flyout closed — as one Ctrl+Z step.
 - **GIVEN** a link is selected, **WHEN** Delete is pressed, **THEN** the link
   is deleted, as clicking the link panel's Delete does (section 6, "Selecting
@@ -1500,9 +1500,18 @@ whose Node Details Flyout is open, or the selected link.
   Tailwind CSS utility classes, in the `autumn` theme. Button labels are flat
   text, crisp on a standard-density screen. Control text is regular weight:
   13px on the toolbar-sized buttons and inputs, 12px on the smallest ones
-  (the Node Details Flyout's button rows, chips and menus' inline buttons). The board — task cards,
-  group boxes, links, arrowheads, the Next Up Band, loop rings and the focus
-  halo — keeps its own stylesheet. Its neutral colours come from the
+  (the Node Details Flyout's button rows, chips and menus' inline buttons).
+  **Task cards** are daisyUI cards — borderless, with daisyUI's card
+  rounding and a medium drop shadow that lifts them off the board — styled
+  with Tailwind utility classes: the tick
+  and a checklist item's box are daisyUI checkboxes, and the card's two ports
+  are small round daisyUI buttons on its left and right edges, shown while
+  the card is hovered or selected. A card's styling is kept to a few
+  states: a thin accent ring on the selected task's upstream cards, a
+  thicker one on the selected card, the focus halo, a dashed accent outline
+  on a temporary card, and a struck-through title on completed work. The
+  rest of the board — group boxes, gates, links, arrowheads, the Next Up
+  Band, loop rings and a box's focus halo — keeps its own stylesheet. Its neutral colours come from the
   `autumn` theme: task cards in a near-white — `base-100` mixed about half
   and half with white, lighter than the theme's own base — lines in
   `base-300`, and text in `base-content`, with lighter text and stronger
@@ -1520,14 +1529,15 @@ whose Node Details Flyout is open, or the selected link.
   the left node solid white, drawn bolder so it reads at tab size — large
   nodes filling most of the square out towards its edges, joined by edges
   kept thin beside them, and tighter corner rounding.
-- Selecting a task colours its upstream and downstream chain. It never dims the
+- Selecting a task colours the links of its upstream and downstream chain,
+  and rings its upstream task cards. It never dims the
   rest of the board — only a search does that.
-- Completed work is struck through and dashed; out-of-scope styling is gone.
-- **A temporary task's** card outline is a dashed line in the app's accent
-  (red/orange) highlight colour, the same dash as a temporary group's box.
-  Selection, hover and the up/downstream colouring draw over it as on any
-  card; completed, it takes the completed styling's dash while keeping the
-  accent colour.
+- A completed task's title is struck through; a completed box or gate is
+  dashed. Out-of-scope styling is gone.
+- **A temporary task's** card is outlined with a dashed line in the app's
+  accent (red/orange) highlight colour, like a temporary group's box.
+  Selection and the upstream ring draw alongside it as on any card, and it
+  stays the same once the task is completed.
 - **The focus** (section 2) is drawn with a halo — a thick, soft ring just
   outside its outline, around the card for a task and around the whole box
   for a task group. The halo has a colour of its own, distinct from the
