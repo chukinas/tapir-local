@@ -555,6 +555,23 @@ it, or Escape. Closing keeps every change made.
 Gates can't carry tags, so a gate's Tags row shows a short "not used for
 gates" note and no **+** button.
 
+### Task Card
+
+Clicking a task also raises a **Task Card** from the bottom edge of the
+board, horizontally centred, sitting over the **+ Task** button and
+covering it. It slides up as the Node Details Flyout opens and slides back
+down as the flyout closes. Its background is the theme's `info` colour
+(`bg-info`), the same as the + Task button's. It holds a **Tunnel Vision** button (section 6,
+"Tunnel Vision", "From the Task Card"). The button is a slightly lighter
+shade of the `info` colour than the card, so it stands out against it,
+with white text and a drop shadow. It reacts to the pointer as the + Task button does: it eases
+up to a slightly larger size, a touch brighter, with a deeper drop shadow,
+and returns to its normal size while pressed.
+
+- **GIVEN** a task is clicked, **WHEN** the Node Details Flyout opens on
+  it, **THEN** the Task Card rises with it. Clicking a gate, a task
+  holding a box, a box header or a template opens the flyout alone.
+
 ### Temporary groups
 
 A task can be parked in a named group. Every task in the same group is gathered
@@ -974,6 +991,23 @@ highlight, and a **Start!** button appears immediately to its right.
 - Clicking the Tunnel Vision button again, or Escape, cancels picking and
   leaves the remembered pick as it was when picking started.
 
+**From the Task Card.** The Task Card's **Tunnel Vision** button (section
+6, "Task Card") opens the Tunnel Vision screen on the clicked task without
+picking.
+
+- **GIVEN** a task's Task Card is up, **WHEN** its **Tunnel Vision** button
+  is clicked, **THEN** the task becomes the first task of the remembered
+  pick, the rest of the remembered pick follows it in its saved order, and
+  the Tunnel Vision screen opens on that pick, exactly as **Start!** does.
+- **GIVEN** the remembered pick already holds three tasks, **WHEN** the
+  Task Card's **Tunnel Vision** button is clicked on a fourth, **THEN** the
+  last task of the remembered pick drops out, and the screen opens on the
+  clicked task followed by the remaining two.
+- **GIVEN** the clicked task is already in the remembered pick, **WHEN**
+  the Task Card's **Tunnel Vision** button is clicked, **THEN** that task
+  moves to first place and the others keep their order behind it.
+- The Node Details Flyout and the Task Card close as the screen opens.
+
 **The Tunnel Vision screen.** Clicking **Start!** ends picking and opens a
 full-window layer over everything else in the app — board, nav and flyouts
 alike — with a near-black backdrop that lets only a faint trace of the board
@@ -1044,8 +1078,8 @@ variable belonging to Tunnel Vision spells out `tunnelVision` in full
   It is a stock DaisyUI large circle button (`btn btn-circle btn-lg`) in
   the theme's default button colours.
 
-**The remembered pick.** Opening the screen, whether by **Start!** or by
-picking a third task, remembers that pick in the browser on this machine,
+**The remembered pick.** Opening the screen, whether by **Start!**, by
+picking a third task or by the Task Card's **Tunnel Vision** button, remembers that pick in the browser on this machine,
 apart from the bid file.
 
 - Closing the screen with **×** or Escape keeps the pick remembered, ready
