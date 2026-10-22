@@ -5838,6 +5838,7 @@
     const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
     if (e.key === "/" && !typing && !tunnelVisionShown && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
+      setNavCard(true);
       searchBox.focus();
       searchBox.select();
     }
@@ -5905,6 +5906,7 @@
     if (document.activeElement === $("insDetails")) return;
     if (!$("fileMenu").hidden) { setFileMenu(false); return; }
     if (!$("viewMenu").hidden) { setViewMenu(false); return; }
+    if (!$("navCard").hidden) { setNavCard(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("snoozeMenu").hidden) { setSnoozeMenu(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
@@ -5923,6 +5925,22 @@
     else if (viewMode === "focus") fitFocus();
     else fit();
   });
+
+  /* ---------- nav card ---------- */
+
+  // The nav lives in a card the logo button drops open. It stays open while
+  // its controls are used, and closes on the logo, Escape or a press outside.
+  function setNavCard(open) {
+    if (!open) { setFileMenu(false); setViewMenu(false); }
+    $("navCard").hidden = !open;
+    $("logoButton").setAttribute("aria-expanded", String(!!open));
+  }
+  $("logoButton").addEventListener("click", () => setNavCard($("navCard").hidden));
+  document.addEventListener("pointerdown", (e) => {
+    if ($("navCard").hidden) return;
+    if (e.target.closest && e.target.closest("#navCard, #logoButton")) return;
+    setNavCard(false);
+  }, true);
 
   /* ---------- file menu ---------- */
 

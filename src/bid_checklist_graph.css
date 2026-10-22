@@ -87,30 +87,7 @@ body {
 
 /* ---------- nav ---------- */
 
-.brand { display: flex; align-items: baseline; gap: 10px; }
-.brand .logo { width: 32px; height: 32px; flex: none; align-self: center; }
-/* the nav logo takes the theme's primary colour, its graph in primary-content */
-.logo .logoSquare { fill: var(--color-primary); }
-.logo .logoTick { fill: none; stroke: var(--color-primary); }
-.logo .logoNode { fill: var(--color-primary-content); }
-.logo .logoEdge { stroke: var(--color-primary-content); }
-.brand h1 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-.brand .tag {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: .02em;
-  color: var(--ui-soft);
-  max-width: 46vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.brand .tag.nofile { color: var(--ui-muted); font-style: italic; }
+.brand { display: flex; gap: 10px; }
 
 /* Relink, the save-state badge and the file menu's ellipsis: one joined control */
 .filegroup { align-self: center; }
@@ -141,7 +118,7 @@ body {
   text-overflow: ellipsis;
 }
 
-.tools { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.tools { display: flex; gap: 6px; align-items: center; }
 
 .find { width: 210px; }
 .find input { min-width: 0; }
