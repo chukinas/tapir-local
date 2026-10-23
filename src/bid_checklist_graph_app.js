@@ -5272,9 +5272,7 @@
 
   // Ctrl+L in a note box cycles the current line's checklist marker: a plain
   // line gains "- [ ] " at its start, and "[ ]" <-> "[x]" on an item line.
-  // Ticking an item sends the cursor to the end of the next unticked item
-  // below, or to the end of its own line when there is none; otherwise the
-  // cursor stays with its text. Returns true when it handled the key.
+  // The cursor stays with its text. Returns true when it handled the key.
   function toggleChecklistMarker(box, e) {
     if (e.key.toLowerCase() !== "l" || !e.ctrlKey || e.shiftKey || e.metaKey || e.altKey || e.isComposing) return false;
     e.preventDefault();
@@ -5290,16 +5288,6 @@
     if (!document.execCommand("insertText", false, text)) {   // execCommand keeps native undo
       box.setRangeText(text, at, at + len);
       box.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    if (m && m[2] === " ") {
-      const v = box.value;
-      const lineEnd = (ls) => { const i = v.indexOf("\n", ls); return i < 0 ? v.length : i; };
-      let caret = lineEnd(lineStart);
-      for (let ls = caret + 1; ls <= v.length && caret < v.length; ls = lineEnd(ls) + 1) {
-        if (/^ *- \[ \]/.test(v.slice(ls, lineEnd(ls)))) { caret = lineEnd(ls); break; }
-      }
-      box.setSelectionRange(caret, caret);
-      return true;
     }
     box.setSelectionRange(start >= at + len ? start + shift : start, end >= at + len ? end + shift : end);
     return true;
