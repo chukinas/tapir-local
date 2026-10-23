@@ -35,7 +35,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
 | **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
 | **Focus**         | The one task or task group drawn to stand out on the board as the place to re-orient from: the most recently focused one still on the board (section 10) |
-| **Template task** | A task kept off the board, listed in the Templates flyout, and copied onto the board on demand (section 6, "Template tasks") |
+| **Template task** | A task kept off the board, listed in the Templates Card, and copied onto the board on demand (section 6, "Template tasks") |
 | **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
 | **Rank**          | A pairing that puts one task directly above another in importance. Pairs join into chains; tasks in separate chains have no order between them. A task in no pair is unranked (section 6, "Ranking") |
 | **Snoozed**       | Put out of sight until a wake date: a task or box set aside for a number of days, and every task inside a snoozed box (section 6, "Snoozing") |
@@ -289,7 +289,7 @@ band captioned **Next up**. It always sits on one column: the left-most
 column holding an incomplete, awake task outside a temporary group. Tasks parked in
 a temporary group play no part in it, so a group set to sit before the band
 (section 6, "Temporary groups") leaves the band where it is. Snoozed tasks
-play no part in it either, even while the view menu shows them (section 6,
+play no part in it either, even while the nav's Snoozed button shows them (section 6,
 "Snoozing"). Gates play no
 part in it either: a gate isn't
 work the estimator can pick up, so an outstanding gate never anchors the
@@ -340,8 +340,8 @@ sits darkened beneath the boxes (section 6, "Tunnel Vision").
   place that ticks it off — clears its focus flag in the same step, and the
   next most recently focused one still on the board is drawn as the focus.
   When completing the drawn focus hands the halo on to another task or box
-  this way, the board also frames the new focus, exactly as the Fit Focus
-  button does (section 9), leaving Fit Focus mode as it was — unless the Fit
+  this way, the board also frames the new focus, exactly as Fit Focus
+  does (section 9), leaving Fit Focus mode as it was — unless the Fit
   Next Up mode is on, in which case the board frames the Next Up Band instead. Reopening it leaves the flag cleared; Undo restores
   both the open status and the flag together.
 - Marking a snoozed task or box complete clears its snooze in the same
@@ -387,18 +387,16 @@ The **Prereqs** view narrows the board to one thing and everything it
 waits on, hiding the rest — for seeing exactly what stands between the
 estimator and a given milestone.
 
-A **Prereqs** toggle button in the nav (section 9, "View controls") turns
-it on and off, and works the same whatever is selected:
+A **Prereqs** toggle button sits on the Task Card of a task, box or gate
+(section 6, "Task Card") and on the link details card, so it always acts
+on the item it sits with:
 
-- **Off**, with a task, box, gate or link selected, clicking it shows that
-  item's chain. With nothing selected it is disabled, with an explanatory
-  title. Selecting a fanned line standing for a tag-link picks the tag-link
-  as a whole.
-- **On**, it reads **Prereqs:** followed by the name of the item the chain
-  is built for — its description, or both ends of a link — and takes the
-  red/orange accent highlight, like any active toggle. Clicking it shows the
-  whole board again. To look at a different item's chain, turn the view
-  off, select that item, and turn it on again.
+- Clicking it shows that item's chain, switching straight over from any
+  other item's chain on show. Selecting a fanned line standing for a
+  tag-link picks the tag-link as a whole.
+- While the view is built for that item, its Prereqs button takes the
+  `primary` colour, like any toggle that is on, and clicking it again shows
+  the whole board.
 
 The chain is the chosen item plus everything upstream of it: its
 predecessors, their predecessors, and so on, as far back as the links run.
@@ -435,19 +433,30 @@ While the view is on:
   or retagged while the view is on grows or shrinks the chain to match.
   Selecting, editing, ticking and Undo work as usual on whatever is drawn.
 
+- **GIVEN** the Prereqs view turns on, **WHEN** the chain is drawn,
+  **THEN** the board's background darkens to near-black around it, exactly
+  as group Tunnel Vision's does (section 6, "Tunnel Vision"), and the Next
+  Up Band dims with it.
+- While the view is on, a round **×** button sits in the board's top-right
+  corner, like group Tunnel Vision's — just left of the Node Details
+  Flyout while that is open. Clicking it turns the view off.
+
 Turning the view on or off frames the board to what is drawn, exactly as
-the Fit button does. The view turns off — showing the whole board — when
-the nav's Prereqs button is clicked, when the item it is built for is
-deleted, and when a file is opened or closed. It is a view,
+the whole-board fit does (section 9). The view turns off — showing the whole board — when
+the chained item's own Prereqs button or the **×** is clicked, when Escape is pressed
+with nothing else open for it to close first (section 9), when the item it
+is built for is deleted, and when a file is opened or closed. It is a view,
 never an edit: nothing about it is saved, and it is not a Ctrl+Z step.
 
 ### The finished-work filter
 
-One item in the nav's view menu (section 9, "View controls"), shown while
-the board holds any completed work, out-of-scope work or spent gates. By
-default it reads "Completed tasks hidden" in plain menu text, hiding
-completed work and spent gates. Clicking it shows that work instead: it then
-reads "Completed tasks shown", bold in the red/orange accent colour. It is a view, never an edit: the whole document
+One of the nav's view toggle buttons (section 9, "View controls"), shown
+while the board holds any completed work, out-of-scope work or spent gates.
+Its label is led by an icon of two staggered checkboxes: an empty one at
+the top left and a ticked one set below and to its right — towards half
+past four — overlapping its corner and drawn in front of it. By default it reads "Completed tasks hidden", hiding completed work and
+spent gates. Clicking it shows that work instead: it then reads "Completed
+tasks shown", in the theme's `primary` colour. It is a view, never an edit: the whole document
 stays in memory and is what gets saved.
 
 ### Node Details Flyout
@@ -560,7 +569,11 @@ Clicking a task also raises a **Task Card** from the bottom edge of the
 board, horizontally centred, sitting over the **+ Task** button and
 covering it. Its bottom edge rests flush on the bottom of the viewport,
 with square bottom corners and rounded top corners. It is borderless, a
-single solid block of colour, and low: about 56px tall, just its row of
+single solid block of colour, with the shadow every `info`-coloured card
+shares (the Task Card, the Search Card, the Templates Card and the nav
+card): a tight, darker, crisp-edged shadow cast down and to the right along
+its bottom and right edges, over a large soft shadow spreading evenly all
+the way around it. It is low: about 56px tall, just its row of
 buttons with a little padding above and below. It pops up as the Node Details Flyout opens: it rises from the
 bottom edge while growing from a smaller size, its bottom edge held on the
 viewport, swells slightly past its full size, then settles back to rest,
@@ -589,8 +602,10 @@ its box. Every Task Card starts, at its left, with a **Delete** button: a
 small full circle holding a trash-can icon alone, set a little further
 from the button after it than the other buttons are from each other. Its
 tooltip reads *Delete task* for a task, a group or a gate, and *Delete
-template* for a template. A gate's and a template's Task Card holds this
-Delete button alone.
+template* for a template. A task's, group's and gate's Task Card holds a
+**Prereqs** button (section 6, "Prereq chain") directly after Delete, left
+of Add Prerequisite where that is shown. A gate's Task Card holds Delete
+and Prereqs; a template's holds Delete alone.
 
 - **GIVEN** the Delete button is clicked once, **WHEN** that first click
   lands, **THEN** the button turns red (the theme's `error` colour) and its
@@ -861,12 +876,12 @@ anywhere outside the menu, or Escape closes it.
 - Each snooze and each Wake now is one Ctrl+Z step.
 
 **On the board.** While snoozed tasks are hidden — the default, set from
-the view menu (section 9) — a snoozed task, or a snoozed box with
+the nav's Snoozed button (section 9) — a snoozed task, or a snoozed box with
 everything inside it, is off the board, the same way hidden finished work
 is: its links aren't drawn, so what it feeds lays out as though it weren't
 there. Snoozing a task while snoozed tasks are hidden closes its flyout.
 Snoozed tasks stay hidden even when that leaves nothing else on the board.
-While the view menu shows snoozed tasks, each is drawn faded in its usual
+While snoozed tasks are shown, each is drawn faded in its usual
 place.
 
 - A snoozed task is still outstanding: it is not complete, and a gate
@@ -875,7 +890,7 @@ place.
   group's Next Up tasks (section 9), whether shown or hidden.
 - Opening a hidden snoozed task — from the Notes panel, say — shows its
   wake date in the Node Details Flyout with a **Show it** button that turns
-  the view menu's Snoozed item to shown.
+  the nav's Snoozed button to shown.
 
 **Waking up.** At midnight, while the page is open, every task whose wake
 date has arrived returns to the board, and a status message says how many
@@ -894,21 +909,48 @@ is currently drawn. The flyout never covers the node details panel.
 ### Template tasks
 
 A **template task** is a task kept on file for reuse from job to job. It
-lives only in the **Templates** flyout, never on the board, and it is always
+lives only in the **Templates Card**, never on the board, and it is always
 a plain task: never a gate, never a task group, never inside one, and never
 linked to anything.
 
-A **Templates** tab in the nav, grouped with the Notes tab (section 9,
-"View controls"), opens the Templates flyout on the left. It shares that
-corner with the Notes panel: opening either one closes the other. The flyout lists every template,
-sorted alphabetically by description, one row each. A **+** button in its
-header adds a blank template and opens it in the Node Details Flyout so its
-description can be typed in.
+The **Templates** button in the nav (section 9, "View controls") drops the
+Templates Card down from the top edge of the board, horizontally centred,
+over the logo button, and closes the nav card. Clicking it again while the card is down
+closes the card. The card's top edge rests flush on the top of the
+viewport, with square top corners and rounded bottom corners. Like the Task
+Card (section 6, "Task Card"), it is borderless, a single solid block of the
+theme's `info` colour (`bg-info`) with white text and the Task Card's
+shadow. It pops
+down the way the Task Card pops up, mirrored: it drops from the top edge
+while growing from a smaller size, its top edge held on the viewport, swells
+slightly past its full size, then settles back to rest, all in about a fifth
+of a second. It slides back up as it closes. With reduced motion turned on
+in the operating system, it appears and disappears at once.
+
+- **GIVEN** the Templates Card drops down, **WHEN** it drops, **THEN** the
+  logo button pops up out of view at the same moment, shrinking toward the
+  top edge as it rises.
+- **GIVEN** the Templates Card is down, **WHEN** it slides back up, **THEN**
+  the logo button pops back down at the same moment: it drops from the top
+  edge while growing, swells slightly past its full size, then settles.
+- **GIVEN** the Node Details Flyout is open, **WHEN** the Templates Card is
+  down, **THEN** the card centres itself in the part of the board left of
+  the flyout and narrows to fit there, clear of the flyout.
+
+The card's top row holds the label *Templates* at its left, then, at its
+right, a **+** button and a **×** button. **+** adds a blank template and
+opens it in the Node Details Flyout so its description can be typed in.
+**×** closes the card; Escape closes it too, once nothing is selected.
+Below that row the card lists every template, sorted alphabetically by
+description, one row each; the list scrolls once it is taller than half the
+window. Every button on the card is the Task Card's slightly lighter shade
+of `info`, with white text and a drop shadow, and reacts to the pointer as
+the Task Card's buttons do.
 
 **Make template**, in the ⋯ menu of a task's Node Details Flyout, makes a
 template from that task: a new template carrying the task's description,
 tags and permanent note. The task itself stays on the board
-unchanged. The Templates flyout opens with the new template's row selected,
+unchanged. The Templates Card drops down with the new template's row selected,
 and the Node Details Flyout switches to the new template, ready for its
 description to be edited. Ctrl+Z undoes it in one step. *Make template* is
 offered for plain tasks only — a gate or a task holding a box shows the ⋯
@@ -919,8 +961,8 @@ button:
 
 - **Clicking the description** opens that template in the Node Details
   Flyout on the right — the same panel a board task opens — and marks the
-  row as selected while the panel shows it. The Templates flyout never
-  covers the node details panel. For a template, the panel holds the
+  row as selected, shaded a lighter tint of the card, while the panel
+  shows it. For a template, the panel holds the
   description, editable in place; then the Tags row and the Permanent note. Its Task Card holds the Delete button (section 6, "Task Card"). The Permanent note field is always
   shown for a template, blank until something is typed. Edits save like any
   other edit.
@@ -931,7 +973,7 @@ button:
   temporary group, and so on — and Reset deletes it along with every other
   temporary task (section 7). The template itself is unchanged and can be
   injected again as many times as needed. The board pans to the new copy
-  and opens its Node Details Flyout; the Templates flyout stays open. Ctrl+Z
+  and opens its Node Details Flyout; the Templates Card stays down. Ctrl+Z
   undoes an injection in one step.
 
 Deleting a template removes it from the file. Copies already injected stay
@@ -972,9 +1014,33 @@ does nothing. Left-drag starting on empty canvas pans the board instead
 
 ### Search
 
-`/` or the search box. `/` opens the nav card (section 9, "The nav card")
-and puts the cursor in the search box. Matches description, notes and permanent note. Enter steps
-through hits; matches stay at full strength and the rest of the board dims lightly:
+A **Search** button in the nav (section 9, "View controls"), stretched to
+the full width of the card and led by a magnifying-glass icon, closes the
+nav card and raises the **Search Card** from the bottom edge of the board.
+The Search Card looks and moves like the Task Card (section 6, "Task
+Card"): horizontally centred, its bottom edge flush on the viewport,
+borderless in the theme's `info` colour, popping up as the + Task button
+pops down. It holds the search box, with the hit count inside it at the
+right, and then a **×** button styled like the Task Card's buttons. The
+cursor lands in the search box as the card rises. `/` on the board raises
+it the same way.
+
+- **GIVEN** the Task Card is up, **WHEN** the Search button is clicked or
+  `/` is pressed, **THEN** the selection clears, closing the Task Card and
+  the Node Details Flyout, and the Search Card rises in the Task Card's
+  place.
+- **GIVEN** the Search Card is up, **WHEN** a task, box, gate or template is
+  clicked, **THEN** the Task Card rises and the Search Card slides down out
+  of its way, the search still active.
+- **GIVEN** the Search Card slid down for the Task Card, **WHEN** the
+  selection clears, **THEN** the Search Card rises again.
+- **GIVEN** the Search Card is up, **WHEN** its **×** is clicked, or Escape
+  is pressed in the search box or on the board with nothing else open for
+  it to close first, **THEN** the search clears and the Search Card slides
+  down.
+
+The search matches description, notes and permanent note. Enter steps
+through hits, Shift+Enter steps back; matches stay at full strength and the rest of the board dims lightly:
 a non-matching task stays easily readable, set back just enough that the
 matches stand out. While a search is active, the search box itself takes the
 red/orange accent styling used elsewhere for an active toggle.
@@ -1070,7 +1136,7 @@ screen.
 - **GIVEN** group Tunnel Vision is open, **WHEN** its **×** button or the
   nav's **Tunnel Vision** button is clicked, or Escape is pressed with
   nothing else open for Escape to close first (section 9), **THEN** the
-  whole board shows again, framed as the Fit button frames it.
+  whole board shows again, framed by the whole-board fit (section 9).
 - Turning on the Prereqs view closes group Tunnel Vision, and opening group
   Tunnel Vision turns the Prereqs view off. Group Tunnel Vision also closes
   when its group is deleted or holds no more tasks, and when a file is
@@ -1193,10 +1259,11 @@ saving the scratchpad — are ordinary edits to the bid.
 
 ## 7. Starting a new bid
 
-The **Reset** item in the file menu (section 8). Its first click
-keeps the menu open, relabels the item "Reset — click again" and shows,
-directly beneath it, exactly what it is about to do; a second click does it.
-Closing the menu between the two clicks disarms it. In one pass it:
+The **Reset** button in the nav's file controls (section 8). Its first
+click relabels the button "Reset — click again" and shows, directly beneath
+it, exactly what it is about to do; a second click does it and puts the
+button back to plain "Reset". Closing the nav card between the two clicks
+disarms it. In one pass it:
 
 1. reopens every completed task,
 2. deletes every task marked temporary, along with its links, freeing anything
@@ -1229,19 +1296,25 @@ marked temporary, it says so and changes nothing.
   the board, in small monospace type, reading "no file linked" while no file
   is linked. A long name is cut short with an ellipsis before it reaches the
   **+ Task** button. The left flyout panels slide over it.
-- **File menu.** An **…** (ellipsis) button sits in the nav immediately
-  after the Tunnel Vision controls (and the Relink button and unsaved badge,
-  when shown), always shown, sized and set in the same type
-  as an ordinary button. Clicking it drops a menu down from under it, its
-  left edge aligned with the button's. Clicking the ellipsis again, choosing
-  an item, clicking anywhere outside the menu, or Escape closes it (Escape
-  closes the menu first, per section 9). The menu holds two groups divided
-  by a separator line, top to bottom:
-  1. **Open**, **Save now**, **Save as…**, **Close** — Save now
-     is disabled while nothing is pending, and Close while no file is linked.
-     In a browser that can't write files directly, this group is a single
-     **Download JSON** item.
-  2. **Reset** (section 7).
+- **File controls.** The file controls sit in the nav immediately after the
+  Views group (section 9), under a **Files** heading styled like the Views
+  heading — bold white text well larger than the buttons' labels, lined
+  up with the buttons' icons — then one
+  per row, top to bottom, each but Relink stretched to the full width of the
+  card:
+  1. **Relink**, shown only while Relink is (below).
+  2. **Open**, led by an icon of an open folder.
+  3. **Save now**, led by an icon of a floppy disk; disabled while nothing
+     is pending.
+  4. **Save as**, led by an icon of a floppy disk with a pencil at its
+     lower right.
+  5. **Close**, led by an icon of a folder with an × on it; disabled while
+     no file is linked.
+  6. **Reset** (section 7), led by an icon of a counter-clockwise circular
+     arrow (↺).
+
+  In a browser that can't write files directly, Open, Save now and Close
+  are left out, and Save as reads **Download JSON**, keeping its icon.
 - **Open** picks a JSON file, loads it onto the board and links it: every
   edit from then on writes straight to that file.
 - **Close** writes anything pending to the linked file, then disconnects from
@@ -1252,21 +1325,26 @@ marked temporary, it says so and changes nothing.
 - **The board is empty whenever no file is linked** — on opening the page
   with no file remembered, while a remembered file waits on Relink, and
   after Close. An empty board shows a single centred line pointing to the
-  file menu's Open. **+ Task** still adds tasks to it, and Save as… writes
+  nav's Open button. **+ Task** still adds tasks to it, and Save as writes
   them to a new file.
-- The link is remembered across reloads, and an unsaved badge appears in the
-  nav when there is anything pending. The badge sits directly left of the
-  file menu's ellipsis, joined to the ellipsis as a single button group; the
-  badge is never clickable.
+- The link is remembered across reloads.
+- **Saved notice.** Every successful write to the linked file pops a small
+  **Saved** notice into the top-right corner of the screen: a pill in the
+  theme's `info` colour with white text and a drop shadow. It fades and
+  slides in, stays for about a second and a half, then fades away; a
+  save that lands while it is showing keeps it up for another second and a
+  half. It never takes a click — the pointer passes through to whatever is
+  beneath it. With reduced motion turned on in the operating system, it
+  appears and disappears at once.
+  - **GIVEN** the Node Details Flyout is open, **WHEN** a save lands,
+    **THEN** the Saved notice pops up just left of the flyout, clear of it.
 - **Whenever the file name shows a file that isn't linked** (a file
   remembered from before whose write access the browser needs re-granted), a
-  **Relink** button sits at the left end of the same button group as the badge and ellipsis. Relink asks the browser
-  for write access and, once granted, reconnects to that file and fits the
-  board to the screen (section 9). This nav button is the only Relink
-  control. Relink's red border runs unbroken on all four sides, including
-  the edge it shares with its neighbour. Relink is shown only while a named
-  file is unlinked.
-- **Status messages** — the outcome of a menu action (a file linked or
+  **Relink** button sits on the file controls' top row. Relink asks the browser
+  for write access and, once granted, reconnects to that file and makes the
+  whole-board fit (section 9). This nav button is the only Relink
+  control. It is shown only while a named file is unlinked.
+- **Status messages** — the outcome of a file action (a file linked or
   closed, a save failure) — appear as a short notice centred near the bottom of the
   board, just above the **+ Task** button, fading after a few seconds. An error stays until clicked.
 - A failed render puts back the last graph that worked and shows the error as
@@ -1280,13 +1358,12 @@ marked temporary, it says so and changes nothing.
 | ----------------- | ------------------------------------------------------------------------ |
 | Pan               | Middle-drag from anywhere, or left-drag starting on empty canvas         |
 | Zoom              | Wheel                                                                    |
-| Fit               | The Fit button                                                           |
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
-| Fit to Focus      | The Fit Focus button, framing the focused task or box                    |
-| Prereq chain      | The Prereqs button, showing only the selected item and what it waits on  |
-| Ranking view      | The view menu's Ranking item, showing or hiding ranks' spill of crowded columns and stack order |
-| Finished work     | The view menu's Completed tasks item, showing or hiding finished work    |
-| Snoozed work      | The view menu's Snoozed tasks item, showing or hiding snoozed tasks      |
+| Fit to Focus      | Focusing a task or box, which frames it (Fit Focus mode)                 |
+| Prereq chain      | The Task Card's or link card's Prereqs button, showing only that item and what it waits on |
+| Ranking view      | The nav's Ranking button, showing or hiding ranks' spill of crowded columns and stack order |
+| Finished work     | The nav's Completed tasks button, showing or hiding finished work        |
+| Snoozed work      | The nav's Snoozed tasks button, showing or hiding snoozed tasks          |
 | Tunnel Vision     | The Tunnel Vision button, then pick up to three tasks and click Start!   |
 | Group Tunnel Vision | A group's Task Card Tunnel Vision button, showing only that group, centred on a darkened board |
 | Undo              | Ctrl+Z                                                                   |
@@ -1298,36 +1375,64 @@ button. The card holds controls only, with the logo button as the app's one
 mark on screen. The board fills the whole window beneath it.
 - **GIVEN** the nav card is closed, **WHEN** the logo button is clicked,
   **THEN** the card appears just below the logo, horizontally centred under
-  it, in the theme's `info` colour (the same as the logo button's background), with rounded corners, a thin
-  border and a drop shadow.
-- The card stays open while its controls are used, including while its file
-  menu or view menu is open.
+  it, in the theme's `info` colour (the same as the logo button's background), borderless, a
+  single solid block of colour like the Task Card, with rounded corners and
+  the Task Card's shadow (section 6, "Task Card"): sharp along the bottom
+  and right edges, soft and large all the way around.
+- The card stays open while its controls are used.
 - Clicking the logo button again, pressing anywhere outside the card, or
-  Escape closes it. Escape closes an open file or view menu first, then the
-  card.
+  Escape closes it.
 - The card stacks its controls vertically, one control or button group per
-  row, each row centred, in this order top to bottom: the Notes / Templates
-  tabs, the Fit Focus / Fit Next Up / Fit group, Prereqs, Tunnel
-  Vision, Start! (while picking), the file controls (section 8), the Find
-  box, then the view menu's ellipsis.
+  row, each row centred, in this order top to bottom: the Search button
+  (section 6, "Search"), the Notes tab, the Templates button, the Views
+  group (below), then the file controls (section 8).
+- The card's buttons read as plain rows of white text on the card: no
+  border, no fill of their own and no shadow, so each sits flush on the
+  card's `info` colour. Under the pointer a button's row lights up with a
+  soft white tint, fading in and out over a moment. Each button's icon and
+  label sit left-aligned, against the button's left edge. A toggle that is
+  on fills with the theme's `primary` colour. **Start!** and **Relink** carry
+  a `primary` fill throughout, flat, with the same white text.
+- A button that can't be clicked right now — **Save now** with nothing
+  pending, say, or **Close** with no file linked — is ghosted: its icon and
+  label fade to a faint, see-through white, and the pointer raises no tint
+  on it.
+- The buttons stack tightly: each is a short 28px row, touching the rows
+  above and below it with no gap between them.
+- The **Views** and **Files** headings start on the same line as the
+  buttons' icons, inset from the card's edge by the buttons' own inner
+  padding. Above each heading, a thin, faint white dividing line runs the
+  full width of the card's contents, with a generous gap of about 16px
+  above it and a little space below, setting the group well apart from the
+  rows before it.
 
-The **Notes** and **Templates** tabs (section 6, "Notes panel" and
-"Template tasks") sit together, in that order, as
-their own button group at the left edge of the nav. Fit Focus, Fit Next Up and Fit follow immediately after,
-sitting together as a second horizontal button group. Within that group, Fit Focus sits leftmost, then Fit Next Up, then Fit.
-The **Prereqs** toggle button (section 6, "Prereq chain") sits on its own
-immediately after that group, followed by the **Tunnel Vision** toggle
-button (section 6, "Tunnel Vision"), with its **Start!** button beside it
-while picking. The file controls (section 8) come next, then the Find box
-and the view menu.
+The **Search** button sits at the top of the nav, stretched to the full
+width of the card. The **Notes** tab (section 6, "Notes panel") sits on the
+row below it, also stretched to the full width of the card. Its label is led by an icon of a
+sheet of paper with its top-right corner folded over.
+The **Templates** button (section 6, "Template tasks") stands alone on the
+row below it, also stretched to the full width of the card. Its label is led
+by an icon of three square blocks stacked in an "L" — two side by side on
+the bottom, one on top at the left — with a fourth block canted at an angle
+above the empty top-right space, about to slot into it.
+
+**The Views group** comes next: a **Views** heading in bold white text
+well larger than the buttons' labels, lined up with the buttons' icons,
+then the view buttons directly beneath it, one per row, each stretched to
+the full width of the card, top to bottom: **Fit Next Up**, led by an icon
+of four corner brackets framing a single upright column, the **Tunnel Vision** toggle button (section 6,
+"Tunnel Vision") with the **Start!** button on the row below it while
+picking, then the view toggles (below). The file controls (section 8) come after the
+Views group, at the bottom of the nav.
 
 **The + Task button.** The **+ Task** button is a circle in the theme's
 `info` colour (the same as the logo button's background) holding a
 single white **+**, floating over the board near its bottom edge, horizontally
 centred. The **+** sits at the exact centre of the circle, both horizontally
-and vertically. The circle is a flat fill of that colour and casts the same
-drop shadow onto the board beneath it as the logo button. Clicking it adds a
-new task.
+and vertically. The circle is a flat fill of that colour and casts the
+shadow every `info`-coloured card shares (section 6, "Task Card") — sharp
+along its bottom and right, soft and large all the way around — the same as
+the logo button. Clicking it adds a new task.
 - **GIVEN** the pointer is over the board, **WHEN** it moves onto the + Task
   button, **THEN** the button reacts the same way as the logo button: it eases
   up to a slightly larger size, a touch brighter, with a deeper drop shadow,
@@ -1341,44 +1446,46 @@ four sides. The logo image is the tapir alone on a transparent ground; the
 ground behind it is the button's own background colour, the autumn theme's
 info colour,
 and floats
-over the board 12px below its top edge, horizontally centred, casting a drop
-shadow onto the board. Clicking it opens and closes the nav card (above).
+over the board 12px below its top edge, horizontally centred, casting the
+shadow every `info`-coloured card shares (section 6, "Task Card") — sharp
+along its bottom and right, soft and large all the way around. Clicking it
+opens and closes the nav card (above). Under the pointer, both this button
+and the + Task button deepen that shadow: the sharp part reaches a little
+further down and right, and the soft part spreads wider and darker.
 - **GIVEN** the pointer is over the board, **WHEN** it moves onto the logo
   button, **THEN** the button eases up to a slightly larger size, a touch
   brighter, with a deeper drop shadow, and eases back when the pointer
   leaves. While pressed, it returns to its normal size.
 
-**The view menu.** An **…** (ellipsis) button sits at the top-right corner of
-the nav, immediately right of the Find box, sized and set in the same type as an
-ordinary button. Clicking it drops a menu down from under it, its right edge
-aligned with the button's. The menu holds three toggle items, top to bottom:
-the finished-work filter (section 6, "The finished-work filter"), the
-**Snoozed** item and the **Ranking** item. Clicking an item flips it and
-leaves the menu open, showing its new label.
+**The view toggles.** At the end of the Views group, below Tunnel Vision,
+sit three toggle buttons, each on its own row stretched to the full width
+of the card, top to bottom: the finished-work filter (section 6, "The
+finished-work filter"), the **Snoozed** button and the **Ranking** button.
+Clicking one flips it and shows its new label; one switched away from its
+default takes the theme's `primary` colour, as any toggle that is on does.
 
-**The Snoozed item**, shown while any task or box is snoozed (section 6,
-"Snoozing"), reads **Snoozed tasks hidden** when the page opens, in plain
-menu text, and snoozed tasks are off the board. Clicking it shows them: it
-reads **Snoozed tasks shown**, bold in the red/orange accent colour, and
-each snoozed task is drawn faded in its place. Clicking it again hides them.
-The board relays with the usual glide. It is a view, never an edit: nothing
-about it is saved, and it is not a Ctrl+Z step. Clicking the ellipsis again, clicking anywhere outside the
-menu, or Escape closes it (Escape closes the menu first, per the table above).
+**The Snoozed button**, shown while any task or box is snoozed (section 6,
+"Snoozing"), reads **Snoozed tasks hidden** when the page opens, and
+snoozed tasks are off the board. Clicking it shows them: it reads
+**Snoozed tasks shown**, in the `primary` colour, and each snoozed task is
+drawn faded in its place. Clicking it again hides them. The board relays
+with the usual glide. It is a view, never an edit: nothing about it is
+saved, and it is not a Ctrl+Z step.
 
-**The Ranking item** reads **Ranking shown** when the page opens, in plain
-menu text. While ranking is shown, crowded columns spill right by rank, and
-within a column the higher of two tasks ranked relative to each other sits
-above the other (section 5, "Layout"). Clicking it hides ranking: the item reads **Ranking hidden**,
-bold in the red/orange accent colour, and the board lays out by its
+**The Ranking button**, led by an icon of three bars stacked top to bottom,
+each shorter than the one above, reads **Ranking shown** when the page opens. While
+ranking is shown, crowded columns spill right by rank, and within a column
+the higher of two tasks ranked relative to each other sits above the other
+(section 5, "Layout"). Clicking it hides ranking: the button reads
+**Ranking hidden**, in the `primary` colour, and the board lays out by its
 links alone. Clicking it again shows ranking, putting back the plain
-**Ranking shown** item. Either way, the board relays with the usual glide, and Fit Next Up
+**Ranking shown** button. Either way, the board relays with the usual glide, and Fit Next Up
 and Fit Focus modes re-frame as after any other redraw. It is a view, never
 an edit: nothing about it is saved, and it is not a Ctrl+Z step.
 
-The Fit Focus button frames the focus (section 10) — the task card or
-task-group box drawn with the halo — as tightly as Fit frames the whole
-board. It is disabled, with an explanatory title, when nothing is drawn as
-the focus.
+**Fit Focus** frames the focus (section 10) — the task card or task-group
+box drawn with the halo — as tightly as the whole-board fit frames the whole
+board.
 
 - **GIVEN** a group has focus, **WHEN** "Fit Focus" mode is active, **THEN**
   the board zooms into the Next Up tasks in the group.
@@ -1387,28 +1494,27 @@ A group's Next Up tasks are its outstanding, awake members, at any depth of nest
 in the left-most column that holds any of them; Fit Focus frames exactly those
 cards. They sit vertically centred and left-aligned, with a very generous
 left margin — about one and a half task cards wide, at the same zoom as the
-cards — between them and any open Notes or Templates flyout, or the
-board's left edge when none is open. The zoom is the largest at which that
+cards — between them and the Notes flyout while it is open, or the
+board's left edge when it is closed. The zoom is the largest at which that
 margin and those cards together fit beside the flyout, so the rest of the
 group trails off to their right.
 A focused group with nothing outstanding left showing is framed whole, box and
-all, centred as Fit frames the board. A focused task is framed on its own, the
-same way.
+all, centred as the whole-board fit frames the board. A focused task is
+framed on its own, the same way.
 
-Like Fit, it is a deliberate view move and cancels position-hold. Completing
+It is a deliberate view move and cancels position-hold. Completing
 the drawn focus while another task or box carries a focus flag, with neither
 Fit Next Up nor Fit Focus mode on, makes the same move onto the new focus
 (section 6, "Completion").
 
 **Fit Focus is a mode that stays on**, the same way Fit Next Up is (below).
-Clicking Fit Focus frames the focus and turns the mode on, and the button
-stays highlighted for as long as the mode is on. While it is on, the board
-re-frames the focus, exactly as the button does, after every change that
+Focusing a task or group frames the new focus and turns the mode on. While
+it is on, the board re-frames the focus after every change that
 redraws the board — so ticking a focused group's Next Up tasks complete moves
 the view on to the group's next column, and completing or changing the focus
-moves the view onto the new focus. It also re-frames when a left-side flyout
+moves the view onto the new focus. It also re-frames when the Notes flyout
 opens or closes and when the window is resized. The mode turns off the same ways Fit Next Up mode does, with clicking
-Fit Next Up taking the place of clicking Fit Focus; it also turns off when
+Fit Next Up added to them; it also turns off when
 nothing is left drawn as the focus. At most one of Fit Next Up and Fit Focus
 mode is on at a time: turning one on turns the other off.
 
@@ -1420,16 +1526,15 @@ where left-drag actually pans. Everywhere else — a card, a port, an edge —
 the cursor still reflects what that spot does instead (pointer to select,
 crosshair to link, and so on).
 
-The Fit Next Up button sits alongside the Fit button rather than replacing it.
-It frames the same rectangle the Next Up Band tint covers — the band's column
+The Fit Next Up button frames the same rectangle the Next Up Band tint covers — the band's column
 plus its margins — so a task group's header and footer land in view along with
 the tasks in it. The zoom is the largest at which that whole rectangle fits in
 the visible part of the board. The band then sits vertically centred and as
 far left as it can go while staying fully in view: its left edge lands just
-right of whatever covers the board's left side — an open Notes or
-Templates flyout — or just inside the board's left edge when none is open. It
+right of the Notes flyout while it is open, or just inside the board's
+left edge when it is closed. It
 is disabled, with an explanatory title, when there is no Next Up Band because
-nothing is outstanding. Like Fit, it is a deliberate view move: it cancels
+nothing is outstanding. It is a deliberate view move: it cancels
 position-hold rather than fighting it (see "Position is held across rebuilds"
 below).
 
@@ -1440,7 +1545,7 @@ the button does, after every change that redraws the board: ticking a task
 complete or reopening it, an edit, an Undo, toggling the finished-work
 filter, and so on. So when finishing the last outstanding task in the band's
 column moves the band on to the next column, the view follows it there. It
-also re-frames when a left-side flyout opens or closes and when the window is
+also re-frames when the Notes flyout opens or closes and when the window is
 resized, so the band keeps its place just right of the flyout. Framing the
 band takes the place of position-hold and of the move onto a new focus when
 the drawn focus is completed (section 6, "Completion").
@@ -1450,7 +1555,7 @@ button's highlight:
 
 - panning the board yourself, by drag or otherwise
 - zooming by wheel
-- clicking Fit or Fit Focus
+- focusing a task or group, which turns Fit Focus mode on
 - anything else that pans the board to a particular task, such as clicking a
   row in the Notes panel
 - the whole-board fit that opening the page, Relink or opening a JSON file
@@ -1477,8 +1582,8 @@ the circle itself keeps its size on the board.
 **Position is held across rebuilds.** Any change that relays the board keeps the
 task you are working on in the same place on screen — the view pans to compensate,
 in step with the nodes' animation. If that task disappears, the nearest surviving
-task to the middle of the view is held instead. A deliberate view move — Fit,
-centring on a new task, a zoom, your own pan — calls the hold off rather than
+task to the middle of the view is held instead. A deliberate view move — the
+whole-board fit, centring on a new task, a zoom, your own pan — calls the hold off rather than
 fighting it.
 
 - **GIVEN** a task is in a task group, **WHEN** I complete that task (from its
@@ -1486,9 +1591,11 @@ fighting it.
   position on screen while the board rearranges around it.
 
 **A freshly opened board is fitted to the screen.** Opening the page,
-reconnecting with Relink, and opening a JSON file each frame the whole board
-exactly as the Fit button does, however far that has to zoom out. The fit
-lands after the webfonts finish loading, so the final framing matches the
+reconnecting with Relink, and opening a JSON file each make the
+**whole-board fit**: the whole board is centred in the visible part of the
+screen at the largest zoom at which all of it fits, however far that has to
+zoom out. Resizing the window makes the whole-board fit too, while neither
+Fit Next Up nor Fit Focus mode is on. The fit lands after the webfonts finish loading, so the final framing matches the
 board as it is actually drawn.
 
 Nodes glide to their new places on a structural edit; anything leaving fades out.
@@ -1502,7 +1609,7 @@ opens a small panel upward from above it listing every keyboard shortcut,
 one row per key, the key on the left and what it does on the right. The rows
 sit in four groups, each under a small heading naming where its keys work:
 **On the board**, **In any multi-line text box**, **In a note box or the
-scratchpad** and **In the Find box**. The panel lists exactly these rows, in
+scratchpad** and **In the search box**. The panel lists exactly these rows, in
 this order:
 
 | Group                          | Key         | Does                                                       |
@@ -1510,7 +1617,7 @@ this order:
 | On the board                   | T           | Toggle **Temporary** on the active task, gate, box or link |
 | On the board                   | Delete      | Delete the active task, gate, box or link                  |
 | On the board                   | N           | Add a new task, as **+ Task** does                         |
-| On the board                   | /           | Jump to the Find box                                       |
+| On the board                   | /           | Open the Search Card                                       |
 | On the board                   | Ctrl+Z      | Undo                                                       |
 | On the board                   | Ctrl+S      | Save now                                                   |
 | On the board                   | Esc         | Close what's open, innermost first                         |
@@ -1519,14 +1626,14 @@ this order:
 | In a note box or the scratchpad | Ctrl+L     | Add a checklist marker to the line, or tick / untick it    |
 | In a note box or the scratchpad | Enter      | On a checklist line, start the next item                   |
 | In a note box or the scratchpad | Ctrl+Enter | Save the note; in the scratchpad, save it as a task        |
-| In the Find box                | Enter       | Next match                                                 |
-| In the Find box                | Shift+Enter | Previous match                                             |
+| In the search box              | Enter       | Next match                                                 |
+| In the search box              | Shift+Enter | Previous match                                             |
 
 Each key behaves as described with its feature: Ctrl+L and Enter on a
 checklist line with the note checklists (section 10), Ctrl+Enter with each
-note box and the scratchpad, `/` and the Find box keys under section 6,
+note box and the scratchpad, `/` and the search box keys under section 6,
 "Search", and Ctrl+Z and Escape in section 9. Ctrl+S, when there are unsaved
-changes, saves to the linked file, or opens **Save as…** when no file is
+changes, saves to the linked file, or opens **Save as** when no file is
 linked; it works from inside a text field too. The panel grows no wider than the screen
 allows and scrolls when it is taller than the screen.
 
