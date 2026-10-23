@@ -1856,9 +1856,7 @@ whose Node Details Flyout is open, or the selected link.
     is replaced with `- [x] `.
   - **GIVEN** the cursor is on a line with an incomplete checkbox, **WHEN**
     Ctrl+L is pressed, **THEN** the checkbox gets checked **AND** the cursor
-    moves down to the next line containing an incomplete checkbox, landing at
-    the end of that line. With no incomplete checkbox on any line below, the
-    cursor moves to the end of its own line.
+    stays on that line, with the text it was in.
   - **GIVEN** the cursor is in either note text box in the flyout and on a
     line starting with `- [x] `, **WHEN** Ctrl+L is pressed, **THEN** `- [x] `
     is replaced with `- [ ] `.
@@ -1866,8 +1864,9 @@ whose Node Details Flyout is open, or the selected link.
     line, and is rewritten where it stands. A line starting with `- [ ]` or
     `- [x]` with no space after the bracket counts as starting with the
     marker too: Ctrl+L toggles its `[ ]` ↔ `[x]` and adds the space after
-    the bracket, so `- [ ]foo` becomes `- [x] foo`. When adding a marker or
-    unticking an item, the cursor stays with the text it was in. The box
+    the bracket, so `- [ ]foo` becomes `- [x] foo`. Whether Ctrl+L adds a
+    marker, ticks an item or unticks one, the cursor stays with the text it
+    was in. The box
     keeps focus; the change saves like any other typing
     in the box. Inside a note box, Ctrl+L acts on the note only.
   - **GIVEN** the Tunnel Vision screen or the Node Details Flyout showing a
