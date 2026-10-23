@@ -1091,6 +1091,8 @@ picking.
   the Task Card's **Tunnel Vision** button is clicked, **THEN** that task
   moves to first place and the others keep their order behind it.
 - The Node Details Flyout and the Task Card close as the screen opens.
+- T, with a task selected, does the same as this button (section 9,
+  "Keyboard shortcuts").
 
 **From a group's Task Card.** A group's Task Card holds the same **Tunnel
 Vision** button. On a group it opens **group Tunnel Vision**: the board
@@ -1227,6 +1229,9 @@ apart from the bid file.
   order once the bid has loaded.
 - A remembered task that is no longer on the board (deleted, or removed by
   **Reset**) drops out of the pick, and the rest keep their order.
+- The browser also remembers which kind of Tunnel Vision was opened last:
+  the Tunnel Vision screen, or group Tunnel Vision along with its group.
+  Bare T reopens it (section 9, "Keyboard shortcuts").
 
 **The scratchpad.** To the right of the picked tasks sits a **Scratchpad**
 — a blank text box for jotting down whatever comes up mid-work — with a
@@ -1614,7 +1619,7 @@ this order:
 
 | Group                          | Key         | Does                                                       |
 | ------------------------------ | ----------- | ---------------------------------------------------------- |
-| On the board                   | T           | Toggle **Temporary** on the active task, gate, box or link |
+| On the board                   | T           | Open **Tunnel Vision** on the active task, or with nothing selected, the last Tunnel Vision opened |
 | On the board                   | Delete      | Delete the active task, gate, box or link                  |
 | On the board                   | N           | Add a new task, as **+ Task** does                         |
 | On the board                   | /           | Open the Search Card                                       |
@@ -1667,15 +1672,23 @@ T, Delete and N, the single-key shortcuts, work as follows.
 The **active** item is the one currently selected: the task, gate or box
 whose Node Details Flyout is open, or the selected link.
 
-- **GIVEN** a task, gate or box is selected, **WHEN** T is pressed, **THEN**
-  its Temporary flag (`projectSpecific`) flips exactly as clicking the
-  flyout's **Temporary** button does — the card's temporary outline and the
-  button's pressed state follow, and it is one Ctrl+Z step.
-- **GIVEN** a link is selected, **WHEN** T is pressed, **THEN** its
-  temporary flag (`temp`) flips exactly as clicking the link panel's
-  temporary toggle does.
-- **GIVEN** nothing is selected, **WHEN** T is pressed, **THEN** nothing
+- **GIVEN** a task is selected, **WHEN** T is pressed, **THEN** the task
+  goes into the remembered Tunnel Vision pick and the Tunnel Vision screen
+  opens on it, exactly as clicking the Task Card's **Tunnel Vision** button
+  does (section 6, "Tunnel Vision", "From the Task Card"). A Tunnel Vision
+  pick in progress ends first.
+- **GIVEN** nothing is selected, **WHEN** T is pressed, **THEN** the
+  Tunnel Vision opened last opens again: the Tunnel Vision screen on the
+  remembered pick, or group Tunnel Vision on the remembered group (section
+  6, "Tunnel Vision", "The remembered pick"). A Tunnel Vision pick in
+  progress ends first, and the Tunnel Vision screen closes group Tunnel
+  Vision as it opens.
+- **GIVEN** nothing is selected, and the Tunnel Vision opened last has
+  nothing left to show — an empty remembered pick, or a remembered group
+  that is gone or holds no tasks — **WHEN** T is pressed, **THEN** nothing
   happens.
+- **GIVEN** the selected item is a gate, box, template or link, **WHEN** T
+  is pressed, **THEN** nothing happens.
 - **GIVEN** a task, gate or box is selected, **WHEN** Delete is pressed,
   **THEN** it is deleted straight away — parents rejoined to
   children, anything it held freed, the flyout closed — as one Ctrl+Z step.
