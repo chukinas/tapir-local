@@ -17,67 +17,62 @@
 
 <div class="shell">
   <header id="navCard" class="navbar fixed top-[92px] left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-32px)] min-h-0
-                               flex-col flex-nowrap items-center gap-2 px-4 py-2.5 bg-info rounded-box border border-base-300 shadow-xl" hidden>
-    <div class="join" id="sideTabs">
-      <button id="notesToggle" class="btn btn-sm join-item" aria-expanded="false"
-              title="Notes flagged for the list" hidden><span></span></button>
-      <button id="tmplToggle" class="btn btn-sm join-item" aria-expanded="false"
-              title="Tasks kept for reuse — inject a copy onto the board"><span>Templates</span></button>
+                               flex-col flex-nowrap items-center gap-0 px-4 py-2.5 bg-info rounded-box shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)]" hidden>
+    <button type="button" id="searchToggle" aria-controls="searchCard"
+            class="btn btn-sm h-7 justify-start btn-ghost w-full border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                   transition-colors duration-150 ease-out"
+            title="Find a task (/)"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.5 12.5 L18 18"/></g></svg><span>Search</span></button>
+    <button id="notesToggle" class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                     transition-colors duration-150 ease-out" aria-expanded="false"
+            title="Notes flagged for the list" hidden><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 2 H12 L16 6 V18 H4 Z M12 2 V6 H16"/></g></svg><span></span></button>
+    <button id="tmplToggle" class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                   transition-colors duration-150 ease-out" aria-expanded="false" aria-controls="templatesCard"
+            title="Tasks kept for reuse — inject a copy onto the board"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2" y="5" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="9" y="12" width="6" height="6" rx="1"/><rect x="11.5" y="2" width="6" height="6" rx="1" transform="rotate(25 14.5 5)"/></g></svg><span>Templates</span></button>
+    <hr class="w-full mt-4 mb-1 border-0 border-t border-white/30">
+    <div role="group" aria-labelledby="viewsHeader" class="flex flex-col items-center gap-0 w-full">
+      <h2 id="viewsHeader" class="self-start mt-1 pl-3 text-lg font-semibold text-white">Views</h2>
+      <button id="fitNextUp" class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                    transition-colors duration-150 ease-out" title="Fit the Next Up Band to view"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6 V2 H6 M14 2 H18 V6 M18 14 V18 H14 M6 18 H2 V14"/><rect x="8" y="5" width="4" height="10" rx="1"/></g></svg><span>Fit Next Up</span></button>
+      <button id="tunnel" class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                 transition-colors duration-150 ease-out" aria-pressed="false"
+              title="Pick up to three tasks to work on with everything else blacked out"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18 V10 A8 8 0 0 1 18 10 V18 M6 18 V10 A4 4 0 0 1 14 10 V18 M2 10 H6 M14 10 H18 M3.07 6 L6.54 8 M6 3.07 L8 6.54 M10 2 V6 M14 3.07 L12 6.54 M16.93 6 L13.46 8 M2 14 H6 M14 14 H18 M1 18 H19"/></g></svg><span>Tunnel Vision</span></button>
+      <button id="tunnelStart" class="btn btn-sm justify-start btn-primary border-0 text-white shadow-none
+                                      transition-colors duration-150 ease-out" hidden disabled
+              title="Pick at least one task first">Start!</button>
+      <button type="button" id="hideFilter" aria-pressed="false"
+              class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                     transition-colors duration-150 ease-out"
+              title="Show or hide completed tasks, out-of-scope work and passed gates"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><defs><mask id="completedIconMask"><rect width="20" height="20" fill="white"/><rect x="6.5" y="6.5" width="12" height="12" rx="2.5" fill="black"/></mask></defs><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="9" height="9" rx="1.5" mask="url(#completedIconMask)"/><rect x="8.5" y="8.5" width="9" height="9" rx="1.5"/><path d="M10.6 13.1 L12.4 14.9 L15.4 11.1"/></g></svg><span></span></button>
+      <button type="button" id="snoozeFilter" aria-pressed="false"
+              class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                     transition-colors duration-150 ease-out"
+              title="Show or hide snoozed tasks"></button>
+      <button type="button" id="priority" aria-pressed="false"
+              class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                     transition-colors duration-150 ease-out"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5 H17 M3 10 H13 M3 15 H9"/></g></svg><span>Ranking shown</span></button>
     </div>
-    <div class="join">
-      <button id="fitFocus" class="btn btn-sm join-item" title="Fit the focus to view">Fit Focus</button>
-      <button id="fitNextUp" class="btn btn-sm join-item" title="Fit the Next Up Band to view">Fit Next Up</button>
-      <button id="fit" class="btn btn-sm join-item" title="Fit graph to view">Fit</button>
-    </div>
-    <button id="prereqs" class="btn btn-sm" aria-pressed="false" disabled>Prereqs</button>
-    <button id="tunnel" class="btn btn-sm" aria-pressed="false"
-            title="Pick up to three tasks to work on with everything else blacked out"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18 V10 A8 8 0 0 1 18 10 V18 M6 18 V10 A4 4 0 0 1 14 10 V18 M2 10 H6 M14 10 H18 M3.07 6 L6.54 8 M6 3.07 L8 6.54 M10 2 V6 M14 3.07 L12 6.54 M16.93 6 L13.46 8 M2 14 H6 M14 14 H18 M1 18 H19"/></g></svg><span>Tunnel Vision</span></button>
-    <button id="tunnelStart" class="btn btn-sm btn-primary" hidden disabled
-            title="Pick at least one task first">Start!</button>
-    <div class="brand flex-col items-center">
-      <span class="filegroup join">
-        <button id="relink" class="btn btn-sm btn-primary join-item" title="Grant write access and reconnect to this file" hidden>Relink</button>
-        <span class="badge" id="dirty" hidden>unsaved</span>
-        <span class="filemore">
-          <button id="fileMore" class="btn btn-sm join-item" aria-haspopup="true" aria-expanded="false" title="File" aria-label="File menu">…</button>
-          <div id="fileMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
-            <ul class="menu menu-sm w-full p-0">
-              <li><button type="button" id="openFile">Open</button></li>
-              <li><button type="button" id="save" disabled>Save now</button></li>
-              <li><button type="button" id="saveAs">Save as…</button></li>
-              <li><button type="button" id="closeFile" disabled>Close</button></li>
-              <li class="sep" role="separator"></li>
-              <li><button type="button" id="resetBid">Reset</button></li>
-            </ul>
-            <p id="resetWhat" class="text-xs text-error" hidden></p>
-          </div>
-        </span>
-      </span>
+    <hr class="w-full mt-4 mb-1 border-0 border-t border-white/30">
+    <div role="group" aria-labelledby="filesHeader" class="brand flex-col items-center gap-0 w-full">
+      <h2 id="filesHeader" class="self-start mt-1 pl-3 text-lg font-semibold text-white">Files</h2>
+      <button id="relink" class="btn btn-sm justify-start btn-primary border-0 text-white shadow-none
+                                 transition-colors duration-150 ease-out" title="Grant write access and reconnect to this file" hidden>Relink</button>
+      <button type="button" id="openFile" class="btn btn-sm h-7 justify-start btn-ghost w-full border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                                 transition-colors duration-150 ease-out"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 16 V4 H8 L10 6 H16 V9 M2 16 L5 9 H19 L16 16 Z"/></g></svg><span>Open</span></button>
+      <button type="button" id="save" class="btn btn-sm h-7 justify-start btn-ghost w-full border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                             transition-colors duration-150 ease-out" disabled><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 3 H14 L17 6 V17 H3 Z M6 3 V7 H13 V3 M6 17 V11 H14 V17"/></g></svg><span>Save now</span></button>
+      <button type="button" id="saveAs" class="btn btn-sm h-7 justify-start btn-ghost w-full border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                               transition-colors duration-150 ease-out"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M9 17 H3 V3 H12 L15 6 V9 M6 3 V7 H11 V3 M11 17 V15 L16.5 9.5 L18.5 11.5 L13 17 Z"/></g></svg><span>Save as</span></button>
+      <button type="button" id="closeFile" class="btn btn-sm h-7 justify-start btn-ghost w-full border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                                  transition-colors duration-150 ease-out" disabled><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M2 5 H8 L10 7 H18 V16 H2 Z M8 9.5 L12 13.5 M12 9.5 L8 13.5"/></g></svg><span>Close</span></button>
+      <button type="button" id="resetBid" class="btn btn-sm h-7 justify-start btn-ghost w-full border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                                                 transition-colors duration-150 ease-out"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12 A9 9 0 1 0 12 3 A9.75 9.75 0 0 0 5.26 5.74 L3 8 M3 3 V8 H8"/></g></svg><span>Reset</span></button>
+      <p id="resetWhat" class="text-xs text-white" hidden></p>
       <span class="badge badge-sm badge-outline badge-warning warn" id="warn" tabindex="0" hidden></span>
-    </div>
-    <div class="tools flex-col">
-      <label class="find input input-sm">
-        <input id="search" type="text" placeholder="Find a task…" aria-label="Find a task"
-               spellcheck="false" autocomplete="off">
-        <span class="hits" id="hits"></span>
-        <button id="clearSearch" class="btn btn-ghost btn-xs btn-circle" hidden aria-label="Clear search" title="Clear search">×</button>
-      </label>
-      <span class="viewmore">
-        <button id="viewMore" class="btn btn-sm" aria-haspopup="true" aria-expanded="false" title="View" aria-label="View menu">…</button>
-        <div id="viewMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
-          <ul class="menu menu-sm w-full p-0">
-            <li><button type="button" id="hideFilter" aria-pressed="false"
-                        title="Show or hide completed tasks, out-of-scope work and passed gates"></button></li>
-            <li><button type="button" id="snoozeFilter" aria-pressed="false"
-                        title="Show or hide snoozed tasks"></button></li>
-            <li><button type="button" id="priority" aria-pressed="false">Ranking shown</button></li>
-          </ul>
-        </div>
-      </span>
     </div>
   </header>
 
-  <main class="bg-base-300 transition-colors duration-200 [&:has(>#canvas.groupTunnelVision)]:bg-[color-mix(in_oklch,var(--color-base-300),black_80%)]">
+  <main class="bg-base-300 transition-colors duration-200 [&:has(>#canvas.groupTunnelVision)]:bg-[color-mix(in_oklch,var(--color-base-300),black_80%)]
+               [&:has(>#canvas.prereqsView)]:bg-[color-mix(in_oklch,var(--color-base-300),black_80%)]">
     <svg id="canvas" role="img" aria-label="Directed graph, laid out left to right">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -95,7 +90,7 @@
         <g id="gEdges"></g>
         <g id="gGroups"></g>
         <g id="gGates"></g>
-        <g id="gBand" class="[svg.groupTunnelVision_&]:opacity-25"></g>
+        <g id="gBand" class="[svg.groupTunnelVision_&]:opacity-25 [svg.prereqsView_&]:opacity-25"></g>
         <g id="gEdgesTop"></g>
         <g id="gNodes"></g>
         <g id="gTitleGhosts"></g>
@@ -110,17 +105,38 @@
       </div>
     </div>
 
-    <div id="emptyHint" hidden>No file open — click the logo, then choose Open from the file … menu.</div>
+    <div id="emptyHint" hidden>No file open — click the logo, then click Open.</div>
     <span id="fileTag" class="absolute left-4 bottom-4 z-[2] max-w-[calc(50%-60px)] truncate font-[family-name:var(--mono)]
                               text-[11.5px] tracking-[.02em] text-[var(--ui-soft)] [&.nofile]:italic [&.nofile]:text-[var(--ui-muted)]">no file linked</span>
-    <button id="addNode" class="btn btn-circle btn-lg btn-info shadow-lg origin-bottom hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100
+    <button id="addNode" class="btn btn-circle btn-lg btn-info shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] origin-bottom hover:scale-105 hover:shadow-[3px_3px_3px_rgba(0,0,0,0.35),5px_5px_8px_-1px_rgba(0,0,0,0.25),0_0_36px_6px_rgba(0,0,0,0.22)] hover:brightness-110 active:scale-100
                                [transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1),filter_150ms_ease-out,box-shadow_150ms_ease-out]
                                [body:has(#taskCard.show)_&]:translate-y-[calc(100%+2rem)] [body:has(#taskCard.show)_&]:scale-60
+                               [body:has(#searchCard.show)_&]:translate-y-[calc(100%+2rem)] [body:has(#searchCard.show)_&]:scale-60
+                               [body:has(#searchCard.show)_&]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
                                [body:has(#taskCard.show)_&]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
-                               motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none
+                               motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none motion-reduce:[body:has(#searchCard.show)_&]:transition-none
                                [body:has(#canvas.groupTunnelVision)_&]:brightness-25 [body:has(#canvas.groupTunnelVision)_&]:pointer-events-none" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+    <div id="searchCard" class="card card-sm absolute left-1/2 bottom-0 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)] scale-60 origin-bottom
+                                w-[min(440px,calc(100%-32px))] min-h-14 rounded-b-none bg-info shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-in
+                                motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
+                                [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
+                                [body:has(#taskCard.show)_&.show]:translate-y-[calc(100%+2rem)] [body:has(#taskCard.show)_&.show]:scale-60
+                                [body:has(#taskCard.show)_&.show]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
+                                motion-reduce:[&.show]:transition-none" aria-label="Search">
+      <div class="card-body flex-row items-center gap-2 px-4 py-3">
+        <label class="find input input-sm flex-1">
+          <input id="search" type="text" placeholder="Find a task…" aria-label="Find a task"
+                 spellcheck="false" autocomplete="off">
+          <span class="hits" id="hits"></span>
+        </label>
+        <button type="button" id="closeSearch"
+                class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md
+                       transition duration-150 ease-out hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                title="Close search (Esc)" aria-label="Close search"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
     <div id="taskCard" class="card card-sm absolute left-1/2 bottom-0 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)] scale-60 origin-bottom
-                              min-h-14 rounded-b-none bg-info shadow-xl transition-transform duration-150 ease-in
+                              min-h-14 rounded-b-none bg-info shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-in
                               motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
                               [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
                               motion-reduce:[&.show]:transition-none" aria-label="Task">
@@ -130,6 +146,9 @@
                        mr-4 border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
                 aria-label="Delete task" title="Delete task"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M3 5 H17 M8 5 V3 H12 V5 M5 5 L6 17 H14 L15 5 M8.5 8.5 V14 M11.5 8.5 V14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" id="taskCardPrereqs" aria-pressed="false"
+                class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] [&.on]:[--btn-color:var(--color-primary)] border-0 text-white shadow-md transition duration-150 ease-out
+                       hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100">Prereqs</button>
         <button type="button" id="taskCardAddPrerequisite"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
@@ -146,14 +165,49 @@
     </div>
     <button id="logoButton" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
             aria-controls="navCard" title="Menu"
-            class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-24 h-18 p-0 border-0 rounded-[14px] overflow-hidden cursor-pointer shadow-lg bg-info transition duration-150 ease-out hover:scale-105 hover:shadow-xl hover:brightness-110 active:scale-100
+            class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-24 h-18 p-0 border-0 rounded-[14px] overflow-hidden cursor-pointer shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] bg-info origin-top hover:scale-105 hover:shadow-[3px_3px_3px_rgba(0,0,0,0.35),5px_5px_8px_-1px_rgba(0,0,0,0.25),0_0_36px_6px_rgba(0,0,0,0.22)] hover:brightness-110 active:scale-100
+                   [transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1),filter_150ms_ease-out,box-shadow_150ms_ease-out]
+                   [body:has(#templatesCard.show)_&]:-translate-y-[calc(100%+2rem)] [body:has(#templatesCard.show)_&]:scale-60
+                   [body:has(#templatesCard.show)_&]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
+                   motion-reduce:transition-none motion-reduce:[body:has(#templatesCard.show)_&]:transition-none
                    [body:has(#canvas.groupTunnelVision)_&]:brightness-25 [body:has(#canvas.groupTunnelVision)_&]:pointer-events-none"><img
             src="src/logo.svg" alt="" class="block size-full"></button>
+    <div id="templatesCard" class="card card-sm absolute left-1/2 top-0 z-[21] -translate-x-1/2 -translate-y-[calc(100%+2rem)] scale-60 origin-top
+                                   w-[min(520px,calc(100%-32px))] rounded-t-none bg-info text-white shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-in
+                                   [body:has(#inspector.show)_&]:left-[calc((100%-min(400px,100%))/2)]
+                                   [body:has(#inspector.show)_&]:w-[min(520px,calc(100%-min(400px,100%)-32px))]
+                                   motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
+                                   [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
+                                   motion-reduce:[&.show]:transition-none" aria-label="Templates">
+      <div class="card-body gap-2 px-4 py-3">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold">Templates</span>
+          <button id="addTmpl" type="button"
+                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] ml-auto border-0 text-white shadow-md transition duration-150 ease-out
+                         hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                  title="Add a new template" aria-label="Add a new template"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 V17 M3 10 H17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+          <button id="closeTmpl" type="button"
+                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
+                         hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                  title="Close Templates (Esc)" aria-label="Close Templates"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+        </div>
+        <ul id="tmplList" class="m-0 p-0 list-none max-h-[50vh] overflow-y-auto"></ul>
+        <div id="tmplEmpty" class="py-1 text-sm text-white/80" hidden></div>
+      </div>
+    </div>
     <button type="button" id="groupTunnelVisionClose"
             class="btn btn-circle btn-lg absolute top-4 right-5 z-[2] hidden [body:has(#canvas.groupTunnelVision)_&]:inline-flex
                    [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1.25rem)]"
             aria-label="Exit Tunnel Vision" title="Exit Tunnel Vision (Esc)">×</button>
+    <button type="button" id="prereqsClose"
+            class="btn btn-circle btn-lg absolute top-4 right-5 z-[2] hidden [body:has(#canvas.prereqsView)_&]:inline-flex
+                   [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1.25rem)]"
+            aria-label="Exit Prereqs" title="Show the whole board again (Esc)">×</button>
     <div id="toast" class="alert" role="status" hidden></div>
+    <div id="savedNotice" aria-hidden="true"
+         class="fixed top-4 right-4 z-[1002] pointer-events-none rounded-field bg-info px-3 py-1.5 text-sm text-white shadow-md
+                opacity-0 -translate-y-2 transition duration-200 ease-out [&.show]:opacity-100 [&.show]:translate-y-0 motion-reduce:transition-none
+                [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1rem)]">Saved</div>
     <div id="msg" class="sr-only" role="status"></div>
 
     <div class="panel floating bg-base-100 rounded-box border border-base-300 shadow-xl" id="linkbar" role="status">
@@ -186,6 +240,7 @@
       <div id="edgeNote" class="hint mt-2"></div>
       <div class="row mt-2">
         <button id="rankEdge" class="btn btn-sm">Make rank</button>
+        <button id="edgeCardPrereqs" type="button" class="btn btn-sm" aria-pressed="false">Prereqs</button>
       </div>
     </div>
 
@@ -308,16 +363,6 @@
       </div>
     </dialog>
 
-    <div class="panel flyout left bg-base-100 border-r border-base-300 shadow-xl" id="tmplPanel" aria-label="Templates">
-      <div class="panelhead">
-        <span>Templates</span>
-        <button id="addTmpl" class="btn btn-xs btn-square ml-auto"
-                title="Add a new template" aria-label="Add a new template">+</button>
-        <button id="closeTmpl" class="btn btn-ghost btn-xs btn-square" aria-label="Close">×</button>
-      </div>
-      <ul id="tmplList"></ul>
-      <div id="tmplEmpty" hidden></div>
-    </div>
 
     <div class="panel flyout left bg-base-100 border-r border-base-300 shadow-xl" id="notesPanel" aria-label="Listed notes">
       <div class="panelhead">
@@ -357,7 +402,7 @@
       <tr><td><kbd class="kbd kbd-sm">T</kbd></td><td>Toggle <b>Temporary</b> on the active task, gate, box or link</td></tr>
       <tr><td><kbd class="kbd kbd-sm">Delete</kbd></td><td>Delete the active task, gate, box or link</td></tr>
       <tr><td><kbd class="kbd kbd-sm">N</kbd></td><td>Add a new task, as <b>+ Task</b> does</td></tr>
-      <tr><td><kbd class="kbd kbd-sm">/</kbd></td><td>Jump to the Find box</td></tr>
+      <tr><td><kbd class="kbd kbd-sm">/</kbd></td><td>Open the Search Card</td></tr>
       <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">Z</kbd></td><td>Undo</td></tr>
       <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">S</kbd></td><td>Save now</td></tr>
       <tr><td><kbd class="kbd kbd-sm">Esc</kbd></td><td>Close what's open, innermost first</td></tr>
@@ -368,7 +413,7 @@
       <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">L</kbd></td><td>Add a checklist marker to the line, or tick / untick it</td></tr>
       <tr><td><kbd class="kbd kbd-sm">Enter</kbd></td><td>On a checklist line, start the next item</td></tr>
       <tr><td><kbd class="kbd kbd-sm">Ctrl</kbd>+<kbd class="kbd kbd-sm">Enter</kbd></td><td>Save the note; in the scratchpad, save it as a task</td></tr>
-      <tr class="grp"><th colspan="2">In the Find box</th></tr>
+      <tr class="grp"><th colspan="2">In the search box</th></tr>
       <tr><td><kbd class="kbd kbd-sm">Enter</kbd></td><td>Next match</td></tr>
       <tr><td><kbd class="kbd kbd-sm">Shift</kbd>+<kbd class="kbd kbd-sm">Enter</kbd></td><td>Previous match</td></tr>
     </table>

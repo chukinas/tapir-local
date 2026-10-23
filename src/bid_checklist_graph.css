@@ -85,40 +85,13 @@ body {
 
 /* ---------- nav ---------- */
 
-.brand { display: flex; gap: 10px; }
-
-/* Relink, the save-state badge and the file menu's ellipsis: one joined control */
-.filegroup { align-self: center; }
-.filemore { position: relative; display: flex; }
-#dirty {
-  height: 2rem;
-  padding-inline: 11px;
-  font-size: 13px;
-  cursor: default;
-  border-start-start-radius: var(--join-ss, 0);
-  border-start-end-radius: var(--join-se, 0);
-  border-end-end-radius: var(--join-ee, 0);
-  border-end-start-radius: var(--join-es, 0);
-}
-#relink[hidden] + #dirty[hidden] + .filemore #fileMore {
-  --join-ss: var(--radius-field);
-  --join-es: var(--radius-field);
-}
+.brand { display: flex; }
 
 /* the loop warning: hover lights the loop, click zooms to it */
 .brand .warn { font-family: var(--mono); letter-spacing: .04em; }
 .brand .warn.live { cursor: pointer; --badge-color: var(--color-error); }
 
-#prereqs {
-  max-width: 220px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 
-.tools { display: flex; gap: 6px; align-items: center; }
-
-.find { width: 210px; }
 .find input { min-width: 0; }
 .find:has(#search.on) { border-color: var(--color-primary); }
 .hits {
@@ -141,12 +114,6 @@ body {
   min-width: 190px;
   padding: 6px;
 }
-/* the view menu hangs from the nav's right end, so it opens leftward */
-.viewmore { position: relative; display: flex; }
-#viewMenu { left: auto; right: 0; }
-#viewMenu li[hidden] { display: none; }
-/* a view toggle switched away from its default takes the primary colour */
-#viewMenu button.on { color: var(--color-primary); font-weight: 600; }
 #moreMenu { z-index: 6; }
 .popmenu .menu li.sep { height: 1px; margin: 4px 2px; background: var(--ui-line); }
 .popmenu .menu button:disabled { opacity: .45; cursor: not-allowed; background: none; }
@@ -349,22 +316,16 @@ body {
 }
 #edgeKind { margin-bottom: 12px; }
 
-/* The notes and Templates flyouts occupy the same corner (only one
-   open at once), so slide the edge-card clear of whichever is open instead
-   of letting it sit on top of it. */
-main { --notes-w: min(400px, 100%); --tmpl-w: min(400px, 100%); }
+/* The notes flyout shares the left corner with the edge-card, so slide the
+   edge-card clear of it instead of letting it sit on top of it. */
+main { --notes-w: min(400px, 100%); }
 main.notes-open #edgeCard {
   left: calc(var(--notes-w) + 16px);
   width: min(340px, calc(100% - var(--notes-w) - 32px));
 }
-main.tmpl-open #edgeCard {
-  left: calc(var(--tmpl-w) + 16px);
-  width: min(340px, calc(100% - var(--tmpl-w) - 32px));
-}
 /* Too narrow to sit side by side: let the details box win the overlap. */
 @media (max-width: 800px) {
-  main.notes-open #edgeCard,
-  main.tmpl-open #edgeCard {
+  main.notes-open #edgeCard {
     left: 16px;
     width: min(340px, calc(100% - 32px));
     z-index: 4;
@@ -602,10 +563,10 @@ main.tmpl-open #edgeCard {
 
 /* ---------- notes panel ---------- */
 
-#notesList, #tmplList { overflow-y: auto; padding: 6px; margin: 0; list-style: none; }
+#notesList { overflow-y: auto; padding: 6px; margin: 0; list-style: none; }
 #notesList li { padding: 9px 10px; border-radius: var(--radius-field); cursor: pointer; }
 #notesList li:hover { background: var(--color-base-200); }
-#notesList li + li, #tmplList li + li { border-top: 1px solid var(--ui-line); border-radius: 0; }
+#notesList li + li { border-top: 1px solid var(--ui-line); border-radius: 0; }
 #notesList .who { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
 #notesList .body {
   font-family: var(--mono);
@@ -623,21 +584,7 @@ main.tmpl-open #edgeCard {
   color: var(--ui-muted);
   margin-top: 4px;
 }
-#notesEmpty, #tmplEmpty { padding: 16px 14px; font-size: 13px; color: var(--ui-soft); }
-
-/* ---------- Templates ---------- */
-
-#tmplList li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  border-radius: var(--radius-field);
-}
-#tmplList li.sel { background: var(--color-base-200); }
-.tmplDesc { flex: 1; cursor: pointer; line-height: 1.4; }
-.tmplDesc:hover { text-decoration: underline; }
-#tmplList li.sel .tmplDesc { font-weight: 600; }
+#notesEmpty { padding: 16px 14px; font-size: 13px; color: var(--ui-soft); }
 
 /* ---------- Tunnel Vision ---------- */
 

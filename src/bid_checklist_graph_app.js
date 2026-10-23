@@ -1972,7 +1972,6 @@
     const hits = $("hits");
     hits.textContent = query ? (hitList.length ? hitList.length + " found" : "none") : "";
     hits.classList.toggle("none", !!query && !hitList.length);
-    $("clearSearch").hidden = !query;
     $("search").classList.toggle("on", !!query);
     paint();
   }
@@ -2028,11 +2027,9 @@
   let viewMode = null;          // "nextUp" | "focus" | null
   function setViewMode(mode) {
     viewMode = mode;
-    [["fitNextUp", "nextUp"], ["fitFocus", "focus"]].forEach(([id, m]) => {
-      const b = $(id);
-      b.classList.toggle("on", mode === m);
-      b.setAttribute("aria-pressed", String(mode === m));
-    });
+    const b = $("fitNextUp");
+    b.classList.toggle("on", mode === "nextUp");
+    b.setAttribute("aria-pressed", String(mode === "nextUp"));
   }
 
   // Pan so the anchor lands back where it was: the task you had open, or —
@@ -2628,8 +2625,8 @@
   function refreshFilter() {
     const b = $("hideFilter");
     const n = G ? G.inactiveCount : 0;
-    b.parentElement.hidden = n === 0;
-    b.textContent = hideInactive ? "Completed tasks hidden" : "Completed tasks shown";
+    b.hidden = n === 0;
+    b.querySelector("span").textContent = hideInactive ? "Completed tasks hidden" : "Completed tasks shown";
     b.classList.toggle("on", !hideInactive);
     b.setAttribute("aria-pressed", String(!hideInactive));
   }
@@ -2645,7 +2642,7 @@
 
   function refreshSnoozeFilter() {
     const b = $("snoozeFilter");
-    b.parentElement.hidden = !(G && G.snoozedCount);
+    b.hidden = !(G && G.snoozedCount);
     b.textContent = hideSnoozed ? "Snoozed tasks hidden" : "Snoozed tasks shown";
     b.classList.toggle("on", !hideSnoozed);
     b.setAttribute("aria-pressed", String(!hideSnoozed));
@@ -2759,26 +2756,33 @@
     return null;
   }
 
-  function prereqName(p) {
-    if (p.uuid) return short(p.uuid);
-    return (p.tag !== undefined ? "tag “" + p.tag + "”" : short(p.from)) + " → " + short(p.to);
-  }
+  function samePrereq(a, b) { return !!a && !!b && JSON.stringify(a) === JSON.stringify(b); }
 
+  // The Prereqs buttons live on the Task Card and the link card, so each acts
+  // on its own selection: lit while the view is built for it.
   function refreshPrereqs() {
-    const b = $("prereqs");
-    const on = !!prereqFor;
-    b.textContent = on ? "Prereqs: " + prereqName(prereqFor) : "Prereqs";
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
-    b.disabled = !on && !(G && prereqPick());
-    b.title = on ? "Show the whole board again"
-      : b.disabled ? "Select a task, box, gate or link to show only what it waits on"
-      : "Show only the selection and everything it waits on";
+    boardClasses.toggle("prereqsView", !!prereqFor);   // darkens the board and shows its ×
+    const pick = G ? prereqPick() : null;
+    const mine = samePrereq(pick, prereqFor);
+    ["taskCardPrereqs", "edgeCardPrereqs"].forEach((id) => {
+      const b = $(id);
+      b.classList.toggle("on", mine);
+      b.setAttribute("aria-pressed", String(mine));
+      b.title = mine ? "Show the whole board again" : "Show only this and everything it waits on";
+    });
+    const n = selected && G ? G.allById.get(selected) : null;
+    $("taskCardPrereqs").hidden = !pick || !!selEdge || !n || !!n.template || !!n.synthetic;
   }
 
+  // From a card: show the selection's chain, or the whole board again when
+  // the chain on show is already the selection's.
   function togglePrereqs() {
+    const pick = prereqPick();
+    setPrereqs(samePrereq(pick, prereqFor) ? null : pick);
+  }
+
+  function setPrereqs(next) {
     const keep = selected, keepEdge = selEdge;
-    const next = prereqFor ? null : prereqPick();
     if (!prereqFor && !next) return;
     prereqFor = next;
     if (next) groupTunnelVisionFor = null;
@@ -2894,7 +2898,7 @@
                    { keepView: true, keepFilter: true, select: id },
                    "making a template")) return;
     setDirty(true);
-    setTmplPanel(true);
+    setTemplatesCard(true);
     note("Template made from " + short(uuid) + " — Ctrl+Z to undo.");
   }
 
@@ -2946,15 +2950,17 @@
     G.templates.forEach((t) => {
       const li = document.createElement("li");
       li.dataset.uuid = t.uuid;
+      li.className = "flex items-center gap-2.5 px-2.5 py-1.5 rounded-field [&+&]:border-t [&+&]:border-white/25 [&.sel]:bg-white/20";
       li.classList.toggle("sel", selected === t.uuid);
       const desc = document.createElement("span");
-      desc.className = "tmplDesc";
+      desc.className = "flex-1 cursor-pointer leading-snug hover:underline [.sel>&]:font-semibold";
       desc.textContent = t.description || t.uuid;
       desc.title = "Open this template";
       desc.addEventListener("click", () => select(t.uuid));
       const inj = document.createElement("button");
       inj.type = "button";
-      inj.className = "btn btn-xs";
+      inj.className = "btn btn-xs btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md"
+        + " transition duration-150 ease-out hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100";
       inj.textContent = "Inject";
       inj.title = "Put a temporary copy of this task on the board";
       inj.addEventListener("click", () => injectTemplate(t.uuid));
@@ -3245,28 +3251,18 @@
 
   let saveTimer = null, saving = false, queued = false;
 
-  function setState(kind, text) {
-    const el = $("dirty");
-    el.hidden = false;
-    el.className = "badge join-item " + { ok: "badge-ghost", busy: "badge-neutral", warn: "badge-warning", bad: "badge-error" }[kind];
-    el.textContent = text;
-  }
-
-  function showState() {
-    if (!fileHandle) {
-      if (dirty) setState("warn", "unsaved — no file linked");
-      else { $("dirty").hidden = true; }
-      return;
-    }
-    if (saving) setState("busy", "saving…");
-    else if (dirty) setState("warn", "saving…");
-    else setState("ok", "saved");
+  // A brief "Saved" in the top-right corner after each write to the file;
+  // another save while it shows keeps it up.
+  let savedTimer = null;
+  function flashSaved() {
+    $("savedNotice").classList.add("show");
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => $("savedNotice").classList.remove("show"), 1500);
   }
 
   function setDirty(v) {
     dirty = v;
     $("save").disabled = !(v && CAN_SAVE_FILES);
-    showState();
     if (v && fileHandle) scheduleSave();
   }
 
@@ -3279,19 +3275,17 @@
     if (!fileHandle || !dirty) return;
     if (saving) { queued = true; return; }
     saving = true;
-    showState();
     try {
       const w = await fileHandle.createWritable();
       await w.write(serialize());
       await w.close();
       dirty = false;
       saving = false;
-      showState();
       $("save").disabled = true;
+      flashSaved();
     } catch (err) {
       saving = false;
-      setState("bad", "save failed");
-      toast("Could not write " + fileHandle.name + ": " + err.message + " — use Save as… instead.", true);
+      toast("Could not write " + fileHandle.name + ": " + err.message + " — use Save as instead.", true);
       return;
     }
     if (queued) { queued = false; scheduleSave(); }
@@ -3757,7 +3751,7 @@
   function refreshPriority() {
     const b = $("priority");
     // highlighted while ranking is hidden
-    b.textContent = priorityView ? "Ranking shown" : "Ranking hidden";
+    b.querySelector("span").textContent = priorityView ? "Ranking shown" : "Ranking hidden";
     b.classList.toggle("on", !priorityView);
     b.setAttribute("aria-pressed", String(!priorityView));
     b.title = priorityView
@@ -3804,7 +3798,7 @@
     deselect();
     closeTgPanel();
     setNotesPanel(false);
-    setTmplPanel(false);
+    setTemplatesCard(false);
     tunnelVisionPick = tunnelVisionRemembered();
     boardClasses.add("tunnelVisionPicking");
     refreshTvPick();
@@ -5148,7 +5142,7 @@
     const rows = G.allNodes.filter((n) => n.pinned && n.notes);
     $("notesCount").textContent = rows.length ? rows.length : "";
     $("notesToggle").hidden = rows.length === 0 && !$("notesPanel").classList.contains("open");
-    $("notesToggle").firstChild.textContent = "Notes";
+    $("notesToggle").querySelector("span").textContent = "Notes";
 
     empty.hidden = rows.length > 0;
     if (!rows.length) {
@@ -5371,7 +5365,6 @@
     $("relink").hidden = true;
     $("closeFile").disabled = false;
     setFileTag(handle.name);
-    showState();
   }
 
   async function adopt(handle, load) {
@@ -5774,8 +5767,7 @@
     const r = svg.getBoundingClientRect();
     if (!G || !G.band || !r.width) return null;
     const pad = 48, gap = 16;
-    const panel = [notesPanel, tmplPanel].find((p) => p.classList.contains("open"));
-    let inset = panel ? panel.offsetWidth : 0;
+    let inset = notesPanel.classList.contains("open") ? notesPanel.offsetWidth : 0;
     if (r.width - inset < 160) inset = 0;     // a flyout filling the screen leaves nothing to fit beside
     const b = G.band;
     const k = Math.max(0.1, Math.min((r.width - inset - gap - pad) / b.w, (r.height - pad * 2) / b.h, 1.35));
@@ -5846,8 +5838,7 @@
     if (!r.width) return null;
     const list = pick.list;
     const pad = 48;
-    const panel = [notesPanel, tmplPanel].find((p) => p.classList.contains("open"));
-    let inset = panel ? panel.offsetWidth : 0;
+    let inset = notesPanel.classList.contains("open") ? notesPanel.offsetWidth : 0;
     if (r.width - inset < 160) inset = 0;
     const left = NODE_W * 1.5;      // board units, so it zooms with the cards
     const x0 = Math.min(...list.map((n) => n.x));
@@ -5874,15 +5865,12 @@
   }
 
   function updateFitFocus() {
-    const b = $("fitFocus");
-    b.disabled = !focusOf(G);
-    b.title = b.disabled ? "Nothing on the board is the focus" : "Fit the focus to view";
-    if (b.disabled && viewMode === "focus") setViewMode(null);
+    if (!focusOf(G) && viewMode === "focus") setViewMode(null);
   }
 
   // a whole-graph fit can be too small to read; open near the sources instead
   // A freshly opened board — page load, Relink, a newly linked file — is
-  // framed whole, exactly as Fit would. Remember where that left the view so
+  // framed whole by the whole-board fit. Remember where that left the view so
   // the post-webfont re-measure can refit if nobody has moved it since.
   let openedView = null;
   function openingView() {
@@ -5982,30 +5970,44 @@
 
   const searchBox = $("search");
   searchBox.addEventListener("input", () => runSearch(searchBox.value));
-  $("clearSearch").addEventListener("click", () => {
+  // The Search Card rises from the bottom edge in the Task Card's place: it
+  // clears the selection to get the Task Card out of the way, and steps aside
+  // (by CSS) whenever something is selected again.
+  const searchCard = $("searchCard");
+  function openSearch() {
+    deselect();
+    setNavCard(false);
+    searchCard.classList.add("show");
+    searchBox.focus({ preventScroll: true });
+    searchBox.select();
+  }
+  function closeSearch() {
     searchBox.value = "";
     runSearch("");
-    searchBox.focus();
-  });
+    searchCard.classList.remove("show");
+    searchBox.blur();
+  }
+  $("searchToggle").addEventListener("click", openSearch);
+  $("closeSearch").addEventListener("click", closeSearch);
   searchBox.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); stepSearch(e.shiftKey ? -1 : 1); }
-    else if (e.key === "Escape") { e.stopPropagation(); searchBox.value = ""; runSearch(""); searchBox.blur(); }
+    else if (e.key === "Escape") { e.stopPropagation(); closeSearch(); }
   });
 
-  // "/" jumps to the search box, as it does in most tools
+  // "/" opens the search, as it does in most tools
   document.addEventListener("keydown", (e) => {
     const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
     if (e.key === "/" && !typing && !tunnelVisionShown && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      setNavCard(true);
-      searchBox.focus();
-      searchBox.select();
+      openSearch();
     }
   });
 
   $("hideFilter").addEventListener("click", toggleFilter);
   $("snoozeFilter").addEventListener("click", toggleSnoozeFilter);
-  $("prereqs").addEventListener("click", togglePrereqs);
+  $("taskCardPrereqs").addEventListener("click", togglePrereqs);
+  $("edgeCardPrereqs").addEventListener("click", togglePrereqs);
+  $("prereqsClose").addEventListener("click", () => setPrereqs(null));
   $("priority").addEventListener("click", togglePriority);
   refreshPriority();
   $("linkCreate").addEventListener("click", createNamed);
@@ -6033,9 +6035,7 @@
   });
   $("dupeConfirm").addEventListener("click", confirmDupe);
   $("addNode").addEventListener("click", addNode);
-  $("fit").addEventListener("click", fit);
   $("fitNextUp").addEventListener("click", fitNextUp);
-  $("fitFocus").addEventListener("click", fitFocus);
 
   // Highlighting is no help if the ring is off screen, so a click goes to it.
   $("warn").addEventListener("click", () => {
@@ -6062,8 +6062,6 @@
     if (document.activeElement === $("insTitle")) return;
     if (document.activeElement === $("insNotes")) return;
     if (document.activeElement === $("insDetails")) return;
-    if (!$("fileMenu").hidden) { setFileMenu(false); return; }
-    if (!$("viewMenu").hidden) { setViewMenu(false); return; }
     if (!$("navCard").hidden) { setNavCard(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("snoozeMenu").hidden) { setSnoozeMenu(false); return; }
@@ -6075,9 +6073,11 @@
     if (duping) { cancelDupe(); return; }
     if (selEdge) { clearEdge(); return; }
     if (selected) { deselect(); return; }
+    if (templatesCard.classList.contains("show")) { setTemplatesCard(false); return; }
     if (tgOpen) { closeTgPanel(); return; }
     if (groupTunnelVisionFor) { closeGroupTunnelVision(); return; }
-    if (query) { $("search").value = ""; runSearch(""); return; }
+    if (prereqFor) { setPrereqs(null); return; }
+    if (query || searchCard.classList.contains("show")) { closeSearch(); return; }
   });
   window.addEventListener("resize", () => {
     if (viewMode === "nextUp") refitNextUp();
@@ -6090,7 +6090,7 @@
   // The nav lives in a card the logo button drops open. It stays open while
   // its controls are used, and closes on the logo, Escape or a press outside.
   function setNavCard(open) {
-    if (!open) { setFileMenu(false); setViewMenu(false); }
+    if (!open) resetBulk();   // don't leave Reset armed behind a closed card
     $("navCard").hidden = !open;
     $("logoButton").setAttribute("aria-expanded", String(!!open));
   }
@@ -6099,39 +6099,6 @@
     if ($("navCard").hidden) return;
     if (e.target.closest && e.target.closest("#navCard, #logoButton")) return;
     setNavCard(false);
-  }, true);
-
-  /* ---------- file menu ---------- */
-
-  function setFileMenu(open) {
-    if (!open) resetBulk();   // don't leave Reset armed behind a closed menu
-    $("fileMenu").hidden = !open;
-    $("fileMore").setAttribute("aria-expanded", String(!!open));
-    $("fileMore").classList.toggle("on", !!open);
-  }
-  $("fileMore").addEventListener("click", () => setFileMenu($("fileMenu").hidden));
-  // Any press outside the menu closes it — captured, so a card or port that
-  // stops its own pointerdown still counts.
-  document.addEventListener("pointerdown", (e) => {
-    if ($("fileMenu").hidden) return;
-    if (e.target.closest && e.target.closest(".filemore")) return;
-    setFileMenu(false);
-  }, true);
-
-  /* ---------- view menu ---------- */
-
-  // The finished-work filter and the Ranking toggle. Picking one leaves the
-  // menu open, so its label can be seen to flip.
-  function setViewMenu(open) {
-    $("viewMenu").hidden = !open;
-    $("viewMore").setAttribute("aria-expanded", String(!!open));
-    $("viewMore").classList.toggle("on", !!open);
-  }
-  $("viewMore").addEventListener("click", () => setViewMenu($("viewMenu").hidden));
-  document.addEventListener("pointerdown", (e) => {
-    if ($("viewMenu").hidden) return;
-    if (e.target.closest && e.target.closest(".viewmore")) return;
-    setViewMenu(false);
   }, true);
 
   /* ---------- keyboard shortcuts ---------- */
@@ -6192,7 +6159,7 @@
   let armedReset = false;
   function resetBulk() {
     if (!armedReset) return;
-    $("resetBid").textContent = "Reset";
+    $("resetBid").querySelector("span").textContent = "Reset";
     $("resetWhat").hidden = true;
     armedReset = false;
   }
@@ -6215,12 +6182,10 @@
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
     if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !snoozed.length && !ticked) {
-      setFileMenu(false);
       toast("Nothing to reset — the file is already clear.");
       return;
     }
     if (gone.size && gone.size >= live.length) {
-      setFileMenu(false);
       toast("Every task is marked temporary — leaving the file alone.");
       return;
     }
@@ -6238,12 +6203,12 @@
 
     if (!armedReset) {
       armedReset = true;
-      $("resetBid").textContent = "Reset — click again";
+      $("resetBid").querySelector("span").textContent = "Reset — click again";
       $("resetWhat").textContent = "Reset will " + parts.join(", ") + ".";
       $("resetWhat").hidden = false;
       return;
     }
-    setFileMenu(false);
+    resetBulk();
 
     pushHistory();
     const data = JSON.parse(serialize());
@@ -6287,7 +6252,6 @@
   });
 
   $("closeFile").addEventListener("click", async () => {
-    setFileMenu(false);
     if (!fileHandle) return;
     // Anything pending goes to the file first; a save that fails keeps it linked.
     clearTimeout(saveTimer);
@@ -6314,16 +6278,16 @@
     toast("Closed " + name + ".");
   });
 
-  $("openFile").addEventListener("click", () => { setFileMenu(false); openFile(); });
-  $("save").addEventListener("click", () => { setFileMenu(false); fileHandle ? runSave() : saveAs(); });
-  $("saveAs").addEventListener("click", () => { setFileMenu(false); saveAs(); });
+  $("openFile").addEventListener("click", () => openFile());
+  $("save").addEventListener("click", () => fileHandle ? runSave() : saveAs());
+  $("saveAs").addEventListener("click", () => saveAs());
 
   if (!CAN_SAVE_FILES) {
     $("openFile").hidden = true;
     $("save").hidden = true;
     $("closeFile").hidden = true;
     $("relink").hidden = true;
-    $("saveAs").textContent = "Download JSON";
+    $("saveAs").querySelector("span").textContent = "Download JSON";
     $("saveAs").title = "This browser can't write files directly — download, then overwrite your file with it.";
   }
 
@@ -6331,10 +6295,8 @@
     if (notesFor) setPinned(notesFor, $("insPin").checked);
   });
 
-  // Notes and Templates share the same corner: opening one closes the other.
   const notesPanel = $("notesPanel");
   function setNotesPanel(open) {
-    if (open) setTmplPanel(false);
     notesPanel.classList.toggle("open", open);
     document.querySelector("main").classList.toggle("notes-open", open);
     refitNextUp();
@@ -6345,17 +6307,19 @@
   $("notesToggle").addEventListener("click", () => setNotesPanel(!notesPanel.classList.contains("open")));
   $("closeNotes").addEventListener("click", () => setNotesPanel(false));
 
-  const tmplPanel = $("tmplPanel");
-  function setTmplPanel(open) {
-    if (open) setNotesPanel(false);
-    tmplPanel.classList.toggle("open", open);
-    document.querySelector("main").classList.toggle("tmpl-open", open);
-    refitNextUp();
+  // The Templates Card drops from the top edge over the logo button, which
+  // pops up out of its way; the nav card it opens from closes as it drops.
+  const templatesCard = $("templatesCard");
+  function setTemplatesCard(open) {
+    if (open) setNavCard(false);
+    templatesCard.classList.toggle("show", open);
+    templatesCard.inert = !open;
     $("tmplToggle").classList.toggle("on", open);
     $("tmplToggle").setAttribute("aria-expanded", String(open));
   }
-  $("tmplToggle").addEventListener("click", () => setTmplPanel(!tmplPanel.classList.contains("open")));
-  $("closeTmpl").addEventListener("click", () => setTmplPanel(false));
+  templatesCard.inert = true;
+  $("tmplToggle").addEventListener("click", () => setTemplatesCard(!templatesCard.classList.contains("show")));
+  $("closeTmpl").addEventListener("click", () => setTemplatesCard(false));
   $("addTmpl").addEventListener("click", addTemplate);
 
   const detailsBox = $("insDetails");
