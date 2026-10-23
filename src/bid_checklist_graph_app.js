@@ -3769,18 +3769,22 @@
 
   const tunnelVisionPickable = (n) => !!n && !n.gate && !n.synthetic && !n.template && !n.kids.length;
 
-  // The last pick opened on the screen, and whether the screen was open, kept
-  // in this browser apart from the bid file so it outlives closing and reloads.
+  // The last pick opened on the screen, whether the screen was open, and the
+  // group when group Tunnel Vision was the last one opened — kept in this
+  // browser apart from the bid file so it outlives closing and reloads.
   const TUNNEL_VISION_KEY = "flowline.tunnelVision";
   function tunnelVisionMemory() {
     try {
       const m = JSON.parse(localStorage.getItem(TUNNEL_VISION_KEY) || "null");
-      if (m && Array.isArray(m.pick)) return { pick: m.pick.slice(0, TUNNEL_VISION_MAX), open: !!m.open };
+      if (m && Array.isArray(m.pick)) {
+        return { pick: m.pick.slice(0, TUNNEL_VISION_MAX), open: !!m.open,
+                 group: typeof m.group === "string" ? m.group : null };
+      }
     } catch (e) { /* storage unavailable or garbled: nothing remembered */ }
-    return { pick: [], open: false };
+    return { pick: [], open: false, group: null };
   }
-  function tunnelVisionRemember(pick, open) {
-    try { localStorage.setItem(TUNNEL_VISION_KEY, JSON.stringify({ pick: pick, open: open })); }
+  function tunnelVisionRemember(pick, open, group) {
+    try { localStorage.setItem(TUNNEL_VISION_KEY, JSON.stringify({ pick: pick, open: open, group: group || null })); }
     catch (e) { /* storage unavailable: the pick lasts this session only */ }
   }
   // The remembered pick, minus any task no longer on the board.
@@ -4123,6 +4127,7 @@
   function openGroupTunnelVision(uuid) {
     if (!groupTunnelVisionPickable(nodeOf(uuid))) return;
     if (tunnelVisionPick) cancelTvPick();
+    tunnelVisionRemember(tunnelVisionMemory().pick, false, uuid);
     prereqFor = null;
     groupTunnelVisionFor = uuid;
     safeBuild(serialize(), { keepView: true, keepFilter: true, animate: true }, "showing the group");
@@ -6127,18 +6132,26 @@
     if (t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT"
               || t.isContentEditable)) return;
     if (e.key.toLowerCase() === "t") {
-      if (selEdge) {
-        if (selEdge.tagLink) return;
-        const edge = G.allEdges.filter((x) => x.from === selEdge.from && x.to === selEdge.to)[0];
-        if (!edge) return;
-        e.preventDefault();
-        setEdgeTemp(edge.from, edge.to, !edge.temp);
-      } else if (selected && !$("inspector").classList.contains("tmpl")) {
-        const n = nodeOf(selected);
-        if (!n || n.synthetic) return;
-        e.preventDefault();
-        setProjectSpecific(n.uuid, !n.pSpec);
+      if (selEdge) return;
+      if (!selected) {
+        // Nothing selected: back into whichever Tunnel Vision was opened last
+        const group = tunnelVisionMemory().group, pick = tunnelVisionRemembered();
+        if (group && groupTunnelVisionPickable(nodeOf(group))) {
+          e.preventDefault();
+          if (groupTunnelVisionFor !== group) openGroupTunnelVision(group);
+        } else if (!group && pick.length) {
+          e.preventDefault();
+          if (tunnelVisionPick) cancelTvPick();
+          if (groupTunnelVisionFor) closeGroupTunnelVision();
+          openTunnel(pick);
+        }
+        return;
       }
+      // As the Task Card's Tunnel Vision button does, for a selected task
+      if (!tunnelVisionPickable(nodeOf(selected))) return;
+      e.preventDefault();
+      if (tunnelVisionPick) cancelTvPick();
+      tunnelVisionFromTaskCard();
     } else if (e.key === "Delete" && selected && !selEdge) {
       // Straight away, like the card's red × — Ctrl+Z brings it back
       const n = G.byId.get(selected);
