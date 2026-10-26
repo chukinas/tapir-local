@@ -2180,8 +2180,8 @@
 
   let armedNode = null;   // uuid awaiting a confirming second click
 
-  // The button is an icon alone, so what it does lives in its tooltip and
-  // accessible name.
+  // The button's label is just "Delete", so what it does lives in its
+  // tooltip and accessible name.
   function labelDeleteButton(text) {
     const b = $("delNode");
     b.title = text;
