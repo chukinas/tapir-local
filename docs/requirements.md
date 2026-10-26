@@ -1342,6 +1342,22 @@ marked temporary, it says so and changes nothing.
   nav's Open button. **+ Task** still adds tasks to it, and Save as writes
   them to a new file.
 - The link is remembered across reloads.
+- **Recent files.** Below the file controls, under a **Recent** heading
+  styled like the Files heading, with the same dividing line above it, the
+  nav lists the last five files linked, newest first, one per row, each
+  styled like the other file controls and reading the file's name, cut short
+  with an ellipsis when long. The file the file name shows (linked, or
+  waiting on Relink) is left off the list. The group shows only while the
+  list holds a file, and only in a browser that can write files directly.
+  The list is remembered across reloads; Close keeps the closed file on it.
+  - **GIVEN** the Recent list shows a file, **WHEN** it is clicked, **THEN**
+    the browser asks for write access to it and, once granted, anything
+    pending is written to the linked file, then the clicked file loads onto
+    the board and is linked, exactly as Open does, and it moves to the top
+    of the list.
+  - **GIVEN** a file on the Recent list has moved or been deleted, **WHEN**
+    it is clicked, **THEN** a status message says it could not be reopened
+    and it drops off the list.
 - **Saved notice.** Every successful write to the linked file pops a small
   **Saved** notice into the top-right corner of the screen: a pill in the
   theme's `info` colour with white text and a drop shadow. It fades and
@@ -1399,7 +1415,8 @@ mark on screen. The board fills the whole window beneath it.
 - The card stacks its controls vertically, one control or button group per
   row, each row centred, in this order top to bottom: the Search button
   (section 6, "Search"), the Notes tab, the Templates button, the Views
-  group (below), then the file controls (section 8).
+  group (below), then the file controls (section 8), then the Recent list
+  (section 8, "Recent files").
 - The card's buttons read as plain rows of white text on the card: no
   border, no fill of their own and no shadow, so each sits flush on the
   card's `info` colour. Under the pointer a button's row lights up with a
@@ -1414,7 +1431,7 @@ mark on screen. The board fills the whole window beneath it.
   on it.
 - The buttons stack tightly: each is a short 28px row, touching the rows
   above and below it with no gap between them.
-- The **Views** and **Files** headings start on the same line as the
+- The **Views**, **Files** and **Recent** headings start on the same line as the
   buttons' icons, inset from the card's edge by the buttons' own inner
   padding. Above each heading, a thin, faint white dividing line runs the
   full width of the card's contents, with a generous gap of about 16px
