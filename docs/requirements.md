@@ -473,14 +473,8 @@ tooltip gives the reason.
   **THEN** the description is saved and the cursor moves to the Notes box.
   For a template, Tab moves on as usual.
 
-Directly below the description sits one horizontal button group, in this
-order:
-
-- **Snooze** — tasks and boxes only: reads **Snooze**, or **Snoozed**,
-  pressed, while the task or box is snoozed. It keeps one fixed width,
-  sized to its longer label. Clicking it opens the snooze menu under it
-  (section 6, "Snoozing")
-- **⋯** — opens the ⋯ menu (see below)
+Directly below the description sits the **⋯** button, which opens the ⋯
+menu (see below).
 
 Below that, it holds:
 
@@ -553,7 +547,7 @@ shares (the Task Card, the Search Card, the Templates Card and the nav
 card): a tight, darker, crisp-edged shadow cast down and to the right along
 its bottom and right edges, over a large soft shadow spreading evenly all
 the way around it. It is low: just its row of buttons with a little
-padding above and below, tall enough for the two buttons stacked in it. It pops up as the Node Details Flyout opens: it rises from the
+padding above and below, tall enough for the three buttons stacked in it. It pops up as the Node Details Flyout opens: it rises from the
 bottom edge while growing from a smaller size, its bottom edge held on the
 viewport, swells slightly past its full size, then settles back to rest,
 all in about a fifth of a second. It slides back down as the flyout
@@ -585,21 +579,30 @@ template* for a template. A task's, group's and gate's Task Card holds a
 **Prereqs** button (section 6, "Prereq chain") directly after Delete, left
 of Add Prerequisite where that is shown. A task's, group's and gate's Task
 Card also holds a **Temporary** button, stacked directly above **Tunnel
-Vision** where that is shown, in the same spot otherwise. A gate's Task
-Card holds Delete, Prereqs and Temporary; a template's holds Delete alone.
+Vision** where that is shown, in the same spot otherwise. A task's and a
+group's Task Card also holds a **Snooze** button, stacked directly below
+**Tunnel Vision**, so the three form one column: Temporary, Tunnel Vision,
+Snooze. A gate's Task Card holds Delete, Prereqs and Temporary; a
+template's holds Delete alone.
 
+- **Snooze** shows as pressed while the task or box is snoozed. It
+  carries a small "zZZ" icon ahead of its label: three line-drawn Zs
+  stepping up and to the right, each larger than the one before. The label
+  reads **Snooze**, or **Snoozed** while pressed, keeping one fixed width
+  sized to its longer label. Clicking it swaps the Task Card's buttons for
+  the snooze row (section 6, "Snoozing").
 - **Temporary** is a toggle, pressed while the task belongs to this job
   only. It carries a small icon ahead of its label: a rounded square
   crossed by diagonal lines, like a temporary card's stripes. Clicking it
   while the description is being edited saves the description, applies
   the change (the card's stripes included), and puts the cursor back in
   the description where it was, so typing carries on.
-- **Temporary** and **Tunnel Vision** are styled like the nav card's
+- **Temporary**, **Tunnel Vision** and **Snooze** are styled like the nav card's
   buttons: plain white icon and label straight on the card's `info`
   colour, left-aligned, showing a button shape only on hover (a faint
-  white wash), while being clicked, and when activated. **Temporary**,
-  when pressed, looks depressed: a darker wash with an inset shadow along
-  its top edge.
+  white wash), while being clicked, and when activated. **Temporary** and
+  **Snooze**, when pressed, look depressed: a darker wash with an inset
+  shadow along the top edge.
 
 - **GIVEN** the Delete button is clicked once, **WHEN** that first click
   lands, **THEN** the button turns red (the theme's `error` colour) and its
@@ -611,7 +614,7 @@ Card holds Delete, Prereqs and Temporary; a template's holds Delete alone.
   the task or template is deleted. Selecting anything else first puts the
   button back to its usual colour, unarmed.
 
-Every button but **Temporary** and **Tunnel Vision**, the Delete button
+Every button but **Temporary**, **Tunnel Vision** and **Snooze**, the Delete button
 included, is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
 with white text and a drop shadow. Each button reacts to the pointer as the + Task button does: it eases
@@ -850,11 +853,29 @@ unranked task.
 Snoozing sets a task or a task group aside for a number of days — for work
 that can't move until something comes back — and brings it back on its own.
 
-**The snooze menu.** The Node Details Flyout's **Snooze** button (see "Node
-Details Flyout" above) opens a small menu under it, holding a **Days**
-number field, starting at 1, and a **Snooze** button. Enter in the field
-does the same as the button. Clicking the Snooze button again, clicking
-anywhere outside the menu, or Escape closes it.
+**The snooze row.** The Task Card's **Snooze** button (see "Task Card"
+above) swaps the card's buttons for the snooze row, in the card's own
+style: the same `info` colour, with lighter-shaded buttons. The Task Card
+keeps its usual height while the snooze row shows, the row centred in it,
+so the + Task button stays covered. The row reads, left to right:
+
+- a round **←** back button, in the Delete button's spot and shape;
+- the "zZZ" icon and the label **Snooze for**;
+- a round **−** button, the day count in a recessed field (a darker wash
+  with an inset shadow along the top edge), and a round **+** button;
+- **day** or **days**, matching the count;
+- a **Snooze** button.
+
+- **GIVEN** the Task Card's **Snooze** button is clicked, **WHEN** the
+  snooze row appears, **THEN** the day count reads 1 and holds the cursor,
+  selected, so typing replaces it.
+- **−** and **+**, and the Down and Up arrow keys in the field, step the
+  count down and up by one day; **−** stops at 1. Enter in the field does
+  the same as the **Snooze** button.
+- **GIVEN** the snooze row is showing, **WHEN** **←** is clicked, Escape is
+  pressed, or anywhere outside the Task Card is clicked, **THEN** the
+  card's usual buttons come back. The Task Card sliding down puts them back
+  too, ready for the next time it rises.
 
 - **GIVEN** a task or box, **WHEN** it is snoozed for one day, **THEN** it
   shows up again at the next midnight.
@@ -863,9 +884,11 @@ anywhere outside the menu, or Escape closes it.
   anything else leaves the task as it was.
 - The task stores the date it wakes on (`snoozeUntil`, section 3).
   Snoozing a task already snoozed sets a new wake date in place of the old.
-- While the task is snoozed, the menu opens with a line naming its wake
-  date ("Snoozed until Thu 15 Oct"), which the button's tooltip names too,
-  and a **Wake now** button that ends the snooze straight away.
+- While the task is snoozed, the snooze row holds a second line naming
+  its wake date ("Snoozed until Thu 15 Oct"), which the Task Card's
+  **Snooze** button's tooltip names too, and at its right end a **Wake
+  now** button, styled like **Temporary**, that ends the snooze straight
+  away.
 - Snoozing a box snoozes every task inside it along with it.
 - Each snooze and each Wake now is one Ctrl+Z step.
 
