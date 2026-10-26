@@ -3256,6 +3256,102 @@
     } catch (e) { return null; }
   }
 
+  /* --- recent files ---------------------------------------------------- */
+
+  const RECENT_FILES_KEY = "recent", RECENT_FILES_MAX = 5;
+  let relinkHandle = null;     // a remembered file still waiting on Relink
+
+  async function loadRecentFiles() {
+    try {
+      const db = await idb();
+      return await new Promise((res, rej) => {
+        const t = db.transaction(STORE, "readonly");
+        const q = t.objectStore(STORE).get(RECENT_FILES_KEY);
+        q.onsuccess = () => res(Array.isArray(q.result) ? q.result : []);
+        q.onerror = () => rej(q.error);
+      });
+    } catch (e) { return []; }
+  }
+
+  async function storeRecentFiles(list) {
+    try {
+      const db = await idb();
+      await new Promise((res, rej) => {
+        const t = db.transaction(STORE, "readwrite");
+        t.objectStore(STORE).put(list, RECENT_FILES_KEY);
+        t.oncomplete = res;
+        t.onerror = () => rej(t.error);
+      });
+    } catch (e) { /* private mode or no IndexedDB — nothing kept */ }
+  }
+
+  async function sameFile(a, b) {
+    try { return !!a && !!b && await a.isSameEntry(b); } catch (e) { return false; }
+  }
+
+  async function withoutFile(list, handle) {
+    const kept = [];
+    for (const h of list) if (!(await sameFile(h, handle))) kept.push(h);
+    return kept;
+  }
+
+  // The file just linked goes to the top of the list.
+  async function addRecentFile(handle) {
+    const list = await withoutFile(await loadRecentFiles(), handle);
+    list.unshift(handle);
+    await storeRecentFiles(list.slice(0, RECENT_FILES_MAX));
+    drawRecentFiles();
+  }
+
+  async function dropRecentFile(handle) {
+    await storeRecentFiles(await withoutFile(await loadRecentFiles(), handle));
+    drawRecentFiles();
+  }
+
+  // One row per remembered file, newest first, leaving out the one the file
+  // name already shows.
+  async function drawRecentFiles() {
+    if (!CAN_SAVE_FILES) return;
+    const list = await withoutFile(await loadRecentFiles(), fileHandle || relinkHandle);
+    const ul = $("recentFilesList");
+    ul.textContent = "";
+    list.forEach((h) => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-sm h-7 justify-start btn-ghost w-full border-0 text-white font-normal shadow-none hover:bg-white/15"
+        + " transition-colors duration-150 ease-out";
+      btn.title = "Open " + h.name;
+      const label = document.createElement("span");
+      label.className = "truncate max-w-52";
+      label.textContent = h.name;
+      btn.appendChild(label);
+      btn.addEventListener("click", () => openRecentFile(h));
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+    $("recentFiles").hidden = !list.length;
+  }
+
+  async function openRecentFile(handle) {
+    if (!(await canWrite(handle, true))) {
+      toast("Write access denied — edits can't be saved to " + handle.name + ".", true);
+      return;
+    }
+    // Anything pending goes to the current file before switching away from it.
+    clearTimeout(saveTimer);
+    while (saving) await new Promise((r) => setTimeout(r, 50));
+    if (fileHandle && dirty) await runSave();
+    if (fileHandle && dirty) return;
+    try {
+      await adopt(handle, true);
+      toast("Linked to " + handle.name + ". Edits now save automatically.");
+    } catch (err) {
+      toast("Could not reopen " + handle.name + " — it may have moved.", true);
+      dropRecentFile(handle);
+    }
+  }
+
   async function canWrite(handle, ask) {
     const opts = { mode: "readwrite" };
     try {
@@ -5372,6 +5468,7 @@
 
   function linkedTo(handle) {
     fileHandle = handle;
+    relinkHandle = null;
     $("relink").hidden = true;
     $("closeFile").disabled = false;
     setFileTag(handle.name);
@@ -5385,6 +5482,7 @@
     }
     linkedTo(handle);
     remember(handle);
+    addRecentFile(handle);
     if (dirty) scheduleSave();
   }
 
@@ -5437,13 +5535,15 @@
   async function restoreLink() {
     if (!CAN_SAVE_FILES) return;
     const h = await recall();
-    if (!h) return;
+    if (!h) { drawRecentFiles(); return; }
     if (await canWrite(h, false)) {
-      try { await adopt(h, true); note("Reconnected to " + h.name + "."); } catch (e) { /* file moved */ }
+      try { await adopt(h, true); note("Reconnected to " + h.name + "."); } catch (e) { drawRecentFiles(); /* file moved */ }
       return;
     }
     const btn = $("relink");
     btn.hidden = false;
+    relinkHandle = h;
+    drawRecentFiles();
     setFileTag(h.name);                 // name it, but keep it marked as not linked yet
     $("fileTag").classList.add("nofile");
     $("fileTag").title = "Not linked yet — click Relink to reconnect to " + h.name;
@@ -6290,6 +6390,7 @@
     $("relink").hidden = true;
     $("closeFile").disabled = true;
     setFileTag(null);
+    drawRecentFiles();                  // the closed file joins the list
     history.length = 0;                 // undo can't reach back into a closed file
     safeBuild(EMPTY, null, "closing the file");
     setDirty(false);

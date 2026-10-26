@@ -69,6 +69,11 @@
       <p id="resetWhat" class="text-xs text-white" hidden></p>
       <span class="badge badge-sm badge-outline badge-warning warn" id="warn" tabindex="0" hidden></span>
     </div>
+    <div id="recentFiles" role="group" aria-labelledby="recentFilesHeader" class="flex flex-col items-center gap-0 w-full" hidden>
+      <hr class="w-full mt-4 mb-1 border-0 border-t border-white/30">
+      <h2 id="recentFilesHeader" class="self-start mt-1 pl-3 text-lg font-semibold text-white">Recent</h2>
+      <ul id="recentFilesList" class="m-0 p-0 list-none w-full"></ul>
+    </div>
   </header>
 
   <main class="bg-base-300 transition-colors duration-200 [&:has(>#canvas.groupTunnelVision)]:bg-[color-mix(in_oklch,var(--color-base-300),black_80%)]
