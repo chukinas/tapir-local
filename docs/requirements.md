@@ -384,9 +384,9 @@ on the item it sits with:
 - Clicking it shows that item's chain, switching straight over from any
   other item's chain on show. Selecting a fanned line standing for a
   tag-link picks the tag-link as a whole.
-- While the view is built for that item, its Prereqs button takes the
-  `primary` colour, like any toggle that is on, and clicking it again shows
-  the whole board.
+- While the view is built for that item, its Prereqs button shows as on —
+  pressed, on the Task Card, like Temporary beside it; the `primary` colour
+  on the link details card — and clicking it again shows the whole board.
 
 The chain is the chosen item plus everything upstream of it: its
 predecessors, their predecessors, and so on, as far back as the links run.
@@ -571,14 +571,16 @@ left-pointing arrow before its label, towards where prerequisites sit, and
 **Add Dependent** a right-pointing arrow after its label. Both arrows are
 drawn with a bold, heavy stroke. A group's Task
 Card holds **Tunnel Vision** alone; a group's links start from the ports on
-its box. A task's, group's and gate's Task Card starts, at its left, with
-a **Prereqs** button (section 6, "Prereq chain"), left of Add Prerequisite
-where that is shown. A task's, group's and gate's Task Card also holds a
+its box. A task's, group's and gate's Task Card also holds a
 **Temporary** button, stacked directly above **Tunnel Vision** where that
-is shown, in the same spot otherwise. A task's and a group's Task Card
+is shown, in the same spot otherwise. A task's, group's and gate's Task
+Card holds a **Prereqs** button (section 6, "Prereq chain") at the top of
+that same stack, directly above **Temporary**, styled like the rest of the
+stack. It carries a small icon ahead of its label: two small circles on
+the left, each joined by a line to a larger circle on the right. A task's and a group's Task Card
 also holds a **Snooze** button, stacked directly below **Tunnel Vision**.
 Every Task Card holds a **Delete** button at the foot of that same stack,
-so the column reads: Temporary, Tunnel Vision, Snooze, Delete. Delete
+so the column reads: Prereqs, Temporary, Tunnel Vision, Snooze, Delete. Delete
 carries a trash-can icon ahead of its label, **Delete**. Its tooltip
 reads *Delete task* for a task, a group or a gate, and *Delete template*
 for a template. A gate's Task Card holds Prereqs, Temporary and Delete; a
