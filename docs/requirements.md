@@ -1305,9 +1305,9 @@ marked temporary, it says so and changes nothing.
   Views group (section 9), under a **Files** heading styled like the Views
   heading — bold white text well larger than the buttons' labels, lined
   up with the buttons' icons — then one
-  per row, top to bottom, each but Relink stretched to the full width of the
-  card:
-  1. **Relink**, shown only while Relink is (below).
+  per row, top to bottom, each stretched to the full width of the card:
+  1. **Relink**, led by an icon of two interlocking chain links; shown only
+     while Relink is (below).
   2. **Open**, led by an icon of an open folder.
   3. **Save now**, led by an icon of a floppy disk; disabled while nothing
      is pending.
@@ -1396,8 +1396,9 @@ mark on screen. The board fills the whole window beneath it.
   card's `info` colour. Under the pointer a button's row lights up with a
   soft white tint, fading in and out over a moment. Each button's icon and
   label sit left-aligned, against the button's left edge. A toggle that is
-  on fills with the theme's `primary` colour. **Start!** and **Relink** carry
-  a `primary` fill throughout, flat, with the same white text.
+  on fills with the theme's `primary` colour. **Start!** carries a `primary`
+  fill throughout, flat, with the same white text. **Relink** is styled like
+  the other file controls: a plain row of white text on the card.
 - A button that can't be clicked right now — **Save now** with nothing
   pending, say, or **Close** with no file linked — is ghosted: its icon and
   label fade to a faint, see-through white, and the pointer raises no tint
