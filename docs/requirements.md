@@ -564,12 +564,16 @@ and disappears at once.
 (`bg-info`), the same as the + Task button's. It holds a **Tunnel Vision** button (section 6,
 "Tunnel Vision", "From the Task Card" for a task and "From a group's Task
 Card" for a group). A task's Task Card also holds the task's two link
-buttons, one on each side of **Tunnel Vision**: **Add Prerequisite** on its
-left and **Add Dependent** on its right (section 6, "Links"). Each carries an
-arrow pointing outward, the way the board runs: **Add Prerequisite** has a
-left-pointing arrow before its label, towards where prerequisites sit, and
-**Add Dependent** a right-pointing arrow after its label. Both arrows are
-drawn with a bold, heavy stroke. A group's Task
+buttons in their own column to the right of the button stack described
+below: **Add Prerequisite** on top and **Add Dependent** beneath it
+(section 6, "Links"), styled like the buttons in that stack: plain white
+labels on the card's background. Each carries an arrow ahead of its label, pointing
+the way the board runs: **Add Prerequisite** a left-pointing arrow, towards
+where prerequisites sit, and **Add Dependent** a right-pointing arrow. Both
+arrows are drawn with a bold, heavy stroke. Beneath them in that same
+column sit the task's two rank buttons (section 6, "Ranking"): **Rank
+Higher**, led by an up-pointing arrow, and **Rank Lower** beneath it, led by
+a down-pointing arrow, both arrows drawn with the same bold stroke. A group's Task
 Card holds **Tunnel Vision** alone; a group's links start from the ports on
 its box. A task's, group's and gate's Task Card also holds a
 **Temporary** button, stacked directly above **Tunnel Vision** where that
@@ -625,6 +629,10 @@ and returns to its normal size while pressed.
   **Add Dependent** is clicked, **THEN** the Node Details Flyout and the Task
   Card close and linking begins from that task's In or Out side, exactly
   as clicking a port does on a box or gate.
+- **GIVEN** a task's Task Card is up, **WHEN** **Rank Higher** or **Rank
+  Lower** is clicked, **THEN** the Node Details Flyout and the Task Card
+  close and rank picking begins from that task, exactly as a box's **←**
+  or **→** does (section 6, "Ranking").
 
 - **GIVEN** a task is clicked, **WHEN** the Node Details Flyout opens on
   it, **THEN** the Task Card rises with it.
@@ -817,7 +825,9 @@ itself is never moved by a rank — only the cards inside it spill.
 border of its box, close to its left border without touching it: **←**,
 **×** and **→**. They show while the group is selected or the pointer is
 over its header, so they can be used straight from the hover. A single
-task is ranked by picking it from a group's buttons, or with a link's
+task's Task Card carries **Rank Higher** and **Rank Lower** (section 6,
+"Task Card"), which pick the same way as **←** and **→**. A single task
+is also ranked by picking it from a group's buttons, or with a link's
 **Make rank** button.
 
 - **×** removes every pair the task is in, leaving it unranked. Each task
