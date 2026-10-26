@@ -711,8 +711,6 @@ svg#canvas.dragging { cursor: move; }
    link's dots. */
 .edgeg.tagged .edge { stroke-dasharray: 6 3 1.5 3; }
 
-.faded { opacity: var(--dim); }
-
 #gGhosts { pointer-events: none; }
 
 /* non-scaling-stroke keeps the click band 16 screen pixels wide however far
@@ -724,8 +722,6 @@ svg#canvas.dragging { cursor: move; }
   vector-effect: non-scaling-stroke;
   cursor: pointer;
 }
-.edgeg.faded { opacity: var(--dim); }
-.edgeg.faded .hit { pointer-events: none; }
 .edgeg:hover .edge { stroke: var(--accent); stroke-width: 2.25; opacity: 1; marker-end: url(#arrow-sel); }
 .edgeg.sel .edge { stroke: var(--accent); stroke-width: 3; opacity: 1; marker-end: url(#arrow-sel); }
 svg#canvas.linking .hit { pointer-events: none; }
@@ -802,12 +798,6 @@ svg#canvas.carddrag .port { opacity: 0; pointer-events: none; }
 /* a gate nothing is waiting on any more */
 .node.gate.passed .box { opacity: .5; stroke-dasharray: 4 3; }
 .node.gate.passed text.label { fill: var(--ink-3); }
-
-.node.match .box {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 2;
-}
 .node text.label {
   fill: var(--ink);
   font-family: Archivo, sans-serif;

@@ -121,17 +121,13 @@
     <button id="addNode" class="btn btn-circle btn-lg btn-info shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] origin-bottom hover:scale-105 hover:shadow-[3px_3px_3px_rgba(0,0,0,0.35),5px_5px_8px_-1px_rgba(0,0,0,0.25),0_0_36px_6px_rgba(0,0,0,0.22)] hover:brightness-110 active:scale-100
                                [transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1),filter_150ms_ease-out,box-shadow_150ms_ease-out]
                                [body:has(#taskCard.show)_&]:translate-y-[calc(100%+2rem)] [body:has(#taskCard.show)_&]:scale-60
-                               [body:has(#searchCard.show)_&]:translate-y-[calc(100%+2rem)] [body:has(#searchCard.show)_&]:scale-60
-                               [body:has(#searchCard.show)_&]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
                                [body:has(#taskCard.show)_&]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
-                               motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none motion-reduce:[body:has(#searchCard.show)_&]:transition-none
+                               motion-reduce:transition-none motion-reduce:[body:has(#taskCard.show)_&]:transition-none
                                [body:has(#canvas.groupTunnelVision)_&]:brightness-25 [body:has(#canvas.groupTunnelVision)_&]:pointer-events-none" title="Add a new task" aria-label="Add a new task"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" class="text-white"><path d="M10 2 V18 M2 10 H18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
-    <div id="searchCard" class="card card-sm absolute left-1/2 bottom-0 z-[21] -translate-x-1/2 translate-y-[calc(100%+2rem)] scale-60 origin-bottom
-                                w-[min(440px,calc(100%-32px))] min-h-14 rounded-b-none bg-info shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-in
+    <div id="searchCard" class="card card-sm absolute left-4 top-0 z-[21] -translate-y-[calc(100%+2rem)] scale-60 origin-top-left
+                                w-[min(440px,calc(50%-64px))] min-h-14 rounded-t-none bg-info shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-in
                                 motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
                                 [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
-                                [body:has(#taskCard.show)_&.show]:translate-y-[calc(100%+2rem)] [body:has(#taskCard.show)_&.show]:scale-60
-                                [body:has(#taskCard.show)_&.show]:[transition:translate_150ms_ease-in,scale_150ms_ease-in]
                                 motion-reduce:[&.show]:transition-none" aria-label="Search">
       <div class="card-body flex-row items-center gap-2 px-4 py-3">
         <label class="find input input-sm flex-1">
@@ -139,6 +135,14 @@
                  spellcheck="false" autocomplete="off">
           <span class="hits" id="hits"></span>
         </label>
+        <button type="button" id="previousSearchHit" disabled
+                class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md
+                       transition duration-150 ease-out hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                title="Previous match (Shift+Enter)" aria-label="Previous match"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13 L10 7 L16 13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" id="nextSearchHit" disabled
+                class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md
+                       transition duration-150 ease-out hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                title="Next match (Enter)" aria-label="Next match"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7 L10 13 L16 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button type="button" id="closeSearch"
                 class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md
                        transition duration-150 ease-out hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"

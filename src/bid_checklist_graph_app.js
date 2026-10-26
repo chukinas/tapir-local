@@ -1569,7 +1569,7 @@
         const label = el("text", { class: "label", x: cx, y: top, "text-anchor": "middle" }, grp);
         n.lines.forEach((ln, i) => {
           const ts = el("tspan", { x: cx, dy: i ? LINE_H : 0 }, label);
-          ts.textContent = ln;
+          searchableText(ts, ln);
         });
         // grows on zoom-out like a group's label, kept centred on the circle
         label.dataset.cy = n.h / 2;
@@ -1578,7 +1578,7 @@
         const label = el("text", { class: "label", x: PAD_X + TICK_ROOM, y: PAD_TOP + 13 }, hdr);
         n.lines.forEach((ln, i) => {
           const ts = el("tspan", { x: PAD_X + TICK_ROOM, dy: i ? LINE_H : 0 }, label);
-          ts.textContent = ln;
+          searchableText(ts, ln);
         });
         if (holds) groupLabels.push(label);
         const metrics = headMetrics(n, LINE_H);
@@ -1593,7 +1593,7 @@
           lines.forEach((ln, i) => {
             const ts = el("tspan", { x: x + ln.dx, dy: i ? NOTE_LINE_H : 0,
                                      "xml:space": "preserve" }, txt);
-            ts.textContent = ln.text || " ";
+            searchableText(ts, ln.text || " ");
             if (ln.box) drawNoteCheck(hdr, n.uuid, field, ln.box, x + ln.box.dx, top + 2 + i * NOTE_LINE_H);
           });
         };
@@ -1818,7 +1818,7 @@
     tick.addEventListener("pointerdown", (ev) => ev.stopPropagation());
 
     const label = html("div", "whitespace-pre-line text-[14px] leading-[18px] font-medium [.done_&]:line-through", head);
-    label.textContent = n.lines.join("\n");
+    n.lines.forEach((ln, i) => searchableText(html("span", "", label), (i ? "\n" : "") + ln));
 
     // Only a per-job note under a permanent one gets a separator.
     const drawNote = (lines, field, cls) => {
@@ -1826,7 +1826,7 @@
       lines.forEach((ln) => {
         const row = html("div", "relative h-[13px] whitespace-pre", box);
         row.style.paddingLeft = ln.dx + "px";
-        row.textContent = ln.text;
+        searchableText(html("span", "", row), ln.text);
         if (ln.box) drawCardNoteCheck(row, n.uuid, field, ln.box);
       });
     };
@@ -1905,43 +1905,60 @@
   // Each task's column on the whole board, worked out on every build while group Tunnel Vision is open; null otherwise.
   let groupTunnelVisionColumns = null;
   let query = "";
-  let matches = new Set();
   let hitList = [];
   let hitAt = -1;
 
-  // A search dims everything outside its matches; the selected link is marked.
-  function paint() {
-    const filtered = !!query;
-    const hit = (id) => matches.has(id);
+  // One line of a task's description or notes as drawn on the board. It keeps
+  // its own text so a search can mark the matching words in it and unmark
+  // them again.
+  function searchableText(element, text) {
+    element.dataset.searchText = text;
+    highlightSearchText(element);
+  }
 
+  // Marks each occurrence of the search in the line in the warning colour: a
+  // <mark> on an HTML card, a marker-pen stroke behind the letters in the
+  // drawing (SVG text has no background of its own).
+  function highlightSearchText(element) {
+    const text = element.dataset.searchText;
+    const inDrawing = element instanceof SVGElement;
+    element.textContent = "";
+    const lower = query ? text.toLowerCase() : "";
+    let at = 0;
+    for (let i = query ? lower.indexOf(query) : -1; i !== -1; i = lower.indexOf(query, at)) {
+      if (i > at) element.append(text.slice(at, i));
+      const mark = inDrawing
+        ? el("tspan", { class: "[stroke:var(--color-warning)] [stroke-width:5px] [stroke-linejoin:round] [paint-order:stroke]" }, element)
+        : html("mark", "rounded-sm bg-warning text-warning-content", element);
+      mark.textContent = text.slice(i, i + query.length);
+      at = i + query.length;
+    }
+    if (at < text.length) element.append(text.slice(at));
+  }
+
+  // A search marks the matching words in the tasks it found; the selected
+  // link is marked.
+  function paint() {
     G.nodes.forEach((n) => {
-      const m = hit(n.uuid);
-      const f = filtered && !m;
-      n.node.classList.toggle("match", m);
-      n.node.classList.toggle("faded", f);
-      // The title layer is a separate element from n.node (see render) — it
-      // needs the same search styling applied to it in step.
-      if (n.hdrNode) {
-        n.hdrNode.classList.toggle("match", m);
-        n.hdrNode.classList.toggle("faded", f);
-      }
+      // The title layer is a separate element from n.node (see render) — its
+      // words need marking in step.
+      [n.node, n.hdrNode].forEach((holder) => {
+        if (holder) holder.querySelectorAll("[data-search-text]").forEach(highlightSearchText);
+      });
     });
 
     G.edges.forEach((e) => {
-      const kept = hit(e.from) && hit(e.to);
-      e.g.classList.toggle("faded", filtered && !kept);
       e.g.classList.toggle("sel", !!selEdge && selEdge.from === e.from && selEdge.to === e.to);
     });
   }
 
   function runSearch(text, keepPosition) {
     query = (text || "").trim().toLowerCase();
-    matches = new Set();
     hitList = [];
     if (query && G) {
       G.nodes.forEach((n) => {
         const hay = (n.description + " " + n.notes + " " + n.details).toLowerCase();
-        if (hay.indexOf(query) !== -1) { matches.add(n.uuid); hitList.push(n.uuid); }
+        if (hay.indexOf(query) !== -1) hitList.push(n.uuid);
       });
       // left to right, then top to bottom, so stepping follows the flow
       hitList.sort((a, b) => {
@@ -1955,6 +1972,7 @@
     hits.textContent = query ? (hitList.length ? hitList.length + " found" : "none") : "";
     hits.classList.toggle("none", !!query && !hitList.length);
     $("search").classList.toggle("on", !!query);
+    $("previousSearchHit").disabled = $("nextSearchHit").disabled = !hitList.length;
     paint();
   }
 
@@ -5979,12 +5997,10 @@
 
   const searchBox = $("search");
   searchBox.addEventListener("input", () => runSearch(searchBox.value));
-  // The Search Card rises from the bottom edge in the Task Card's place: it
-  // clears the selection to get the Task Card out of the way, and steps aside
-  // (by CSS) whenever something is selected again.
+  // The Search Card drops from the top edge in the top-left corner, clear of
+  // the Task Card, so the two can be up together.
   const searchCard = $("searchCard");
   function openSearch() {
-    deselect();
     setNavCard(false);
     searchCard.classList.add("show");
     searchBox.focus({ preventScroll: true });
@@ -5998,6 +6014,13 @@
   }
   $("searchToggle").addEventListener("click", openSearch);
   $("closeSearch").addEventListener("click", closeSearch);
+  // Previous / Next step like Shift+Enter / Enter; pressing them keeps the
+  // cursor in the search box so the keys still work straight after.
+  [["previousSearchHit", -1], ["nextSearchHit", 1]].forEach(([id, dir]) => {
+    const button = $(id);
+    button.addEventListener("mousedown", (e) => e.preventDefault());
+    button.addEventListener("click", () => stepSearch(dir));
+  });
   searchBox.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); stepSearch(e.shiftKey ? -1 : 1); }
     else if (e.key === "Escape") { e.stopPropagation(); closeSearch(); }
