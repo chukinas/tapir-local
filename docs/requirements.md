@@ -35,7 +35,6 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Next Up Band**  | The left-most column holding an incomplete task, read left to right — tinted on the board |
 | **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
 | **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
-| **Focus**         | The one task or task group drawn to stand out on the board as the place to re-orient from: the most recently focused one still on the board (section 10) |
 | **Template task** | A task kept off the board, listed in the Templates Card, and copied onto the board on demand (section 6, "Template tasks") |
 | **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
 | **Rank**          | A pairing that puts one task directly above another in importance. Pairs join into chains; tasks in separate chains have no order between them. A task in no pair is unranked (section 6, "Ranking") |
@@ -66,7 +65,6 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `details`         | string                 | Permanent note, carried job to job. Reset keeps it, unticking its checklist items |
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
-| `focus`           | positive integer       | Flagged as focused (section 10); the number is its place in focus order, higher meaning more recently focused. Not valid on a gate. Marking the task complete clears it; so does Reset |
 | `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate. Reset keeps it |
 | `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
 | `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
@@ -79,9 +77,8 @@ is rewritten on the next save.
 `parent` is the old spelling of `group`. It still loads and is rewritten on the
 next save.
 
-`landmark: true` is the old spelling of `focus`. It still loads, ranked below
-every `focus` number in the file (in file order among themselves), and is
-rewritten as a `focus` number on the next save.
+A `focus` or `landmark` field on a node loads without effect and is dropped
+on the next save.
 
 `rank` (a fractional-index key) is the old spelling of `outrankedBy`. The
 tasks carrying one load as a single chain: sorted by key, compared character
@@ -106,7 +103,7 @@ the one before it. It is rewritten as `outrankedBy` on the next save.
 - A `width` that isn't a positive integer, or a `width` on a gate, is an error.
 - Nesting is one level deep. A task inside a box cannot itself hold tasks.
 - A template is a plain task: `gate`, `group`, `done`, `tempGroup`,
-  `projectSpecific`, `focus`, or a task nested inside it, is an error.
+  `projectSpecific`, or a task nested inside it, is an error.
 - A template sits at neither end of a link. An edge naming a template in
   `from` or `to` is dropped, and the nav says so.
 - Self-links and duplicate links — including a duplicate tag-link naming the same tag
@@ -337,14 +334,6 @@ sits darkened beneath the boxes (section 6, "Tunnel Vision").
   filter is on.
 - Ticking a box off closes it — but only while finished work is hidden. Asking to
   see finished work means seeing what is inside it.
-- Marking a focused task or box (section 10) complete — from any
-  place that ticks it off — clears its focus flag in the same step, and the
-  next most recently focused one still on the board is drawn as the focus.
-  When completing the drawn focus hands the halo on to another task or box
-  this way, the board also frames the new focus, exactly as Fit Focus
-  does (section 9), leaving Fit Focus mode as it was — unless the Fit
-  Next Up mode is on, in which case the board frames the Next Up Band instead. Reopening it leaves the flag cleared; Undo restores
-  both the open status and the flag together.
 - Marking a snoozed task or box complete clears its snooze in the same
   step (section 6, "Snoozing"); Undo restores both together.
 - A task group is hidden when every task inside it is either complete or
@@ -378,7 +367,7 @@ the box's other tasks keep their status. A gate is passed through, never
 ticked — it reopens by itself once work before it is open again. Templates
 play no part.
 
-Focus flags keep their state. The whole reactivation is one Ctrl+Z step,
+The whole reactivation is one Ctrl+Z step,
 and a status message says how many tasks it reopened. When nothing it reaches
 is complete, it says so and changes nothing.
 
@@ -487,12 +476,6 @@ tooltip gives the reason.
 Directly below the description sits one horizontal button group, in this
 order:
 
-- **Focus** — tasks and boxes only: a toggle button, pressed while the
-  task, or the box, is the one drawn as the focus (section 10). Clicking it
-  unpressed makes that task or box the most recently focused, so it becomes
-  the drawn focus and the one drawn before keeps its flag but is drawn
-  plain, and turns Fit Focus mode on (section 9). Clicking it pressed clears that task's or box's focus flag, and the
-  next most recently focused one still on the board becomes the drawn focus
 - **Snooze** — tasks and boxes only: reads **Snooze**, or **Snoozed**,
   pressed, while the task or box is snoozed. It keeps one fixed width,
   sized to its longer label. Clicking it opens the snooze menu under it
@@ -707,7 +690,7 @@ feature existed. Confirming with one or more groups picked makes one full copy
 per group picked, nested inside that group instead of wherever the original
 sits. Every copy — in place or into a group — is built the same way: fresh
 uuid, marked temporary, reopened, description suffixed " (copy)", and the
-original's links and tags copied onto it. A copy is never focused or
+original's links and tags copied onto it. A copy is never
 snoozed, even when the original is. Picking the task's own current group is
 allowed; it makes the same in-place duplicate that confirming with nothing
 picked makes.
@@ -897,8 +880,8 @@ place.
 
 - A snoozed task is still outstanding: it is not complete, and a gate
   waiting on it stays uncleared (section 4).
-- Snoozed tasks take no part in the Next Up Band (section 5) or a focused
-  group's Next Up tasks (section 9), whether shown or hidden.
+- Snoozed tasks take no part in the Next Up Band (section 5), whether shown
+  or hidden.
 - Opening a hidden snoozed task — from the Notes panel, say — shows its
   wake date in the Node Details Flyout with a **Show it** button that turns
   the nav's Snoozed button to shown.
@@ -1295,9 +1278,8 @@ disarms it. In one pass it:
 3. clears all notes,
 4. releases every task from its temporary group, clearing every group's
    column setting with it,
-5. clears every focus flag,
-6. wakes every snoozed task and box, and
-7. unticks every checklist item in every permanent note (section 10,
+5. wakes every snoozed task and box, and
+6. unticks every checklist item in every permanent note (section 10,
    "Checklists in notes"), rewriting each `[x]` marker as `[ ]`.
 
 - **GIVEN** a board with tasks that have permanent notes containing
@@ -1399,7 +1381,6 @@ marked temporary, it says so and changes nothing.
 | Pan               | Middle-drag from anywhere, or left-drag starting on empty canvas         |
 | Zoom              | Wheel                                                                    |
 | Fit to Next Up    | The Fit Next Up button, framing the Next Up Band instead of the whole board |
-| Fit to Focus      | Focusing a task or box, which frames it (Fit Focus mode)                 |
 | Prereq chain      | The Task Card's or link card's Prereqs button, showing only that item and what it waits on |
 | Ranking view      | The nav's Ranking button, showing or hiding ranks' spill of crowded columns and stack order |
 | Finished work     | The nav's Completed tasks button, showing or hiding finished work        |
@@ -1522,46 +1503,8 @@ the higher of two tasks ranked relative to each other sits above the other
 **Ranking hidden**, in the `primary` colour, and the board lays out by its
 links alone. Clicking it again shows ranking, putting back the plain
 **Ranking shown** button. Either way, the board relays with the usual glide, and Fit Next Up
-and Fit Focus modes re-frame as after any other redraw. It is a view, never
+mode re-frames as after any other redraw. It is a view, never
 an edit: nothing about it is saved, and it is not a Ctrl+Z step.
-
-**Fit Focus** frames the focus (section 10) — the task card or task-group
-box drawn with the halo — as tightly as the whole-board fit frames the whole
-board.
-
-- **GIVEN** a group has focus, **WHEN** "Fit Focus" mode is active, **THEN**
-  the board zooms into the Next Up tasks in the group.
-
-A group's Next Up tasks are its outstanding, awake members, at any depth of nesting,
-in the left-most column that holds any of them; Fit Focus frames exactly those
-cards. They sit vertically centred and left-aligned, with a very generous
-left margin — about one and a half task cards wide, at the same zoom as the
-cards — between them and the Notes flyout while it is open, or the
-board's left edge when it is closed. The zoom is the largest at which that
-margin and those cards together fit beside the flyout, so the rest of the
-group trails off to their right.
-A focused group with nothing outstanding left showing is framed whole, box and
-all, centred as the whole-board fit frames the board. A focused task is
-framed on its own, the same way.
-
-It is a deliberate view move and cancels position-hold. Completing
-the drawn focus while another task or box carries a focus flag, with neither
-Fit Next Up nor Fit Focus mode on, makes the same move onto the new focus
-(section 6, "Completion").
-
-**Fit Focus is a mode that stays on**, the same way Fit Next Up is (below).
-Focusing a task or group frames the new focus and turns the mode on. While
-it is on, the board re-frames the focus after every change that
-redraws the board — so ticking a focused group's Next Up tasks complete moves
-the view on to the group's next column, and completing or changing the focus
-moves the view onto the new focus. It also re-frames when the Notes flyout
-opens or closes and when the window is resized. The mode turns off the same ways Fit Next Up mode does, with clicking
-Fit Next Up added to them; it also turns off when
-nothing is left drawn as the focus. At most one of Fit Next Up and Fit Focus
-mode is on at a time: turning one on turns the other off.
-
-- **GIVEN** a task or group, **WHEN** I focus that task or group, **THEN**
-  "Fit Focus" activates.
 
 The cursor shows a compass-rose move icon only over the board background,
 where left-drag actually pans. Everywhere else — a card, a port, an edge —
@@ -1589,15 +1532,13 @@ filter, and so on. So when finishing the last outstanding task in the band's
 column moves the band on to the next column, the view follows it there. It
 also re-frames when the Notes flyout opens or closes and when the window is
 resized, so the band keeps its place just right of the flyout. Framing the
-band takes the place of position-hold and of the move onto a new focus when
-the drawn focus is completed (section 6, "Completion").
+band takes the place of position-hold.
 
 The mode stays on until one of these turns it off, which also clears the
 button's highlight:
 
 - panning the board yourself, by drag or otherwise
 - zooming by wheel
-- focusing a task or group, which turns Fit Focus mode on
 - anything else that pans the board to a particular task, such as clicking a
   row in the Notes panel
 - the whole-board fit that opening the page, Relink or opening a JSON file
@@ -1636,8 +1577,8 @@ fighting it.
 reconnecting with Relink, and opening a JSON file each make the
 **whole-board fit**: the whole board is centred in the visible part of the
 screen at the largest zoom at which all of it fits, however far that has to
-zoom out. Resizing the window makes the whole-board fit too, while neither
-Fit Next Up nor Fit Focus mode is on. The fit lands after the webfonts finish loading, so the final framing matches the
+zoom out. Resizing the window makes the whole-board fit too, while
+Fit Next Up mode is off. The fit lands after the webfonts finish loading, so the final framing matches the
 board as it is actually drawn.
 
 Nodes glide to their new places on a structural edit; anything leaving fades out.
@@ -1770,11 +1711,10 @@ whose Node Details Flyout is open, or the selected link.
   and a checklist item's box are daisyUI checkboxes. A task's link buttons
   live on its Task Card (section 6, "Task Card"). A card's styling is kept to a few
   states: a soft glowing aura in the daisyUI theme's `info` colour around the selected
-  card (holding its on-screen width as you zoom out, and drawn outside the
-  focus halo on a card that carries both), the focus halo, a diagonal-stripe
+  card (holding its on-screen width as you zoom out), a diagonal-stripe
   background on a temporary card, and a struck-through title on completed work. The
   rest of the board — group boxes, gates, links, arrowheads, the Next Up
-  Band, loop rings and a box's focus halo — keeps its own stylesheet. Its neutral colours come from the
+  Band and loop rings — keeps its own stylesheet. Its neutral colours come from the
   `autumn` theme: task cards in a near-white — `base-100` mixed about half
   and half with white, lighter than the theme's own base — lines in
   `base-300`, and text in `base-content`, with lighter text and stronger
@@ -1782,8 +1722,7 @@ whose Node Details Flyout is open, or the selected link.
   colour as the browser-tab icon: its circle outlined in `primary` and filled with
   a light tint of it. The circle is roomy: about a third wider than the
   least that would fit its label, and never under 125px across. The board's other signal colours are its own,
-  including the rust-orange accent (section 6, "Links"), the focus halo
-  and loop rings.
+  including the rust-orange accent (section 6, "Links") and loop rings.
 - **App icon.** The browser tab's icon (favicon) is the logo zoomed in close
   on the tapir's eye, which sits centred side to side and a little above
   the middle. The dark
@@ -1820,20 +1759,6 @@ whose Node Details Flyout is open, or the selected link.
   sits on top of the stripes, filled and casting a small shadow, like a
   temporary card's. A temporary gate's circle is outlined with a dashed
   line in the accent colour.
-- **The focus** (section 2) is drawn with a halo — a thick, soft ring just
-  outside its outline, around the card for a task and around the whole box
-  for a task group. The halo has a colour of its own, distinct from the
-  `info` aura on a selected card, the accent used for hover, the red of a loop ring, and the Next
-  Up Band's tint, so it never reads as any of those. Like a group box's name
-  (section 9), the halo holds its on-screen width as you zoom out, so it
-  stays visible on a board fitted to the screen. Any number of tasks and
-  boxes can carry the focus flag, but the halo is drawn on one only: the
-  most recently focused one currently drawn on the board. Every other
-  flagged task and box is drawn plain. When the haloed one is marked
-  complete (which clears its flag — section 6, "Completion"), deleted, or
-  hidden by the finished-work filter, the halo moves to the next most
-  recently focused one still drawn. The halo never dims or recolours
-  anything else on the board.
 - A card shows the whole text of each note it carries, permanent or per-job,
   wrapped, the card growing as tall as its notes need. The first note sits
   under the title across a plain gap of whitespace, wider than the gap
