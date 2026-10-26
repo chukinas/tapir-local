@@ -571,18 +571,17 @@ left-pointing arrow before its label, towards where prerequisites sit, and
 **Add Dependent** a right-pointing arrow after its label. Both arrows are
 drawn with a bold, heavy stroke. A group's Task
 Card holds **Tunnel Vision** alone; a group's links start from the ports on
-its box. Every Task Card starts, at its left, with a **Delete** button: a
-small full circle holding a trash-can icon alone, set a little further
-from the button after it than the other buttons are from each other. Its
-tooltip reads *Delete task* for a task, a group or a gate, and *Delete
-template* for a template. A task's, group's and gate's Task Card holds a
-**Prereqs** button (section 6, "Prereq chain") directly after Delete, left
-of Add Prerequisite where that is shown. A task's, group's and gate's Task
-Card also holds a **Temporary** button, stacked directly above **Tunnel
-Vision** where that is shown, in the same spot otherwise. A task's and a
-group's Task Card also holds a **Snooze** button, stacked directly below
-**Tunnel Vision**, so the three form one column: Temporary, Tunnel Vision,
-Snooze. A gate's Task Card holds Delete, Prereqs and Temporary; a
+its box. A task's, group's and gate's Task Card starts, at its left, with
+a **Prereqs** button (section 6, "Prereq chain"), left of Add Prerequisite
+where that is shown. A task's, group's and gate's Task Card also holds a
+**Temporary** button, stacked directly above **Tunnel Vision** where that
+is shown, in the same spot otherwise. A task's and a group's Task Card
+also holds a **Snooze** button, stacked directly below **Tunnel Vision**.
+Every Task Card holds a **Delete** button at the foot of that same stack,
+so the column reads: Temporary, Tunnel Vision, Snooze, Delete. Delete
+carries a trash-can icon ahead of its label, **Delete**. Its tooltip
+reads *Delete task* for a task, a group or a gate, and *Delete template*
+for a template. A gate's Task Card holds Prereqs, Temporary and Delete; a
 template's holds Delete alone.
 
 - **Snooze** shows as pressed while the task or box is snoozed. It
@@ -597,15 +596,15 @@ template's holds Delete alone.
   while the description is being edited saves the description, applies
   the change (the card's stripes included), and puts the cursor back in
   the description where it was, so typing carries on.
-- **Temporary**, **Tunnel Vision** and **Snooze** are styled like the nav card's
-  buttons: plain white icon and label straight on the card's `info`
-  colour, left-aligned, showing a button shape only on hover (a faint
-  white wash), while being clicked, and when activated. **Temporary** and
-  **Snooze**, when pressed, look depressed: a darker wash with an inset
-  shadow along the top edge.
+- **Temporary**, **Tunnel Vision**, **Snooze** and **Delete** are styled
+  like the nav card's buttons: plain white icon and label straight on the
+  card's `info` colour, left-aligned, showing a button shape only on hover
+  (a faint white wash), while being clicked, and when activated.
+  **Temporary** and **Snooze**, when pressed, look depressed: a darker
+  wash with an inset shadow along the top edge.
 
 - **GIVEN** the Delete button is clicked once, **WHEN** that first click
-  lands, **THEN** the button turns red (the theme's `error` colour) and its
+  lands, **THEN** the button fills red (the theme's `error` colour) and its
   tooltip says what the delete will do ("Delete, rejoining 2 parents to 3
   children — click again", "Delete, freeing 2 nested tasks — click again",
   "Delete task and 1 link — click again", "Delete task — click again" or
@@ -614,8 +613,7 @@ template's holds Delete alone.
   the task or template is deleted. Selecting anything else first puts the
   button back to its usual colour, unarmed.
 
-Every button but **Temporary**, **Tunnel Vision** and **Snooze**, the Delete button
-included, is a slightly lighter
+Every button outside that column is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
 with white text and a drop shadow. Each button reacts to the pointer as the + Task button does: it eases
 up to a slightly larger size, a touch brighter, with a deeper drop shadow,
@@ -859,7 +857,7 @@ style: the same `info` colour, with lighter-shaded buttons. The Task Card
 keeps its usual height while the snooze row shows, the row centred in it,
 so the + Task button stays covered. The row reads, left to right:
 
-- a round **←** back button, in the Delete button's spot and shape;
+- a round **←** back button, a small full circle at the row's left;
 - the "zZZ" icon and the label **Snooze for**;
 - a round **−** button, the day count in a recessed field (a darker wash
   with an inset shadow along the top edge), and a round **+** button;
