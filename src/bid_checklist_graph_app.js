@@ -1802,7 +1802,7 @@
   // board zooms out; a card carrying both draws both.
   const CARD_CLASSES = "node card absolute left-0 top-0 bg-[var(--node-bg)] shadow-md"
     + " pointer-events-auto cursor-pointer select-none group/card !transition-none"
-    + " [&.pspec]:!outline-dashed [&.pspec]:!outline-[1.5px] [&.pspec]:!outline-[var(--accent)]"
+    + " [&.pspec]:bg-[image:repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ink)_9%,transparent)_0_8px,transparent_8px_16px)]"
     + " [&.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus)]"
     + " [&.sel]:shadow-[0_0_calc(16px/var(--zoom,1))_calc(4px/var(--zoom,1))_var(--color-info)]"
     + " [&.sel.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus),0_0_calc(16px/var(--zoom,1))_calc(9px/var(--zoom,1))_var(--color-info)]"
@@ -1824,7 +1824,9 @@
     // A box that is only finished because everything inside it is has
     // nothing to un-tick here — reopen one of the tasks instead.
     const derived = n.groupDone;
-    const tick = html("input", "checkbox checkbox-xs mt-px", head);
+    // On a temporary card's stripes the box is filled and lifted, so it
+    // reads as sitting on top of them.
+    const tick = html("input", "checkbox checkbox-xs mt-px not-checked:bg-[var(--node-bg)] [.pspec_&]:shadow-sm", head);
     tick.type = "checkbox";
     tick.checked = !!n.done;
     tick.title = derived ? "Everything inside this box is finished" : "Mark complete";
@@ -1893,7 +1895,7 @@
   // A checklist item's box on an HTML card. Clicking it only flips the
   // item — the task's selection and flyout stay as they are.
   function drawCardNoteCheck(row, uuid, field, box) {
-    const c = html("input", "checkbox absolute top-px size-[11px] p-px rounded-sm", row);
+    const c = html("input", "checkbox absolute top-px size-[11px] p-px rounded-sm not-checked:bg-[var(--node-bg)] [.pspec_&]:shadow-sm", row);
     c.type = "checkbox";
     c.checked = box.checked;
     c.style.left = box.dx + "px";
@@ -4309,7 +4311,9 @@
   }
 
   function drawProjectSpecific(n) {
-    const b = $("insPSpec");
+    const b = $("taskCardTemporary");
+    // a template's copies are always temporary, so it has nothing to toggle
+    b.hidden = !!n.template;
     b.setAttribute("aria-pressed", String(n.pSpec));
     b.title = n.pSpec ? "Belongs to this job only — click to keep it job to job"
                       : "Mark as belonging to this job only";
