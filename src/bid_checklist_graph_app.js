@@ -262,9 +262,8 @@
         throw new Error("Task " + uuid + " has outrankedBy " + JSON.stringify(n.outrankedBy) + " — it must be a list of uuids.");
       }
       if (n.template === true) {
-        const bad =["gate", "done", "projectSpecific", "landmark", "review"].filter((k) => n[k] === true)
-          .concat(["group", "parent", "tempGroup"].filter((k) => typeof n[k] === "string" && n[k]))
-          .concat(n.focus !== undefined ? ["focus"] : []);
+        const bad =["gate", "done", "projectSpecific", "review"].filter((k) => n[k] === true)
+          .concat(["group", "parent", "tempGroup"].filter((k) => typeof n[k] === "string" && n[k]));
         if (bad.length) throw new Error("Template " + uuid + " can't carry " + bad.join(", ") + ".");
         const t = {
           uuid: uuid,
@@ -272,7 +271,7 @@
           doneSelf: false, done: false, gate: false,
           notes: typeof n.notes === "string" ? n.notes : "",
           details: typeof n.details === "string" ? n.details : "",
-          pinned: false, focusAt: 0, hideCleared: false,
+          pinned: false, hideCleared: false,
           groupSelf: null, group: null, tgroup: null, pSpec: false,
           tags: tagsOf(n), span: n.width || 1,
           kids: [], raw: n, template: true, above: [], ranked: false, in: [], out: [], layer: 0
@@ -290,9 +289,6 @@
         notes: typeof n.notes === "string" ? n.notes : "",
         details: typeof n.details === "string" ? n.details : "",
         pinned: n.pinned === true,
-        // place in focus order, 0 for none; `landmark: true` is the old spelling
-        focusAt: n.gate === true ? 0 : (Number.isInteger(n.focus) && n.focus > 0 ? n.focus : 0),
-        oldMark: n.gate !== true && !(Number.isInteger(n.focus) && n.focus > 0) && n.landmark === true,
         hideCleared: n.gate === true && n.hideWhenCleared === true,
         groupSelf: groupOf(n),
         group: groupOf(n),
@@ -311,14 +307,6 @@
       byId.set(uuid, node);
       nodes.push(node);
     });
-    // Old `landmark: true` flags rank below every focus number, in file order.
-    const oldMarks = nodes.filter((n) => n.oldMark);
-    if (oldMarks.length) {
-      nodes.forEach((n) => { if (n.focusAt) n.focusAt += oldMarks.length; });
-      oldMarks.forEach((n, i) => { n.focusAt = i + 1; });
-    }
-    nodes.forEach((n) => { delete n.oldMark; });
-
     // Old `rank` keys load as one chain, each ranked directly below the one
     // before it in key order.
     const oldRanked = nodes.filter((n) => n.oldRank !== null)
@@ -382,7 +370,7 @@
       const box = {
         uuid: id, description: name,
         doneSelf: false, done: false, gate: false,
-        notes: "", details: "", pinned: false, focusAt: 0,
+        notes: "", details: "", pinned: false,
         groupSelf: null, group: null, tgroup: null, pSpec: false,
         tags: [], span: 1, snoozeUntil: null,
         kids: [], raw: null, synthetic: true, above: [], ranked: false, in: [], out: [], layer: 0
@@ -1482,7 +1470,6 @@
       e.g = grp;
     });
 
-    const top = focusOf(g);
     g.nodes.forEach((n) => {
       const kind = n.in.length === 0 ? "root" : (n.out.length === 0 ? "leaf" : "");
       const holds = n.openKids.length > 0;
@@ -1492,8 +1479,7 @@
                + (n.pSpec ? " pspec" : "")
                + (n.done ? " done" : "") + (n.passed ? " passed" : "")
                + (n.asleep ? " snoozed" : "")
-               + (n.loop ? " loop" : "")
-               + (n === top ? " focus" : "");
+               + (n.loop ? " loop" : "");
       if (isCard(n)) { renderCard(n, cls); return; }
       const grp = el("g", {
         class: cls,
@@ -1518,10 +1504,6 @@
       if (n.gate) {
         el("circle", { class: "box", cx: n.w / 2, cy: n.h / 2, r: n.w / 2 - 1 }, grp);
       } else {
-        // The focus halo is a wide stroke on the box's own outline, drawn
-        // behind it: the box covers the inner half, the outer half shows as
-        // a ring, and a non-scaling stroke keeps it the same on screen at any zoom.
-        if (n === top) el("rect", { class: "halo", x: 0, y: 0, width: n.w, height: n.h }, grp);
         // A temporary group box is striped like a temporary card.
         const stripes = holds && n.pSpec ? " !fill-[url(#temporaryStripes)]" : "";
         el("rect", { class: "box" + stripes, x: 0, y: 0, width: n.w, height: n.h }, grp);
@@ -1624,8 +1606,7 @@
       }
 
       const title = el("title", {}, grp);
-      title.textContent = n.description
-        + (n === top ? "\nfocus" : "");
+      title.textContent = n.description;
       if (hdrGrp) {
         const title2 = el("title", {}, hdrGrp);
         title2.textContent = title.textContent;
@@ -1799,15 +1780,12 @@
   }
 
   // A card's look. State classes land on the card itself (sel, done, …)
-  // or on #cardLayer (showloop). The focus halo and the selected card's aura
-  // are shadows divided by --zoom, so they hold their on-screen width as the
-  // board zooms out; a card carrying both draws both.
+  // or on #cardLayer (showloop). The selected card's aura is a shadow divided
+  // by --zoom, so it holds its on-screen width as the board zooms out.
   const CARD_CLASSES = "node card absolute left-0 top-0 bg-[var(--node-bg)] shadow-md"
     + " pointer-events-auto cursor-pointer select-none group/card !transition-none"
     + " [&.pspec]:bg-[image:repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--ink)_9%,transparent)_0_8px,transparent_8px_16px)]"
-    + " [&.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus)]"
     + " [&.sel]:shadow-[0_0_calc(16px/var(--zoom,1))_calc(4px/var(--zoom,1))_var(--color-info)]"
-    + " [&.sel.focus]:shadow-[0_0_0_calc(7px/var(--zoom,1))_var(--focus),0_0_calc(16px/var(--zoom,1))_calc(9px/var(--zoom,1))_var(--color-info)]"
     + " [.showloop_&:not(.loop)]:opacity-30";
 
   // A task card, as an HTML element over the drawing (section 5, "Links").
@@ -2024,11 +2002,10 @@
   let viewTween = null;
   function stopViewTween() { viewTween = null; }
 
-  // Fit Next Up and Fit Focus each stay on once clicked: every rebuild and
-  // window resize frames the band (or the focus) again — the band also on a
-  // flyout toggle — until a pan, a zoom, another fit or a centre-on turns it
-  // off. At most one of the two is on at a time.
-  let viewMode = null;          // "nextUp" | "focus" | null
+  // Fit Next Up stays on once clicked: every rebuild, window resize and
+  // flyout toggle frames the band again until a pan, a zoom, another fit or
+  // a centre-on turns it off.
+  let viewMode = null;          // "nextUp" | null
   function setViewMode(mode) {
     viewMode = mode;
     const b = $("fitNextUp");
@@ -2340,8 +2317,6 @@
         c.uuid = fresh.get(id);
         c.projectSpecific = true;
         delete c.done;                                 // a fresh copy is work still to do
-        delete c.focus;                                // the original stays the one to re-orient from
-        delete c.landmark;
         delete c.outrankedBy;                          // a copy starts unranked
         delete c.rank;
         delete c.snoozeUntil;                          // and awake
@@ -2508,21 +2483,17 @@
     pushHistory();
     n.doneSelf = value;
     n.done = value;
-    // A finished focus has served its purpose; the next one down takes over,
-    // and the board frames it.
-    const handOn = value && n.focusAt > 0 && focusOf(G) === n;
-    if (value) { n.focusAt = 0; n.snoozeUntil = null; }
+    if (value) n.snoozeUntil = null;
     // Ticking a node on the canvas lets it go; doing it from the details box
     // keeps the box open on that task, off-canvas or not.
     const keep = (hideInactive && value && !stay) ? null : uuid;
     // Hold the ticked task where it sits on screen; if ticking it hides it,
     // hold its box instead, so the box stays put while the board rearranges.
-    const ok = safeBuild(serialize(),
+    safeBuild(serialize(),
       { keepView: true, keepFilter: true, select: keep, animate: true,
         hold: [uuid, n.group] },
       value ? "completing a task" : "reopening a task");
     setDirty(true);
-    if (ok && handOn && !viewMode && focusOf(G)) { stopViewTween(); if (placeFocus()) applyTf(); }
   }
 
   // Reactivate: reopen the seeds and everything downstream of them. Links
@@ -3197,9 +3168,8 @@
         else delete out.details;
         if (n.pinned) out.pinned = true;
         else delete out.pinned;
-        delete out.landmark;            // the old spelling of the focus field
-        if (n.focusAt && !n.gate) out.focus = n.focusAt;
-        else delete out.focus;
+        delete out.focus;
+        delete out.landmark;
         if (n.hideCleared && n.gate) out.hideWhenCleared = true;
         else delete out.hideWhenCleared;
         if (n.span > 1 && !n.gate) out.width = n.span;
@@ -3644,39 +3614,6 @@
     row.appendChild(go);
     stack.appendChild(row);
     box.appendChild(stack);
-  }
-
-  // The focus stack: every flagged task or box carries its place in focus
-  // order, and the one drawn with the halo is the most recent of those on the
-  // board — one the filter has hidden is passed over, not forgotten.
-  function focusOf(g) {
-    if (!g) return null;
-    let top = null;
-    g.nodes.forEach((n) => { if (n.focusAt > 0 && (!top || n.focusAt > top.focusAt)) top = n; });
-    return top;
-  }
-
-  // Tasks and boxes only: a gate's button group carries no Focus button.
-  function drawFocus(n) {
-    const b = $("insFocus");
-    const on = focusOf(G) === n;
-    b.hidden = n.gate;
-    b.setAttribute("aria-pressed", String(on));
-    b.title = on ? "The focus — click to unflag" : "Make this the focus";
-    b.onclick = () => setFocusFlag(n.uuid, !on);
-  }
-
-  // On: to the top of the focus stack, and Fit Focus mode on. Off: out of it
-  // altogether.
-  function setFocusFlag(uuid, value) {
-    const n = nodeOf(uuid);
-    if (!n || n.gate) return;
-    pushHistory();
-    n.focusAt = value ? Math.max(0, ...G.allNodes.map((x) => x.focusAt || 0)) + 1 : 0;
-    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: false },
-              value ? "focusing a task" : "unfocusing a task");
-    setDirty(true);
-    if (value) fitFocus();
   }
 
   // Gates only: the row isn't shown for a task at all.
@@ -5061,7 +4998,7 @@
     if (!n || n.gate === value) return;
     pushHistory();
     n.gate = value;
-    if (value) { n.done = n.doneSelf = false; n.focusAt = 0; n.span = 1; unrank(n); }   // gates carry none of these
+    if (value) { n.done = n.doneSelf = false; n.span = 1; unrank(n); }   // gates carry none of these
     safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid, animate: true },
               "changing task type");
     setDirty(true);
@@ -5650,7 +5587,6 @@
     drawDetails(n);
     drawNotes(n);
     drawSnooze(n);
-    drawFocus(n);
     drawHideCleared(n);
     drawWidth(n);
     drawTags(n);
@@ -5908,7 +5844,6 @@
   // room it has on screen.
   function refitNextUp() {
     if (viewMode === "nextUp") fitNextUp();
-    else if (viewMode === "focus") fitFocus();
   }
 
   function updateFitNextUp() {
@@ -5918,70 +5853,6 @@
     $("fitNextUp").disabled = off;
     $("fitNextUp").title = title;
     if (off && viewMode === "nextUp") setViewMode(null);
-  }
-
-  // What Fit Focus frames. A focused task is framed on its own. A focused
-  // box is framed by its Next Up tasks: its outstanding members in the
-  // left-most column that holds any of them. A box with nothing outstanding
-  // left showing is framed whole. `nextUp` marks a box's Next Up tasks, which
-  // sit left-aligned rather than centred (see focusView).
-  function focusPick() {
-    const top = focusOf(G);
-    if (!top) return { list: null, nextUp: false };
-    if (!(top.openKids && top.openKids.length)) return { list: [top], nextUp: false };
-    const leaves = [];
-    const walk = (b) => b.openKids.forEach((id) => {
-      const k = G.byId.get(id);
-      if (!k) return;
-      if (k.openKids && k.openKids.length) walk(k);
-      else if (!k.gate) leaves.push(k);
-    });
-    walk(top);
-    const open = leaves.filter((k) => !k.done && !k.asleep);
-    if (!open.length) return { list: [top], nextUp: false };
-    const first = Math.min(...open.map((k) => k.layer));
-    return { list: open.filter((k) => k.layer === first), nextUp: true };
-  }
-
-  // A box's Next Up tasks sit vertically centred but left-aligned, with a
-  // wide margin between them and whatever covers the board's left side — an
-  // open flyout, or the board's own edge — so what follows them in the box
-  // has room to show on the right. Anything else is framed as Fit would.
-  function focusView() {
-    const pick = focusPick();
-    if (!pick.nextUp) return frameView(pick.list);
-    const r = svg.getBoundingClientRect();
-    if (!r.width) return null;
-    const list = pick.list;
-    const pad = 48;
-    let inset = notesPanel.classList.contains("open") ? notesPanel.offsetWidth : 0;
-    if (r.width - inset < 160) inset = 0;
-    const left = NODE_W * 1.5;      // board units, so it zooms with the cards
-    const x0 = Math.min(...list.map((n) => n.x));
-    const x1 = Math.max(...list.map((n) => n.x + n.w));
-    const y0 = Math.min(...list.map((n) => n.y)) - 10;
-    const y1 = Math.max(...list.map((n) => n.y + n.h));
-    const k = Math.max(0.1, Math.min((r.width - inset - pad) / (left + x1 - x0),
-                                     (r.height - pad * 2) / (y1 - y0), 1.35));
-    return { k: k, x: inset + (left - x0) * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k };
-  }
-
-  function placeFocus() {
-    const v = focusView();
-    if (!v) return false;
-    tf.x = v.x; tf.y = v.y; tf.k = v.k;
-    return true;
-  }
-
-  function fitFocus() {
-    stopViewTween();
-    if (!placeFocus()) return;
-    applyTf();
-    setViewMode("focus");
-  }
-
-  function updateFitFocus() {
-    if (!focusOf(G) && viewMode === "focus") setViewMode(null);
   }
 
   // a whole-graph fit can be too small to read; open near the sources instead
@@ -6197,7 +6068,6 @@
   });
   window.addEventListener("resize", () => {
     if (viewMode === "nextUp") refitNextUp();
-    else if (viewMode === "focus") fitFocus();
     else fit();
   });
 
@@ -6296,7 +6166,6 @@
     const done = live.filter((n) => n.doneSelf && stays(n));
     const notes = live.filter((n) => n.notes && stays(n));
     const flagged = live.filter((n) => n.tgroup && stays(n));
-    const marks = live.filter((n) => n.focusAt && stays(n));
     const snoozed = live.filter((n) => n.snoozeUntil && stays(n));
     // ticked checklist items in permanent notes go back to "[ ]"
     const TICKED_RE = /^( *- \[)[xX]\]/gm;
@@ -6305,7 +6174,7 @@
     const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
     const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
 
-    if (!gone.size && !done.length && !notes.length && !flagged.length && !marks.length && !snoozed.length && !ticked) {
+    if (!gone.size && !done.length && !notes.length && !flagged.length && !snoozed.length && !ticked) {
       toast("Nothing to reset — the file is already clear.");
       return;
     }
@@ -6321,7 +6190,6 @@
                                + " and " + plural(cut, "link"));
     if (notes.length) parts.push("clear " + plural(notes.length, "note"));
     if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
-    if (marks.length) parts.push("clear " + plural(marks.length, "focus flag"));
     if (snoozed.length) parts.push("wake " + plural(snoozed.length, "snoozed task"));
     if (ticked) parts.push("untick " + plural(ticked, "checklist item") + " in permanent notes");
 
@@ -6360,8 +6228,6 @@
       delete x.notes;                // pinned, and details, are deliberately left alone
       delete x.review;               // the old spelling
       delete x.tempGroup;            // nothing stays parked in a group
-      delete x.focus;                // focus is for this job only
-      delete x.landmark;
       delete x.snoozeUntil;          // snoozes are for this job only
       if (x.details) x.details = x.details.replace(TICKED_RE, "$1 ]");
     });
@@ -6688,16 +6554,13 @@
     buildNotesList();
     buildTmplList();
     updateFitNextUp();
-    updateFitFocus();
     runSearch(query, true);
     let shift = null;
     if (opts.keepView) {
       const was = { x: tf.x, y: tf.y, k: tf.k };
-      // With Fit Next Up or Fit Focus on, the view follows the band or the
-      // focus rather than holding the anchor still.
-      const placed = viewMode === "nextUp" ? placeBand()
-                   : viewMode === "focus" ? placeFocus()
-                   : holdAnchor(anchor);
+      // With Fit Next Up on, the view follows the band rather than holding
+      // the anchor still.
+      const placed = viewMode === "nextUp" ? placeBand() : holdAnchor(anchor);
       if (placed
           && (tf.x !== was.x || tf.y !== was.y || tf.k !== was.k) && before) {
         shift = { x0: was.x, y0: was.y, k0: was.k, x1: tf.x, y1: tf.y, k1: tf.k };
