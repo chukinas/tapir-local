@@ -150,7 +150,7 @@
                               motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
                               [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
                               motion-reduce:[&.show]:transition-none" aria-label="Task">
-      <div class="card-body flex-row items-center gap-2 px-4 py-3">
+      <div id="taskCardMainRow" class="card-body flex-row items-center gap-2 px-4 py-3">
         <button type="button" id="delNode"
                 class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] [&.armed]:[--btn-color:var(--color-error)]
                        mr-4 border-0 text-white shadow-md transition duration-150 ease-out
@@ -172,11 +172,50 @@
                 class="btn btn-sm h-7 justify-start btn-ghost border-0 text-white shadow-none hover:bg-white/15
                        transition-colors duration-150 ease-out"
                 title="Open this task first in Tunnel Vision"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18 V10 A8 8 0 0 1 18 10 V18 M6 18 V10 A4 4 0 0 1 14 10 V18 M2 10 H6 M14 10 H18 M3.07 6 L6.54 8 M6 3.07 L8 6.54 M10 2 V6 M14 3.07 L12 6.54 M16.93 6 L13.46 8 M2 14 H6 M14 14 H18 M1 18 H19"/></g></svg>Tunnel Vision</button>
+        <button type="button" id="taskCardSnooze" aria-expanded="false" aria-pressed="false"
+                class="btn btn-sm h-7 justify-start btn-ghost border-0 text-white shadow-none hover:bg-white/15
+                       aria-pressed:bg-black/20 aria-pressed:shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)] aria-pressed:hover:bg-black/25
+                       transition-colors duration-150 ease-out"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M2 14 H5.5 L2 17.5 H5.5 M7 8.5 H11.5 L7 13 H11.5 M12.5 2 H18 L12.5 7.5 H18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="inline-grid">
+            <span data-on="false" class="[grid-area:1/1] invisible [&.on]:visible">Snooze</span>
+            <span data-on="true" class="[grid-area:1/1] invisible [&.on]:visible">Snoozed</span>
+          </span></button>
         </div>
         <button type="button" id="taskCardAddDependent"
                 class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
                        hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
                 title="Add a dependent — then pick or name the task that comes after">Add Dependent<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M3 10 H17 M12 5 L17 10 L12 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <!-- Snooze swaps the card's buttons for this row, in the same style. -->
+      <div id="taskCardSnoozeRow" class="card-body min-h-28 justify-center gap-1 px-4 py-3 text-white" hidden>
+        <div class="flex flex-row items-center gap-2">
+          <button type="button" id="snoozeBack"
+                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)]
+                         mr-4 border-0 text-white shadow-md transition duration-150 ease-out
+                         hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                  aria-label="Back" title="Back (Esc)"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M17 10 H3 M8 5 L3 10 L8 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><path d="M2 14 H5.5 L2 17.5 H5.5 M7 8.5 H11.5 L7 13 H11.5 M12.5 2 H18 L12.5 7.5 H18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <label for="snoozeDays" class="text-sm font-semibold">Snooze for</label>
+          <button type="button" id="snoozeFewer"
+                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
+                         hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                  aria-label="One day fewer">−</button>
+          <input type="number" id="snoozeDays" min="1" step="1" value="1"
+                 class="input input-sm w-12 px-1 text-center font-semibold bg-black/20 text-white border-0 shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)] focus:outline-white/70
+                        [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+          <button type="button" id="snoozeMore"
+                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
+                         hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
+                  aria-label="One day more">+</button>
+          <span id="snoozeDaysUnit" class="text-sm font-semibold w-8">days</span>
+          <button type="button" id="snoozeGo"
+                  class="btn btn-sm btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] ml-2 border-0 text-white shadow-md transition duration-150 ease-out
+                         hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100">Snooze</button>
+        </div>
+        <div id="snoozeAsleep" class="flex flex-row items-center gap-2 pl-12" hidden>
+          <span id="snoozeUntil" class="text-xs text-white/80"></span>
+          <button type="button" id="snoozeWake"
+                  class="btn btn-sm h-7 ml-auto btn-ghost border-0 text-white shadow-none hover:bg-white/15 transition-colors duration-150 ease-out">Wake now</button>
+        </div>
       </div>
     </div>
     <button id="logoButton" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
@@ -261,26 +300,8 @@
         </div>
         <div id="insHint"></div>
         <div id="insBar">
-          <span class="join">
-            <button type="button" id="insSnooze" class="btn btn-xs join-item notmpl" aria-haspopup="true"
-                    aria-expanded="false" aria-pressed="false">
-              <span class="sizer">
-                <span data-on="false">Snooze</span>
-                <span data-on="true">Snoozed</span>
-              </span>
-            </button>
-            <button type="button" id="insMore" class="btn btn-xs join-item notmpl" aria-haspopup="true" aria-expanded="false"
-                    title="More" aria-label="More options">⋯</button>
-          </span>
-          <div id="snoozeMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
-            <p id="snoozeUntil" class="text-xs" hidden></p>
-            <div class="snoozerow">
-              <label for="snoozeDays">Days</label>
-              <input type="number" id="snoozeDays" class="input input-xs" min="1" step="1" value="1">
-              <button type="button" id="snoozeGo" class="btn btn-xs btn-primary">Snooze</button>
-            </div>
-            <button type="button" id="snoozeWake" class="btn btn-xs w-full mt-1" hidden>Wake now</button>
-          </div>
+          <button type="button" id="insMore" class="btn btn-xs notmpl" aria-haspopup="true" aria-expanded="false"
+                  title="More" aria-label="More options">⋯</button>
           <div id="moreMenu" class="popmenu bg-base-100 rounded-box shadow-lg border border-base-300" hidden>
             <ul class="menu menu-sm w-full p-0">
               <li><button type="button" id="moreDetails">Add permanent note</button></li>

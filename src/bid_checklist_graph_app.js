@@ -2650,57 +2650,78 @@
   }
 
   function drawSnooze(n) {
-    const b = $("insSnooze");
-    b.hidden = n.gate || !!n.synthetic;
+    const b = $("taskCardSnooze");
+    b.hidden = n.gate || !!n.template || !!n.synthetic;
     const on = !!n.snoozeUntil;
     b.setAttribute("aria-pressed", String(on));
-    b.querySelectorAll(".sizer > span").forEach((s) => {
+    b.querySelectorAll("[data-on]").forEach((s) => {
       s.classList.toggle("on", s.dataset.on === String(on));
     });
     b.title = on ? "Snoozed until " + showDay(n.snoozeUntil) + " — click to change"
                  : "Set this aside for a number of days";
-    $("snoozeUntil").hidden = $("snoozeWake").hidden = !on;
+    $("snoozeAsleep").hidden = !on;
     $("snoozeUntil").textContent = on ? "Snoozed until " + showDay(n.snoozeUntil) : "";
-    $("snoozeDays").value = "1";
-    setSnoozeMenu(false);
+    setSnoozeDays(1);
+    setSnoozeRow(false);
   }
 
-  function setSnoozeMenu(open) {
-    $("snoozeMenu").hidden = !open;
-    $("snoozeMenu").style.left = $("insSnooze").offsetLeft + "px";   // hang it under its own button
-    $("insSnooze").setAttribute("aria-expanded", String(!!open));
+  // The Task Card's buttons give way to the snooze row, and come back.
+  function setSnoozeRow(open) {
+    $("taskCardSnoozeRow").hidden = !open;
+    $("taskCardMainRow").hidden = !!open;
+    $("taskCardSnooze").setAttribute("aria-expanded", String(!!open));
+  }
+
+  function setSnoozeDays(days) {
+    $("snoozeDays").value = String(days);
+    $("snoozeDaysUnit").textContent = days === 1 ? "day" : "days";
+  }
+
+  // The typed count, or null when it isn't a whole number of days.
+  function snoozeDays() {
+    const raw = $("snoozeDays").value.trim();
+    const days = Number(raw);
+    return /^\d+$/.test(raw) && days >= 1 ? days : null;
   }
 
   function snoozeGo() {
-    const raw = $("snoozeDays").value.trim();
-    const days = Number(raw);
-    if (!selected || !/^\d+$/.test(raw) || days < 1) { $("snoozeDays").value = "1"; return; }
-    setSnoozeMenu(false);
+    const days = snoozeDays();
+    if (!selected || days === null) { setSnoozeDays(1); return; }
+    setSnoozeRow(false);
     setSnooze(selected, days);
   }
 
-  $("insSnooze").addEventListener("click", (e) => {
+  function closeSnoozeRow() {
+    setSnoozeRow(false);
+    $("taskCardSnooze").focus();
+  }
+
+  $("taskCardSnooze").addEventListener("click", (e) => {
     e.stopPropagation();
-    const open = $("snoozeMenu").hidden;
     setMoreMenu(false);
-    setSnoozeMenu(open);
-    if (open) { $("snoozeDays").focus(); $("snoozeDays").select(); }
+    setSnoozeRow(true);
+    $("snoozeDays").focus();
+    $("snoozeDays").select();
   });
-  $("snoozeMenu").addEventListener("click", (e) => e.stopPropagation());
+  $("taskCardSnoozeRow").addEventListener("click", (e) => e.stopPropagation());
+  $("snoozeBack").addEventListener("click", closeSnoozeRow);
+  $("snoozeFewer").addEventListener("click", () => setSnoozeDays(Math.max(1, (snoozeDays() || 1) - 1)));
+  $("snoozeMore").addEventListener("click", () => setSnoozeDays((snoozeDays() || 0) + 1));
+  $("snoozeDays").addEventListener("input", () => {
+    $("snoozeDaysUnit").textContent = snoozeDays() === 1 ? "day" : "days";
+  });
   $("snoozeGo").addEventListener("click", snoozeGo);
   $("snoozeDays").addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); snoozeGo(); }
-    else if (e.key === "Escape") {
-      e.preventDefault(); e.stopPropagation();
-      setSnoozeMenu(false);
-      $("insSnooze").focus();
-    }
+    else if (e.key === "ArrowUp") { e.preventDefault(); $("snoozeMore").click(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); $("snoozeFewer").click(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeSnoozeRow(); }
   });
   $("snoozeWake").addEventListener("click", () => {
-    setSnoozeMenu(false);
+    setSnoozeRow(false);
     if (selected) setSnooze(selected, null);
   });
-  document.addEventListener("click", () => setSnoozeMenu(false));
+  document.addEventListener("click", () => setSnoozeRow(false));
 
   // Midnight wakes whatever was due: checked often enough to catch it
   // shortly after, and after the computer sleeps through it too.
@@ -4318,7 +4339,7 @@
   $("insMore").addEventListener("click", (e) => {
     e.stopPropagation();
     const open = $("moreMenu").hidden;
-    setSnoozeMenu(false);
+    setSnoozeRow(false);
     setMoreMenu(open);
   });
   $("moreMenu").addEventListener("click", (e) => e.stopPropagation());
@@ -5738,6 +5759,7 @@
     });
     $("inspector").classList.remove("show");
     $("taskCard").classList.remove("show");
+    setSnoozeRow(false);
     markTmplSel();
     refreshPrereqs();
   }
@@ -6051,7 +6073,7 @@
     if (document.activeElement === $("insDetails")) return;
     if (!$("navCard").hidden) { setNavCard(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
-    if (!$("snoozeMenu").hidden) { setSnoozeMenu(false); return; }
+    if (!$("taskCardSnoozeRow").hidden) { setSnoozeRow(false); return; }
     if (cardDrag) { cancelCardDrag(); return; }
     if (tunnelVisionPick) { cancelTvPick(); return; }
     if (rankPick) { cancelRankPick(); return; }
