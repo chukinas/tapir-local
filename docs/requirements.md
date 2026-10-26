@@ -1041,33 +1041,49 @@ does nothing. Left-drag starting on empty canvas pans the board instead
 
 A **Search** button in the nav (section 9, "View controls"), stretched to
 the full width of the card and led by a magnifying-glass icon, closes the
-nav card and raises the **Search Card** from the bottom edge of the board.
-The Search Card looks and moves like the Task Card (section 6, "Task
-Card"): horizontally centred, its bottom edge flush on the viewport,
-borderless in the theme's `info` colour, popping up as the + Task button
-pops down. It holds the search box, with the hit count inside it at the
-right, and then a **×** button styled like the Task Card's buttons. The
+nav card and drops the **Search Card** down from the top edge of the board
+in the top-left corner. The Search Card sits 16px in from the left edge,
+its top edge flush on the viewport, with square top corners and rounded
+bottom corners, borderless in the theme's `info` colour. It drops in the
+way the Templates Card does, sliding down from the top edge while growing
+from a smaller size, and it stays clear of the logo button at the top
+centre. It is its own card, separate from the Task Card: the two can be up
+at the same time, and the + Task button stays where it is while the Search
+Card is up. It holds the search box, with the hit count inside it at the
+right, then a **Previous** (up chevron) and a **Next** (down chevron)
+button, and then a **×** button, all three styled like the Task Card's
+buttons. Previous and Next are greyed out and inert while the search has no
+hits. The
 cursor lands in the search box as the card rises. `/` on the board raises
 it the same way.
 
 - **GIVEN** the Task Card is up, **WHEN** the Search button is clicked or
-  `/` is pressed, **THEN** the selection clears, closing the Task Card and
-  the Node Details Flyout, and the Search Card rises in the Task Card's
-  place.
+  `/` is pressed, **THEN** the Search Card drops in at the top left and the
+  Task Card, the Node Details Flyout and the selection all stay as they
+  are.
 - **GIVEN** the Search Card is up, **WHEN** a task, box, gate or template is
-  clicked, **THEN** the Task Card rises and the Search Card slides down out
-  of its way, the search still active.
-- **GIVEN** the Search Card slid down for the Task Card, **WHEN** the
-  selection clears, **THEN** the Search Card rises again.
+  clicked, **THEN** the Task Card rises at the bottom and the Search Card
+  stays up at the top left, the search still active.
 - **GIVEN** the Search Card is up, **WHEN** its **×** is clicked, or Escape
   is pressed in the search box or on the board with nothing else open for
   it to close first, **THEN** the search clears and the Search Card slides
-  down.
+  back up out of view.
+- **GIVEN** a search has hits, **WHEN** the Next button is clicked, **THEN**
+  the board steps to the next hit, exactly as Enter does; **WHEN** the
+  Previous button is clicked, **THEN** it steps back, exactly as Shift+Enter
+  does. The cursor stays in the search box.
 
 The search matches description, notes and permanent note. Enter steps
-through hits, Shift+Enter steps back; matches stay at full strength and the rest of the board dims lightly:
-a non-matching task stays easily readable, set back just enough that the
-matches stand out. While a search is active, the search box itself takes the
+through hits, Shift+Enter steps back. The whole board keeps its usual
+strength during a search, matches and non-matches alike, and a matching
+task, box or gate keeps its usual fill and outline: the highlighted words
+are the one mark of a match. In each match, the words that match the search are
+highlighted in the theme's `warning` colour wherever they show on the board
+— in the task, box or gate's name and in its notes — every occurrence on
+every line. On a task card the highlight is a solid `warning` background
+behind the matched letters; on a box or gate it is a `warning` marker-pen
+band behind them. Each wrapped line is highlighted on its own, so the
+highlight marks matches that fall within a single line. While a search is active, the search box itself takes the
 red/orange accent styling used elsewhere for an active toggle.
 
 ### Tunnel Vision
@@ -1762,8 +1778,7 @@ whose Node Details Flyout is open, or the selected link.
   text. It sits just left of the label on both the nav's
   **Tunnel Vision** button and the Task Card's **Tunnel Vision** button.
 - Selecting a task marks only its own card, with the aura above; every
-  link and every other card keeps its usual look. Only a search dims the
-  rest of the board.
+  link and every other card keeps its usual look.
 - A completed task's title is struck through; a completed box or gate is
   dashed. Out-of-scope styling is gone.
 - **A temporary task's** card has a background of wide diagonal stripes —
