@@ -487,11 +487,6 @@ tooltip gives the reason.
 Directly below the description sits one horizontal button group, in this
 order:
 
-- **Temporary** — a toggle button, pressed while the task belongs to this job
-  only. Clicking it while the description is being edited saves the
-  description, applies the change (the card's temporary outline included),
-  and puts the cursor back in the description where it was, so typing
-  carries on
 - **Focus** — tasks and boxes only: a toggle button, pressed while the
   task, or the box, is the one drawn as the focus (section 10). Clicking it
   unpressed makes that task or box the most recently focused, so it becomes
@@ -574,8 +569,8 @@ single solid block of colour, with the shadow every `info`-coloured card
 shares (the Task Card, the Search Card, the Templates Card and the nav
 card): a tight, darker, crisp-edged shadow cast down and to the right along
 its bottom and right edges, over a large soft shadow spreading evenly all
-the way around it. It is low: about 56px tall, just its row of
-buttons with a little padding above and below. It pops up as the Node Details Flyout opens: it rises from the
+the way around it. It is low: just its row of buttons with a little
+padding above and below, tall enough for the two buttons stacked in it. It pops up as the Node Details Flyout opens: it rises from the
 bottom edge while growing from a smaller size, its bottom edge held on the
 viewport, swells slightly past its full size, then settles back to rest,
 all in about a fifth of a second. It slides back down as the flyout
@@ -605,8 +600,23 @@ from the button after it than the other buttons are from each other. Its
 tooltip reads *Delete task* for a task, a group or a gate, and *Delete
 template* for a template. A task's, group's and gate's Task Card holds a
 **Prereqs** button (section 6, "Prereq chain") directly after Delete, left
-of Add Prerequisite where that is shown. A gate's Task Card holds Delete
-and Prereqs; a template's holds Delete alone.
+of Add Prerequisite where that is shown. A task's, group's and gate's Task
+Card also holds a **Temporary** button, stacked directly above **Tunnel
+Vision** where that is shown, in the same spot otherwise. A gate's Task
+Card holds Delete, Prereqs and Temporary; a template's holds Delete alone.
+
+- **Temporary** is a toggle, pressed while the task belongs to this job
+  only. It carries a small icon ahead of its label: a rounded square
+  crossed by diagonal lines, like a temporary card's stripes. Clicking it
+  while the description is being edited saves the description, applies
+  the change (the card's stripes included), and puts the cursor back in
+  the description where it was, so typing carries on.
+- **Temporary** and **Tunnel Vision** are styled like the nav card's
+  buttons: plain white icon and label straight on the card's `info`
+  colour, left-aligned, showing a button shape only on hover (a faint
+  white wash), while being clicked, and when activated. **Temporary**,
+  when pressed, looks depressed: a darker wash with an inset shadow along
+  its top edge.
 
 - **GIVEN** the Delete button is clicked once, **WHEN** that first click
   lands, **THEN** the button turns red (the theme's `error` colour) and its
@@ -618,7 +628,7 @@ and Prereqs; a template's holds Delete alone.
   the task or template is deleted. Selecting anything else first puts the
   button back to its usual colour, unarmed.
 
-Every button, the Delete button
+Every button but **Temporary** and **Tunnel Vision**, the Delete button
 included, is a slightly lighter
 shade of the `info` colour than the card, so it stands out against it,
 with white text and a drop shadow. Each button reacts to the pointer as the + Task button does: it eases
@@ -1761,8 +1771,8 @@ whose Node Details Flyout is open, or the selected link.
   live on its Task Card (section 6, "Task Card"). A card's styling is kept to a few
   states: a soft glowing aura in the daisyUI theme's `info` colour around the selected
   card (holding its on-screen width as you zoom out, and drawn outside the
-  focus halo on a card that carries both), the focus halo, a dashed accent outline
-  on a temporary card, and a struck-through title on completed work. The
+  focus halo on a card that carries both), the focus halo, a diagonal-stripe
+  background on a temporary card, and a struck-through title on completed work. The
   rest of the board — group boxes, gates, links, arrowheads, the Next Up
   Band, loop rings and a box's focus halo — keeps its own stylesheet. Its neutral colours come from the
   `autumn` theme: task cards in a near-white — `base-100` mixed about half
@@ -1794,8 +1804,13 @@ whose Node Details Flyout is open, or the selected link.
   rest of the board.
 - A completed task's title is struck through; a completed box or gate is
   dashed. Out-of-scope styling is gone.
-- **A temporary task's** card is outlined with a dashed line in the app's
-  accent (red/orange) highlight colour, like a temporary group's box.
+- **A temporary task's** card has a background of wide diagonal stripes —
+  a faint tint of the text colour over the card's usual near-white — and
+  keeps the ordinary card outline. Each stripe is about 8px wide, and the
+  gap between stripes is the same width as a stripe. The card's checkboxes
+  — the task's own tick and any checklist items' boxes — sit on top of the
+  stripes: an unticked box is filled with the card's near-white and casts a
+  small shadow.
   Selection draws alongside it as on any card, and it
   stays the same once the task is completed.
 - **The focus** (section 2) is drawn with a halo — a thick, soft ring just
