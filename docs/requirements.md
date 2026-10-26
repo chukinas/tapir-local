@@ -1813,6 +1813,13 @@ whose Node Details Flyout is open, or the selected link.
   small shadow.
   Selection draws alongside it as on any card, and it
   stays the same once the task is completed.
+- **A temporary task group's** box has the same diagonal stripes over its
+  usual recessed background, turned 90° from a card's: a card's stripes
+  rise left to right, a group's fall left to right. The box keeps its
+  ordinary outline. Its tick
+  sits on top of the stripes, filled and casting a small shadow, like a
+  temporary card's. A temporary gate's circle is outlined with a dashed
+  line in the accent colour.
 - **The focus** (section 2) is drawn with a halo — a thick, soft ring just
   outside its outline, around the card for a task and around the whole box
   for a task group. The halo has a colour of its own, distinct from the
