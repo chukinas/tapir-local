@@ -173,23 +173,16 @@
                    [body:has(#canvas.groupTunnelVision)_&]:brightness-25 [body:has(#canvas.groupTunnelVision)_&]:pointer-events-none"><img
             src="src/logo.svg" alt="" class="block size-full"></button>
     <div id="templatesCard" class="card card-sm absolute left-1/2 top-0 z-[21] -translate-x-1/2 -translate-y-[calc(100%+2rem)] scale-60 origin-top
-                                   w-[min(520px,calc(100%-32px))] rounded-t-none bg-info text-white shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-in
-                                   [body:has(#inspector.show)_&]:left-[calc((100%-min(400px,100%))/2)]
-                                   [body:has(#inspector.show)_&]:w-[min(520px,calc(100%-min(400px,100%)-32px))]
-                                   motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
+                                   w-[min(520px,calc(100%-32px))] rounded-t-none bg-info text-white shadow-[2px_2px_2px_rgba(0,0,0,0.35),4px_4px_6px_-1px_rgba(0,0,0,0.25),0_0_28px_4px_rgba(0,0,0,0.18)] transition-transform duration-150 ease-in                                   motion-reduce:transition-none [&.show]:translate-y-0 [&.show]:scale-100
                                    [&.show]:[transition:translate_125ms_ease-out,scale_200ms_cubic-bezier(.34,1.56,.64,1)]
                                    motion-reduce:[&.show]:transition-none" aria-label="Templates">
       <div class="card-body gap-2 px-4 py-3">
         <div class="flex items-center gap-2">
           <span class="font-semibold">Templates</span>
           <button id="addTmpl" type="button"
-                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] ml-auto border-0 text-white shadow-md transition duration-150 ease-out
+                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] ml-auto mr-1.5 border-0 text-white shadow-md transition duration-150 ease-out
                          hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
                   title="Add a new template" aria-label="Add a new template"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 V17 M3 10 H17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
-          <button id="closeTmpl" type="button"
-                  class="btn btn-sm btn-circle btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md transition duration-150 ease-out
-                         hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100"
-                  title="Close Templates (Esc)" aria-label="Close Templates"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4 L16 16 M16 4 L4 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
         </div>
         <ul id="tmplList" class="m-0 p-0 list-none max-h-[50vh] overflow-y-auto"></ul>
         <div id="tmplEmpty" class="py-1 text-sm text-white/80" hidden></div>

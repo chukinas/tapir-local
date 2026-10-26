@@ -2957,14 +2957,31 @@
       desc.textContent = t.description || t.uuid;
       desc.title = "Open this template";
       desc.addEventListener("click", () => select(t.uuid));
+      const buttonClass = "btn btn-xs btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md"
+        + " transition duration-150 ease-out hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100";
+      // Opens the template with its description ready to type over, the
+      // way + leaves a new one.
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = buttonClass + " btn-circle";
+      edit.innerHTML = '<svg width="12" height="12" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.5 3.5 L16.5 6.5 L7 16 L3.5 16.5 L4 13 Z M11.5 5.5 L14.5 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+      edit.title = "Edit — open this template with its description ready to type over";
+      edit.setAttribute("aria-label", "Edit this template");
+      edit.addEventListener("click", () => {
+        openDetails(t.uuid);
+        const box = $("insTitle");
+        box.focus({ preventScroll: true });
+        box.select();
+      });
       const inj = document.createElement("button");
       inj.type = "button";
-      inj.className = "btn btn-xs btn-info [--btn-color:color-mix(in_oklch,var(--color-info),white_25%)] border-0 text-white shadow-md"
-        + " transition duration-150 ease-out hover:scale-105 hover:shadow-lg hover:brightness-110 active:scale-100";
-      inj.textContent = "Inject";
-      inj.title = "Put a temporary copy of this task on the board";
+      inj.className = buttonClass + " btn-circle";
+      inj.innerHTML = '<svg width="12" height="12" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 V17 M3 10 H17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+      inj.title = "Inject — put a temporary copy of this task on the board";
+      inj.setAttribute("aria-label", "Inject a copy of this template");
       inj.addEventListener("click", () => injectTemplate(t.uuid));
       li.appendChild(desc);
+      li.appendChild(edit);
       li.appendChild(inj);
       list.appendChild(li);
     });
@@ -6320,7 +6337,13 @@
   }
   templatesCard.inert = true;
   $("tmplToggle").addEventListener("click", () => setTemplatesCard(!templatesCard.classList.contains("show")));
-  $("closeTmpl").addEventListener("click", () => setTemplatesCard(false));
+  // A press off the card closes it — except in the node details flyout and
+  // its Task Card, where the template just opened from the card is edited.
+  document.addEventListener("pointerdown", (e) => {
+    if (!templatesCard.classList.contains("show")) return;
+    if (e.target.closest && e.target.closest("#templatesCard, #tmplToggle, #inspector, #taskCard")) return;
+    setTemplatesCard(false);
+  }, true);
   $("addTmpl").addEventListener("click", addTemplate);
 
   const detailsBox = $("insDetails");
