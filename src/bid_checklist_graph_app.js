@@ -1522,7 +1522,9 @@
         // behind it: the box covers the inner half, the outer half shows as
         // a ring, and a non-scaling stroke keeps it the same on screen at any zoom.
         if (n === top) el("rect", { class: "halo", x: 0, y: 0, width: n.w, height: n.h }, grp);
-        el("rect", { class: "box", x: 0, y: 0, width: n.w, height: n.h }, grp);
+        // A temporary group box is striped like a temporary card.
+        const stripes = holds && n.pSpec ? " !fill-[url(#temporaryStripes)]" : "";
+        el("rect", { class: "box" + stripes, x: 0, y: 0, width: n.w, height: n.h }, grp);
       }
 
       if (!n.gate && !n.synthetic) {
@@ -1537,7 +1539,7 @@
         "aria-checked": String(n.done),
         "aria-disabled": String(derived)
       }, hdr);
-      el("rect", { class: "tickbox", x: 0, y: 0, width: 15, height: 15, rx: 3.5 }, tick);
+      el("rect", { class: "tickbox [.pspec_&]:drop-shadow-sm", x: 0, y: 0, width: 15, height: 15, rx: 3.5 }, tick);
       el("path", { class: "tickmark", d: "M 3.5 8 L 6.4 11 L 11.5 4.4" }, tick);
       const tt = el("title", {}, tick);
       tt.textContent = derived

@@ -89,6 +89,11 @@
         <marker id="arrow-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--accent)"></path>
         </marker>
+        <!-- a temporary group box's background: the temporary card's stripes, turned a quarter turn from the cards', over the box's own recessed fill -->
+        <pattern id="temporaryStripes" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+          <rect width="16" height="16" class="fill-[color-mix(in_srgb,var(--ink)_5%,var(--surface))]"></rect>
+          <rect width="8" height="16" class="fill-[color-mix(in_srgb,var(--ink)_9%,transparent)]"></rect>
+        </pattern>
       </defs>
       <g id="view">
         <g id="gGhosts"></g>
