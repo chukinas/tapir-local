@@ -916,7 +916,11 @@ linked to anything.
 The **Templates** button in the nav (section 9, "View controls") drops the
 Templates Card down from the top edge of the board, horizontally centred,
 over the logo button, and closes the nav card. Clicking it again while the card is down
-closes the card. The card's top edge rests flush on the top of the
+closes the card.
+
+- **GIVEN** the Templates Card is down, **WHEN** a press lands anywhere off
+  the card other than the Node Details Flyout or its Task Card, **THEN**
+  the card closes. The card's top edge rests flush on the top of the
 viewport, with square top corners and rounded bottom corners. Like the Task
 Card (section 6, "Task Card"), it is borderless, a single solid block of the
 theme's `info` colour (`bg-info`) with white text and the Task Card's
@@ -933,14 +937,13 @@ in the operating system, it appears and disappears at once.
 - **GIVEN** the Templates Card is down, **WHEN** it slides back up, **THEN**
   the logo button pops back down at the same moment: it drops from the top
   edge while growing, swells slightly past its full size, then settles.
-- **GIVEN** the Node Details Flyout is open, **WHEN** the Templates Card is
-  down, **THEN** the card centres itself in the part of the board left of
-  the flyout and narrows to fit there, clear of the flyout.
+- **GIVEN** a flyout is open on the right, **WHEN** the Templates Card is
+  down, **THEN** the card stays centred on the window, at its full width.
 
 The card's top row holds the label *Templates* at its left, then, at its
-right, a **+** button and a **×** button. **+** adds a blank template and
+right, a **+** button, centred in line above the rows' Inject buttons. **+** adds a blank template and
 opens it in the Node Details Flyout so its description can be typed in.
-**×** closes the card; Escape closes it too, once nothing is selected.
+Escape closes the card, once nothing is selected.
 Below that row the card lists every template, sorted alphabetically by
 description, one row each; the list scrolls once it is taller than half the
 window. Every button on the card is the Task Card's slightly lighter shade
@@ -956,8 +959,9 @@ description to be edited. Ctrl+Z undoes it in one step. *Make template* is
 offered for plain tasks only — a gate or a task holding a box shows the ⋯
 menu with its other items.
 
-Each row holds the template's description and, to its right, an **Inject**
-button:
+Each row holds the template's description and, to its right, an **Edit**
+button — a small round button marked with a pencil — and then an
+**Inject** button — a small round button marked **+**:
 
 - **Clicking the description** opens that template in the Node Details
   Flyout on the right — the same panel a board task opens — and marks the
@@ -966,6 +970,10 @@ button:
   description, editable in place; then the Tags row and the Permanent note. Its Task Card holds the Delete button (section 6, "Task Card"). The Permanent note field is always
   shown for a template, blank until something is typed. Edits save like any
   other edit.
+- **Edit** opens that template in the Node Details Flyout the same way,
+  with its description focused and selected, ready to be typed over — as
+  **+** leaves a new template. Clicking Edit on a template already open
+  keeps it open.
 - **Inject** puts a copy of the template on the board: fresh uuid, marked
   temporary, open, carrying the template's description, tags and
   permanent note. The copy is an ordinary temporary task from then on — it
