@@ -2,7 +2,8 @@
 
 Блок-схема is a small set of static files, opened directly in a browser, that
 draws an electrical estimating bid checklist as a directed graph and lets the
-estimator work the job from it.
+estimator work the job from it. Its browser tab is titled
+**tapir - flowchart**.
 This document describes what the app does as of 23 September 2026.
 
 ---
@@ -1756,14 +1757,15 @@ whose Node Details Flyout is open, or the selected link.
   least that would fit its label, and never under 125px across. The board's other signal colours are its own,
   including the rust-orange accent (section 6, "Links"), the focus halo
   and loop rings.
-- **App icon.** A small directed graph on a rounded coral-orange square: two
-  white prerequisite nodes stacked on the right, each joined by a white edge
-  to a larger white node on the left — two tasks feeding a third. The icon is
-  an SVG embedded in the app's single HTML file, so it stays sharp at any size
-  and needs no separate image file. It is the browser tab's icon (favicon):
-  the left node solid white, drawn bolder so it reads at tab size — large
-  nodes filling most of the square out towards its edges, joined by edges
-  kept thin beside them, and tighter corner rounding.
+- **App icon.** The browser tab's icon (favicon) is the logo zoomed in close
+  on the tapir's eye, which sits centred side to side and a little above
+  the middle. The dark
+  face fills most of the square, the white band around the head sweeps down
+  its right side, and the blue shows in a wave along the bottom and beyond
+  the white band at the top right, where the band meets the blue directly.
+  The ground is the logo button's blue (the autumn
+  theme's `info` colour), in a square with rounded corners. The icon is an
+  SVG embedded in the app's HTML file, so it stays sharp at any size.
 - **Tunnel Vision icon.** A stone railway tunnel arch, drawn in line art in
   the button's text colour: a semicircular arch of wedge-shaped stones on
   two block piers, standing on a ground line, its mouth left open and
