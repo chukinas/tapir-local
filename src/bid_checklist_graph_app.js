@@ -4273,6 +4273,15 @@
   });
   $("taskCardAddPrerequisite").addEventListener("click", () => { if (selected) beginLink(selected, "in"); });
   $("taskCardAddDependent").addEventListener("click", () => { if (selected) beginLink(selected, "out"); });
+  // The Task Card's rank buttons pick the same way a box's ← and → do.
+  [["taskCardRankHigher", "after"], ["taskCardRankLower", "before"]].forEach(([id, side]) => {
+    $(id).addEventListener("click", () => {
+      if (!selected) return;
+      const uuid = selected;
+      deselect();
+      beginRankPick(uuid, side);
+    });
+  });
   // The × button's form closes the dialog, and closeTunnel catches up on
   // "close". Escape is left to the page's own Escape handling, innermost first.
   $("tunnelVisionScreen").addEventListener("close", closeTunnel);
@@ -5598,6 +5607,8 @@
     const linkable = tunnelVisionPickable(n) && onCanvas(uuid);
     $("taskCardAddPrerequisite").hidden = !linkable;
     $("taskCardAddDependent").hidden = !linkable;
+    $("taskCardRankHigher").hidden = !linkable;
+    $("taskCardRankLower").hidden = !linkable;
     // A template shows only what carries over to its copies.
     $("inspector").classList.toggle("tmpl", !!n.template);
     const here = onCanvas(uuid) || !!n.template;
