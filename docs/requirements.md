@@ -478,8 +478,6 @@ menu (see below).
 
 Below that, it holds:
 
-- **Temporary assignment** — Reset, then a button per group in use, then a field
-  for a new one (see below)
 - **Group** — an ungrouped task gets a search to put it in one; an already-grouped
   task shows the box's name with an × to take it out, and a Reassign button
   reopening that same search to put it in a different one
@@ -573,7 +571,10 @@ where prerequisites sit, and **Add Dependent** a right-pointing arrow. Both
 arrows are drawn with a bold, heavy stroke. Beneath them in that same
 column sit the task's two rank buttons (section 6, "Ranking"): **Rank
 Higher**, led by an up-pointing arrow, and **Rank Lower** beneath it, led by
-a down-pointing arrow, both arrows drawn with the same bold stroke. A group's Task
+a down-pointing arrow, both arrows drawn with the same bold stroke. Beneath
+**Rank Lower** in that same column sits **Temp Group** (section 6,
+"Temporary groups", "From the Task Card"), led by a dashed rounded square,
+styled like the rest of the column. A group's Task
 Card holds **Tunnel Vision** alone; a group's links start from the ports on
 its box. A task's, group's and gate's Task Card also holds a
 **Temporary** button, stacked directly above **Tunnel Vision** where that
@@ -646,14 +647,56 @@ and returns to its normal size while pressed.
 
 A task can be parked in a named group. Every task in the same group is gathered
 into a drawn-only box named for it, its prerequisites are dropped from the
-drawing, and its downstream links are kept. The box is never saved. **Reset**
-takes the task back out with all its original links intact.
+drawing, and its downstream links are kept. The box is never saved. A task
+is parked, and taken back out, from its Task Card's **Temp Group** button
+(see "From the Task Card" below); taking it out restores all its original
+links.
 
 A **+** control in the box's header adds a new task directly into that
 group — blank description, no notes, no permanent
 note, no tags, marked **Temporary** — with the group already assigned, and
 opens its Node Details Flyout (see above) right away so the description can
 be typed in.
+
+#### From the Task Card
+
+A task's Task Card carries a **Temp Group** button beneath **Rank Lower**
+(section 6, "Task Card"). It opens the **Temp Group List**: a small card
+standing just to the right of the Task Card, its bottom edge on the bottom
+of the viewport like the Task Card's, with square bottom corners, rounded
+top corners, and the same `info` colour and shadow. It holds one button per
+temporary group the file is using, **Review** first and the rest
+alphabetically, each styled like the Task Card's column buttons: plain
+white label, left-aligned, a faint white wash on hover. The group the task
+is parked in shows as pressed, with the same darker wash and inset shadow
+as a pressed **Temporary**.
+
+- **GIVEN** a task is parked in a temporary group, **WHEN** it is clicked
+  and its Task Card rises, **THEN** **Temp Group** shows as pressed, with
+  the same darker wash and inset shadow as a pressed **Temporary**, and its
+  tooltip names the group (*In Review — click to change*). While the Temp
+  Group List is open the button is red instead.
+
+- **GIVEN** a task's Task Card is up, **WHEN** **Temp Group** is clicked,
+  **THEN** the Temp Group List opens beside the Task Card and **Temp Group**
+  fills red (the theme's `error` colour), its tooltip reading *New
+  temporary group — click again*.
+- **GIVEN** the Temp Group List is open, **WHEN** a group in it is clicked,
+  **THEN** the task is parked in that group and the list closes. Clicking
+  the group the task is already parked in takes it back out, with all its
+  links.
+- **GIVEN** **Temp Group** is red, **WHEN** it is clicked again, **THEN** a
+  *new group…* field appears at the foot of the Temp Group List with the
+  cursor in it.
+- **GIVEN** the *new group…* field is showing, **WHEN** a name is typed and
+  Enter is pressed, **THEN** the task is parked in a group of that name and
+  the list closes. An empty name leaves the field open and waiting.
+- **GIVEN** the *new group…* field is showing, **WHEN** **Temp Group** is
+  clicked a third time, **THEN** the Temp Group List closes and **Temp
+  Group** returns to its usual colour.
+- **GIVEN** the Temp Group List is open, **WHEN** Escape is pressed or the
+  Task Card closes, **THEN** the list closes and **Temp Group** returns to
+  its usual colour.
 
 #### Temporary Group Flyout
 
