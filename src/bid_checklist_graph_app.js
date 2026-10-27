@@ -3584,76 +3584,72 @@
     return [...seen].sort((a, b) => (a === "Review" ? -1 : b === "Review" ? 1 : a.localeCompare(b)));
   }
 
-  function drawTemp(n) {
-    const box = $("insTemp");
+  /* --- Temp Group List (beside the Task Card) ------------------------ */
+
+  // Closed, then "list" (the button turns red), then "new" (the name field
+  // shows); a third click closes it again.
+  let tempGroupListStage = null;
+
+  function setTempGroupList(stage) {
+    tempGroupListStage = stage;
+    const b = $("taskCardTempGroup");
+    const n = selected && nodeOf(selected);
+    const parkedIn = n && n.tgroup;   // pressed while the task is parked
+    b.classList.toggle("armed", !!stage);
+    b.setAttribute("aria-expanded", String(!!stage));
+    b.setAttribute("aria-pressed", String(!!parkedIn));
+    b.title = stage === "list" ? "New temporary group — click again"
+            : stage === "new" ? "Close the temporary groups"
+            : parkedIn ? "In " + parkedIn + " — click to change"
+            : "Park this task in a temporary group";
+    $("tempGroupList").hidden = !stage;
+    const inp = $("tempGroupListNew");
+    inp.hidden = stage !== "new";
+    if (!stage) { inp.value = ""; return; }
+    drawTempGroupList();
+    if (stage === "new") inp.focus();
+  }
+
+  function drawTempGroupList() {
+    const n = selected && nodeOf(selected);
+    const box = $("tempGroupListGroups");
     box.textContent = "";
-    const why = n.gate ? "gates can't be parked"
-              : (n.kids.length ? "a box that holds tasks can't be parked" : null);
-    if (why) {
-      const s2 = document.createElement("span");
-      s2.className = "hint";
-      s2.textContent = why;
-      box.appendChild(s2);
-      return;
-    }
-
-    const stack = document.createElement("div");
-    stack.className = "tempstack";
-
-    const reset = document.createElement("button");
-    reset.type = "button";
-    reset.className = "btn btn-sm justify-start";
-    reset.textContent = "Reset";
-    reset.disabled = !n.tgroup;
-    reset.title = n.tgroup
-      ? "Take it out of " + n.tgroup + " and put every link back"
-      : "Nothing to reset — this task isn't in a group";
-    reset.addEventListener("click", () => setTempGroup(n.uuid, null));
-    stack.appendChild(reset);
-
+    if (!n) return;
     tempGroups().forEach((name) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "btn btn-sm justify-start";
+      b.className = "btn btn-sm h-7 justify-start btn-ghost border-0 text-white shadow-none hover:bg-white/15"
+        + " aria-pressed:bg-black/20 aria-pressed:shadow-[inset_0_2px_4px_rgba(0,0,0,0.4)] aria-pressed:hover:bg-black/25"
+        + " transition-colors duration-150 ease-out";
       b.textContent = name;
-      b.dataset.group = name;
       b.setAttribute("aria-pressed", String(n.tgroup === name));
-      b.title = n.tgroup === name ? "Already in " + name : "Put it in " + name;
-      b.addEventListener("click", () => setTempGroup(n.uuid, n.tgroup === name ? null : name));
-      stack.appendChild(b);
+      b.title = n.tgroup === name ? "Take it out of " + name + " and put every link back" : "Put it in " + name;
+      b.addEventListener("click", () => {
+        const uuid = n.uuid;
+        setTempGroupList(null);
+        setTempGroup(uuid, n.tgroup === name ? null : name);
+      });
+      box.appendChild(b);
     });
-
-    const row = document.createElement("div");
-    row.className = "tempnew";
-    const inp = document.createElement("input");
-    inp.type = "text";
-    inp.className = "input input-sm";
-    inp.placeholder = "new group…";
-    inp.spellcheck = false;
-    inp.autocomplete = "off";
-    inp.setAttribute("aria-label", "New temporary group");
-    const go = document.createElement("button");
-    go.type = "button";
-    go.className = "btn btn-sm";
-    go.textContent = "Add";
-    go.title = "Put this task in a group of that name";
-    const submit = () => {
-      const t = inp.value.replace(/\s+/g, " ").trim();
-      if (!t) { inp.focus(); return; }
-      inp.value = "";
-      setTempGroup(n.uuid, t);
-    };
-    go.addEventListener("click", submit);
-    inp.addEventListener("keydown", (e) => {
-      e.stopPropagation();
-      if (e.key === "Enter") { e.preventDefault(); submit(); }
-      else if (e.key === "Escape") { inp.value = ""; inp.blur(); }
-    });
-    row.appendChild(inp);
-    row.appendChild(go);
-    stack.appendChild(row);
-    box.appendChild(stack);
   }
+
+  $("taskCardTempGroup").addEventListener("click", () => {
+    setTempGroupList(tempGroupListStage === null ? "list" : tempGroupListStage === "list" ? "new" : null);
+  });
+  $("tempGroupListNew").addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const t = e.target.value.replace(/\s+/g, " ").trim();
+      if (!t || !selected) return;
+      const uuid = selected;
+      setTempGroupList(null);
+      setTempGroup(uuid, t);
+    } else if (e.key === "Escape") {
+      setTempGroupList(null);
+      $("taskCardTempGroup").focus();
+    }
+  });
 
   // Gates only: the row isn't shown for a task at all.
   function drawHideCleared(n) {
@@ -5609,10 +5605,12 @@
     $("taskCardAddDependent").hidden = !linkable;
     $("taskCardRankHigher").hidden = !linkable;
     $("taskCardRankLower").hidden = !linkable;
+    $("taskCardTempGroup").hidden = !linkable;
     // A template shows only what carries over to its copies.
     $("inspector").classList.toggle("tmpl", !!n.template);
     const here = onCanvas(uuid) || !!n.template;
     selected = uuid;
+    setTempGroupList(null);
     refreshPrereqs();
     paint();
     G.nodes.forEach((x) => {
@@ -5626,7 +5624,6 @@
     sizeBox(box);
     $("insHint").textContent = "";
     drawDone(n);
-    drawTemp(n);
     drawProjectSpecific(n);
     drawType(n);
     // plain tasks only (the inline display:block would beat a hidden attribute)
@@ -5789,6 +5786,7 @@
     $("inspector").classList.remove("show");
     $("taskCard").classList.remove("show");
     setSnoozeRow(false);
+    setTempGroupList(null);
     markTmplSel();
     refreshPrereqs();
   }
@@ -6108,6 +6106,7 @@
     if (!$("navCard").hidden) { setNavCard(false); return; }
     if (!$("moreMenu").hidden) { setMoreMenu(false); return; }
     if (!$("taskCardSnoozeRow").hidden) { setSnoozeRow(false); return; }
+    if (tempGroupListStage) { setTempGroupList(null); return; }
     if (cardDrag) { cancelCardDrag(); return; }
     if (tunnelVisionPick) { cancelTvPick(); return; }
     if (rankPick) { cancelRankPick(); return; }

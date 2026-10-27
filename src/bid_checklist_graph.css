@@ -469,7 +469,6 @@ main.notes-open #edgeCard {
 
 .nestadd { display: flex; gap: 4px; flex: 1 1 150px; min-width: 130px; }
 .nestadd input { flex: 1 1 auto; min-width: 0; }
-.tempstack { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 .tempnew { display: flex; gap: 4px; }
 .tempnew input { flex: 1 1 auto; min-width: 0; }
 #insWidth input { width: 4.5em; }
