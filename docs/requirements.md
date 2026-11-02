@@ -1259,7 +1259,11 @@ variable belonging to Tunnel Vision spells out `tunnelVision` in full
   - **Permanent note** — when the task has one, its whole text in a text
     box, editable in place.
   - **Notes** — the task's per-job note in a text box, editable in place,
-    blank until something is typed.
+    blank until something is typed. Its heading row carries a "list in
+    notes panel" tick at the right, wired to the same setting as the Node
+    Details Flyout's tick (section 6, "Node Details Flyout"): setting or
+    clearing it is one Ctrl+Z step, and the Notes panel follows straight
+    away.
 
   Both note boxes edit the same way. An edit saves when the cursor leaves
   the box, or on Ctrl+Enter, the same as the Node Details Flyout's
