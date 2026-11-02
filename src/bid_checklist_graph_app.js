@@ -4070,7 +4070,17 @@
 
       const notes = document.createElement("div");
       notes.className = "tunnelVisionNotes";
-      notes.append(tunnelVisionNoteLabel("Notes"), tunnelVisionNoteBox(uuid, "notes", "Notes for this task"));
+      const pin = document.createElement("input");
+      pin.type = "checkbox";
+      pin.className = "tunnelVisionPin checkbox checkbox-xs";
+      pin.addEventListener("change", () => setPinned(uuid, pin.checked, { select: null }));
+      const pinLabel = document.createElement("label");
+      pinLabel.className = "flex items-center gap-1.5 ml-auto text-[11.5px] text-[var(--ui-soft)] cursor-pointer";
+      pinLabel.append(pin, " list in notes panel");
+      const notesHead = document.createElement("div");
+      notesHead.className = "flex items-center gap-2.5";
+      notesHead.append(tunnelVisionNoteLabel("Notes"), pinLabel);
+      notes.append(notesHead, tunnelVisionNoteBox(uuid, "notes", "Notes for this task"));
 
       li.append(head, perm, notes);
       list.append(li);
@@ -4197,6 +4207,7 @@
       li.hidden = false;
       li.classList.toggle("done", !!n.done);
       li.querySelector("input[type=checkbox]").checked = !!n.done;
+      li.querySelector(".tunnelVisionPin").checked = !!n.pinned;
       li.querySelector(".tunnelVisionDesc").textContent = n.description || "(untitled task)";
       li.querySelector(".tunnelVisionPerm").hidden = !n.details;
       li.querySelectorAll("textarea").forEach((area) => {
@@ -5231,12 +5242,13 @@
     pin.checked = !!n.pinned;
   }
 
-  function setPinned(uuid, value) {
+  // Tunnel Vision passes select: null, leaving the board behind it as it was.
+  function setPinned(uuid, value, { select = uuid } = {}) {
     const n = G.allById.get(uuid);
     if (!n || n.pinned === value) return;
     pushHistory();
     n.pinned = value;
-    safeBuild(serialize(), { keepView: true, keepFilter: true, select: uuid }, "listing a note");
+    safeBuild(serialize(), { keepView: true, keepFilter: true, select }, "listing a note");
     setDirty(true);
   }
 
