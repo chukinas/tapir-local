@@ -1,0 +1,1826 @@
+{
+  "nodes": [
+    {
+      "uuid": "711e01c2-d39d-57ce-bf3f-ecc02fba1766",
+      "description": "Review photos",
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2"
+    },
+    {
+      "uuid": "030431a3-1ade-5819-9b4e-d0c44ca98df1",
+      "description": "IBEW local stuff",
+      "group": "25d61d8c-d4b2-4e73-b8ac-5dbe99656feb",
+      "details": "- [ ] Which local's jurisdiction?\n- [ ] Which local's rates to use?\n- [ ] Confirm labor rates (esp if this is an old job)\n- [ ] If construction dates are known, ensure Accubid rates still apply\n- [ ] Seek union concessions?",
+      "width": 2,
+      "pinned": true
+    },
+    {
+      "uuid": "eddebb29-ab27-571b-b21a-f57c633865e8",
+      "description": "Off-Hours / straight time / overtime Work",
+      "pinned": true,
+      "group": "25d61d8c-d4b2-4e73-b8ac-5dbe99656feb",
+      "outrankedBy": [
+        "d8f2ca27-6fac-4cf5-9fba-8415d72c2203",
+        "c8eb751e-f3d7-513c-ac4d-08d5464c2d9c",
+        "995ae780-4471-5be4-9af7-32f1c9ec4341"
+      ]
+    },
+    {
+      "uuid": "1e9d7b6b-3620-595b-82c5-900c1651ad57",
+      "description": "Labor Ratio",
+      "group": "25d61d8c-d4b2-4e73-b8ac-5dbe99656feb",
+      "pinned": true,
+      "details": "- [ ] guess at labor ratio\n- [ ] Set in accubid\n- [ ] confirm with PM",
+      "outrankedBy": [
+        "1e391c30-66c8-4a8e-8bcd-ad335341ab07"
+      ]
+    },
+    {
+      "uuid": "f219c841-ce07-50e5-a7bd-73873c401c4e",
+      "description": "Review labor impacts (location, skyrise, far loading dock, etc) (LbFac)",
+      "group": "25d61d8c-d4b2-4e73-b8ac-5dbe99656feb",
+      "pinned": true
+    },
+    {
+      "uuid": "b40c4f34-6c7c-513b-b376-b317924fc3b1",
+      "description": "Bid Invite Emails: Review",
+      "group": "be0e0252-8d88-43f6-9662-1324cc849c18"
+    },
+    {
+      "uuid": "892637a3-6643-50de-b180-63e9b2ad1599",
+      "description": "Drawings review",
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "details": "- [ ] quick skim\n- [ ] page-by-page, creating Accubid views"
+    },
+    {
+      "uuid": "146e5aaa-f803-5779-973d-58c44d9e9018",
+      "description": "Pricing: need add-alts or breakouts?",
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2"
+    },
+    {
+      "uuid": "b8165452-edc7-57a8-9525-27a5f26ab0e9",
+      "description": "Review specs",
+      "tags": [
+        "takeoff_first_pass_prereq"
+      ],
+      "outrankedBy": [
+        "716c660f-89aa-4779-ab1b-bc081f35f258",
+        "04b1dd5c-2a34-4948-bb59-26ee502ec400",
+        "be0e0252-8d88-43f6-9662-1324cc849c18"
+      ],
+      "details": "- [ ] Accubid view: RCP\n- [ ] Accubid view: specs\n- [ ] Wiring Methods?\n- [ ] Ceiling heights and types\n- [ ] Add wiring methods to bid proposal"
+    },
+    {
+      "uuid": "144e2bb0-f94e-541a-9276-0c97070a66ad",
+      "description": "Construction Dates",
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "details": "- [ ] start date\n- [ ]   end date"
+    },
+    {
+      "uuid": "232e9173-7f32-52b4-a3b4-1fb80d3888c3",
+      "description": "General Questions",
+      "group": "2ac42e9b-53a9-453a-9fb6-867f079edda9",
+      "details": "- [ ] ICRA Requirements\n- [ ] WBE / Diversity requirements?\n- [ ] RACP\n- [ ] Buy American\n- [ ] Tax Exempt/KOZ Etc\n- [ ] Textura\n- [ ] BIM\n- [ ] Warranties longer than 1yr?\n- [ ] Liquidated Damages\n- [ ] Attic Stock"
+    },
+    {
+      "uuid": "9fe9e4db-a15f-5c91-ae47-b30cfa3944f9",
+      "description": "RFI: Send",
+      "group": "cde7688f-0a32-4699-89d1-1312ee7aa1c8"
+    },
+    {
+      "uuid": "73249c43-1fdc-5865-a828-6bc4a1509a06",
+      "description": "RFI: Review",
+      "group": "cde7688f-0a32-4699-89d1-1312ee7aa1c8"
+    },
+    {
+      "uuid": "6152fd8a-12e4-59a4-a85e-8699332eb362",
+      "description": "Submit Misc RFQ",
+      "group": "a1475834-24cc-4412-a653-4ab276738e08",
+      "outrankedBy": [
+        "b8165452-edc7-57a8-9525-27a5f26ab0e9"
+      ]
+    },
+    {
+      "uuid": "e40e33e3-d75f-5117-9e7a-4aa9fe7026fa",
+      "description": "Review Misc quote",
+      "group": "a1475834-24cc-4412-a653-4ab276738e08",
+      "tags": [
+        "quote_received"
+      ]
+    },
+    {
+      "uuid": "97f36661-4df3-5739-a4ed-fcbd3b27a164",
+      "description": "Demolition: Takeoff",
+      "group": "469e8749-19e7-4dd8-b26b-d971c297d92e",
+      "tags": [
+        "takeoff"
+      ],
+      "details": "- [ ] round up to next day or week\n- [ ] REVIEW hours with PM",
+      "outrankedBy": [
+        "8d043814-4f88-550c-93cc-fcff937ca126"
+      ]
+    },
+    {
+      "uuid": "93ed164c-3fc9-5f03-93ad-c461168a04f1",
+      "description": "Submit RFQ",
+      "group": "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+      "tags": [
+        "rfq",
+        "rfq_critical"
+      ]
+    },
+    {
+      "uuid": "f605b7c8-4ce0-5177-951f-77a4467a95ac",
+      "description": "Review Distribution Quote",
+      "group": "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+      "details": "- [ ] check for testing (if primary switchgear/xfmrs or bigger)"
+    },
+    {
+      "uuid": "995ae780-4471-5be4-9af7-32f1c9ec4341",
+      "description": "Fire Alarm Takeoff",
+      "group": "8995449c-05a1-493a-af88-e1535b9e0b43",
+      "tags": [
+        "takeoff"
+      ],
+      "details": "- [ ] Take off devices, no wire\n- [ ] Take off wire separately"
+    },
+    {
+      "uuid": "8c5921e7-867a-5d8e-bf12-1639e7180d0a",
+      "description": "Fire Alarm RFQ",
+      "group": "8995449c-05a1-493a-af88-e1535b9e0b43",
+      "tags": [
+        "rfq_critical"
+      ],
+      "details": "!!! BCC: FA rep\n!!! SUBJECT: Fire Alarm RFQ – ______________\n!!! attach PLANS AND SPECS\n!!! update due date\n!!! Counts NOT needed\n\nGood morning!\n\nPlease provide pricing for the attached fire alarm system. I would need a quote back by ______.\n\nLet me know if there are any questions.\n\nBest regards,",
+      "width": 2
+    },
+    {
+      "uuid": "d93ac4bd-7521-5f5a-bc0f-59c4d970256f",
+      "description": "Process Fire Alarm quote",
+      "group": "8995449c-05a1-493a-af88-e1535b9e0b43",
+      "tags": [
+        "quote_received",
+        "affects_pricing"
+      ],
+      "details": "- [ ] save to folder\n- [ ] add to QtMat\n- [ ] respond to vendor\n- [ ] Adjust takeoff to match counts\n- [ ] Include explicit quantities on bid proposal",
+      "width": 2
+    },
+    {
+      "uuid": "d99f0e80-ff5b-5437-90f1-273706a57958",
+      "description": "Nurse Call: Accubid counts",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00"
+    },
+    {
+      "uuid": "9d22d31a-6b88-5e9f-b14d-79cf11f57c3f",
+      "description": "Nurse Call: Accubid takeoff",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00",
+      "tags": [
+        "takeoff"
+      ]
+    },
+    {
+      "uuid": "aa6fcc8b-ef5d-5ed6-9588-17e266025b68",
+      "description": "Submit Nurse Call RFQ",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00",
+      "tags": [
+        "rfq",
+        "rfq_critical"
+      ]
+    },
+    {
+      "uuid": "4cee2f71-7727-5577-ac94-e0f2548cbea4",
+      "description": "Nurse Call: Review quote",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00",
+      "tags": [
+        "quote_received"
+      ]
+    },
+    {
+      "uuid": "c4a6129e-72ff-5757-a076-fd915b243ee7",
+      "description": "Submit Generator RFQ",
+      "group": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9"
+    },
+    {
+      "uuid": "62930c39-f1ae-5794-8162-73f6f16b1b11",
+      "description": "Generator: Takeoff",
+      "group": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9",
+      "tags": [
+        "takeoff_complete"
+      ]
+    },
+    {
+      "uuid": "535df445-e74f-5dc5-a223-adf4997b7a1c",
+      "description": "Generator: Review quote",
+      "group": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9"
+    },
+    {
+      "uuid": "6fe19077-fe5c-5a1a-bc25-74256ddf3c84",
+      "description": "Determine rigging requirements",
+      "group": "8e0413a3-8414-49c3-bd25-2a5b5b659660"
+    },
+    {
+      "uuid": "06061fa4-edfd-50e7-91ad-d67a7346f3ac",
+      "description": "Send rigging RFQ",
+      "group": "8e0413a3-8414-49c3-bd25-2a5b5b659660"
+    },
+    {
+      "uuid": "7cb821d7-7804-5531-9964-85d4bad5f5e9",
+      "description": "Rigging: Receive quote",
+      "group": "8e0413a3-8414-49c3-bd25-2a5b5b659660"
+    },
+    {
+      "uuid": "ca7884d9-e1c5-5089-9d61-8048b31b409b",
+      "description": "Add cost to Accubid",
+      "group": "8e0413a3-8414-49c3-bd25-2a5b5b659660"
+    },
+    {
+      "uuid": "40f96433-874b-5b9c-a186-6efb8dc9d697",
+      "description": "Major Medical Equipment: Takeoff",
+      "group": "4f720344-c23f-4b4b-93f5-3f182baf9d4c"
+    },
+    {
+      "uuid": "c65f5876-43a8-5013-83e7-c67becb5f1b1",
+      "description": "Lightning Protection: Takeoff",
+      "group": "2f88e9ab-dbee-4da6-9d19-9211c088f865"
+    },
+    {
+      "uuid": "61375fbc-926a-5231-a9f5-5abb9c9b267d",
+      "description": "Submit Lightning Protection RFQ",
+      "group": "2f88e9ab-dbee-4da6-9d19-9211c088f865"
+    },
+    {
+      "uuid": "dd6c3ee9-955d-5a8c-bdaf-c45698b4e081",
+      "description": "Lightning Protection: Review quote",
+      "group": "2f88e9ab-dbee-4da6-9d19-9211c088f865"
+    },
+    {
+      "uuid": "ec5e81c6-7940-559a-97f9-4c3ab14d4d3e",
+      "description": "Plumbing Sch - Review",
+      "group": "5dba4b83-e34d-48ac-9888-004f1ceb9040"
+    },
+    {
+      "uuid": "fd53e859-096d-5e74-8c6b-1e7a41cdc575",
+      "description": "Plumbing Sch - LiveCount View",
+      "group": "5dba4b83-e34d-48ac-9888-004f1ceb9040"
+    },
+    {
+      "uuid": "d5178efe-41c5-544e-87d3-9a3696de33c2",
+      "description": "Take off Plumbing",
+      "group": "5dba4b83-e34d-48ac-9888-004f1ceb9040"
+    },
+    {
+      "uuid": "d9ee0fee-1ca9-5778-8188-6080c2285faa",
+      "description": "Mechanical: Takeoff",
+      "group": "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a",
+      "tags": [
+        "takeoff"
+      ],
+      "details": "- [ ] Takeoff\n- [ ] Add to bid proposal"
+    },
+    {
+      "uuid": "84802da7-2f8f-5fe7-b95f-72e2e9789d00",
+      "description": "Temp Power & Light: Takeoff",
+      "group": "8537f350-3e40-4c62-af6f-309652d731a6",
+      "details": "- [ ] Takeoff\n- [ ] Add to bid proposal"
+    },
+    {
+      "uuid": "86c521f0-f10b-537e-b307-96cc32d1ab89",
+      "description": "Access Controls & Security: Takeoff",
+      "group": "84b702ec-0159-42d7-a7c1-87536c20b8d3"
+    },
+    {
+      "uuid": "2e15bc44-cb53-5ad9-81ea-4fe71efa9119",
+      "description": "Access Controls & Security: Review quote",
+      "group": "84b702ec-0159-42d7-a7c1-87536c20b8d3"
+    },
+    {
+      "uuid": "ad9f4b7a-9dec-5d63-8b95-86553b4e072c",
+      "description": "Low Voltage: Takeoff",
+      "group": "b1990468-31e9-46c4-895f-7b781ada573e"
+    },
+    {
+      "uuid": "0eabd37d-b9b8-59db-9beb-a8e2fe1d29f2",
+      "description": "Low Voltage: Review quote",
+      "group": "b1990468-31e9-46c4-895f-7b781ada573e"
+    },
+    {
+      "uuid": "8d043814-4f88-550c-93cc-fcff937ca126",
+      "description": "Send lighting RFQ to vendors",
+      "group": "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+      "details": "- [ ] draft lighting counts document\n- [ ] print to pdf\n- [ ] draft and send email using below template\n- [ ] determine Lighting Rep(s)\n- [ ] Forward lighting quote\n\n!! BCC: lighting group\n!! BCC: myself\n!! SUBJECT: Lighting RFQ – PROJECTNAME – B26-0352\n!! attach counts \n!! attach plans\n!! attach specs\n!! update due date\n!! update salutation\n\nGood morning,\n\nCould you provide pricing for the attached lighting fixtures and controls? I'll need a quote by Monday, Oct 12.\n\nLet me know if there are any questions.\n\nThanks!",
+      "tags": [
+        "rfq_critical"
+      ],
+      "width": 2
+    },
+    {
+      "uuid": "c8eb751e-f3d7-513c-ac4d-08d5464c2d9c",
+      "description": "Take off Lighting",
+      "group": "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+      "details": "- [ ] Note the sheets that apply to lighting\n- [ ] Take off remote drivers\n- [ ] Include extra wire for EM lights\n- [ ] Take off homeruns\n- [ ] Take voltage drop into account\n- [ ] Take off controls\n- [ ] Mark the light/controls sheets \"DONE\"\n- [ ] Add to bid prop",
+      "tags": [
+        "takeoff"
+      ]
+    },
+    {
+      "uuid": "de0dbc25-2bf6-5c14-81de-a8f619051bbe",
+      "description": "Review Lighting quote",
+      "group": "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+      "tags": [
+        "quote_received",
+        "affects_pricing"
+      ],
+      "details": "- [ ] Check for startup\n- [ ] Check for freight\n- [ ] Check for spec vs alt"
+    },
+    {
+      "uuid": "b742d1aa-afbc-5f3c-95e4-8f2de55681d8",
+      "description": "Distribution Takeoff",
+      "group": "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+      "tags": [
+        "takeoff",
+        "takeoff_first_pass"
+      ],
+      "details": "- [ ] Review oneline and notes\n- [ ] Takeoff panel schedule\n- [ ] Take off oneline\n- [ ] (maybe) fill out equipment spreadsheet to help keep track of things"
+    },
+    {
+      "uuid": "f400ba36-719b-5fd4-bc2b-3681e70ea1f9",
+      "description": "Set up bid summaries",
+      "group": "0823169d-e720-4e51-8425-1c18d19417df"
+    },
+    {
+      "uuid": "38506dc1-1d91-5009-a095-aacd0fdccdfc",
+      "description": "Accubid Extension",
+      "group": "4a93812d-73be-4555-ad67-5451adf73760",
+      "details": "- [ ] Run Pricing\n- [ ] Check for red boxes\n- [ ] Sort Material\n- [ ] Sort Labor\n- [ ] FnPrc tab: \"Quoted Material (Extension)\" is zero"
+    },
+    {
+      "uuid": "3f497f83-e4d3-55b7-906f-06c0b5efca62",
+      "description": "Check total hours with PM",
+      "group": "25d61d8c-d4b2-4e73-b8ac-5dbe99656feb"
+    },
+    {
+      "uuid": "da026a6e-868f-5518-be96-9a0d1a58cedd",
+      "description": "Review other Accubid tabs",
+      "group": "07124368-6f4c-46c4-8326-a4587055596c",
+      "outrankedBy": [
+        "8b8b4ab3-9f42-42d0-8bb6-c6356ecdddac"
+      ],
+      "details": "- [ ] IncLb\n- [ ] [rare] Any change to PM hrs? if so: IndLb\n- [ ] Subs\n- [ ] [rare] GenExp (non-permit/inspection)\n- [ ] Eqpmt\n- [ ] QtMat",
+      "tags": [
+        "affects_pricing"
+      ]
+    },
+    {
+      "uuid": "c1e95516-63ab-5d44-85c9-a28bd1fa2840",
+      "description": "Total Markup",
+      "group": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "uuid": "42371b14-1eec-5a5a-9187-c79182f5fae6",
+      "description": "After price-affectors are complete:",
+      "group": "4a93812d-73be-4555-ad67-5451adf73760",
+      "details": "- [ ] GenExp: Enter Permit cost\n- [ ] FnPrc:  Set final price\n- [ ] Bid Proposal: add prices"
+    },
+    {
+      "uuid": "c492300e-c9de-5b29-97da-7f86a8783230",
+      "description": "Scope of Work",
+      "group": "02d91aa1-de33-4a08-8989-83992c4cf3a2",
+      "details": "- [ ] Go system by system\n- [ ] Sentences end in periods?\n- [ ] Exclusions\n- [ ] Update TOC"
+    },
+    {
+      "uuid": "584d4806-6f15-5d6c-86aa-b428616ce2a9",
+      "description": "Simple bid prop stuff",
+      "group": "02d91aa1-de33-4a08-8989-83992c4cf3a2",
+      "details": "- [ ] if multiple customers, folder for each\n- [ ] Remove the furnish and provide definitions section\n- [ ] Confirm Drawings are listed"
+    },
+    {
+      "uuid": "61db8fe6-0be3-5cd1-90e4-91584834dd02",
+      "description": "Submit Bid Proposal",
+      "details": "- [ ] Unhighlight text\n- [ ] Check field values\n- [ ] Skim check\n- [ ] Print to pdf\n- [ ] Send to customer(s)",
+      "group": "02d91aa1-de33-4a08-8989-83992c4cf3a2"
+    },
+    {
+      "uuid": "11a69b5e-3400-5b62-9708-77cc04f16029",
+      "description": "Simple wrap up",
+      "group": "da616a73-2158-45d9-9ddc-48ba9a3ac472",
+      "details": "- [ ] Check email\n- [ ] Accubid: move deleted items to \"DELETED TAKEOFF\"\n- [ ] Clean up papers (organize/staple)\n- [ ] Estimating Tracker: Submit\n- [ ] ProjectHQ: complete action item\n- [ ] Ensure accubid job has no alerts (would be highlighted red in jobs listing)"
+    },
+    {
+      "uuid": "e923031b-357a-4740-8bdc-18ba4e5cdfc0",
+      "description": "Site Lighting: Accubid counts",
+      "group": "efdf51ae-b9e5-45fa-9478-2feb378e1869"
+    },
+    {
+      "uuid": "85a1831a-a485-4a09-9c38-a4502f4395a6",
+      "description": "Site Lighting: Takeoff",
+      "group": "efdf51ae-b9e5-45fa-9478-2feb378e1869"
+    },
+    {
+      "uuid": "6d41481b-4553-4a94-85f8-36acb490f5f8",
+      "description": "Site Lighting: Review quote",
+      "group": "efdf51ae-b9e5-45fa-9478-2feb378e1869",
+      "tags": [
+        "quote_received"
+      ]
+    },
+    {
+      "uuid": "95d3b4d7-2c8b-46bf-be4d-6680c666a7d4",
+      "description": "Draft RFI",
+      "group": "cde7688f-0a32-4699-89d1-1312ee7aa1c8"
+    },
+    {
+      "uuid": "295ef178-f95b-43a5-a22b-d4c9f81556d0",
+      "description": "Demolition Initial Work",
+      "group": "469e8749-19e7-4dd8-b26b-d971c297d92e",
+      "details": "- [ ] in scope?\n- [ ] Accubid view: demo\n- [ ] Accubid: add \"demo\" and \"new work\" phases\n- [ ] Make note of sheet(s) that applies to demo\n- [ ] Mark completed sheets \"DONE\"\n- [ ] Accubid drawings flyout: Mark sheets \"Complete\"\n- [ ] Mark on bid prop",
+      "width": 2,
+      "pinned": true
+    },
+    {
+      "uuid": "c1e7c525-d174-4128-ad5a-0241b2306e03",
+      "description": "Devices and Receptacles initial work",
+      "details": "- [ ] In scope?\n- [ ] Accubid view: power plan\n- [ ] Mark on bid prop.",
+      "group": "63a61cd6-3f9e-4ebb-b196-94451b1af373"
+    },
+    {
+      "uuid": "d8f2ca27-6fac-4cf5-9fba-8415d72c2203",
+      "description": "Distribution Initial Work",
+      "group": "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+      "outrankedBy": [
+        "04b1dd5c-2a34-4948-bb59-26ee502ec400"
+      ],
+      "details": "- [ ] In scope?\n- [ ] Accubid view: oneline\n- [ ] Accubid view: panel sch\n- [ ] Mark on bid prop"
+    },
+    {
+      "uuid": "6a56d02d-1f3f-407f-bfb5-14b342b259b7",
+      "description": "Fire Alarm Initial Work",
+      "group": "8995449c-05a1-493a-af88-e1535b9e0b43",
+      "details": "- [ ] in scope?\n- [ ] Mark on bid prop\n- [ ] Accubid: add to \"active\" systems\n- [ ] Determine vendor",
+      "outrankedBy": [
+        "ae100dc8-1488-4ad8-97b5-895e25ceb36d"
+      ]
+    },
+    {
+      "uuid": "04b1dd5c-2a34-4948-bb59-26ee502ec400",
+      "description": "Generator: in scope? Mark on bid prop",
+      "group": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9"
+    },
+    {
+      "uuid": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "description": "Lighting Initial Work",
+      "group": "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+      "details": "- [ ] In scope?\n- [ ] Mark in BidProp\n- [ ] Accubid view: Light Plan\n- [ ] Accubid view: Light Sch\n- [ ] Count lights\n- [ ] Determine controls type(s)\n- [ ] Mark sheet with \"Nothing Missed\""
+    },
+    {
+      "uuid": "1cadfe10-cbc6-4125-9a13-ee24ab79fbc6",
+      "description": "Lightning Protection: in scope? Mark on bid prop",
+      "group": "2f88e9ab-dbee-4da6-9d19-9211c088f865"
+    },
+    {
+      "uuid": "28ea17c2-09a2-48c4-a3f8-772fc157be7e",
+      "description": "Low Voltage: in scope? Mark on bid prop",
+      "group": "b1990468-31e9-46c4-895f-7b781ada573e"
+    },
+    {
+      "uuid": "8b425090-b107-44cb-aa5d-bc61d7ca501c",
+      "description": "Mechanical initial work",
+      "group": "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a",
+      "outrankedBy": [
+        "04b1dd5c-2a34-4948-bb59-26ee502ec400"
+      ],
+      "details": "- [ ] In scope?\n- [ ] Accubid view: mech sch\n- [ ] Accubid view: elec/mech coord matrix"
+    },
+    {
+      "uuid": "302c644a-6b9d-451b-b02f-299b3824287b",
+      "description": "Major Medical Equipment: in scope? Mark on bid prop",
+      "group": "4f720344-c23f-4b4b-93f5-3f182baf9d4c"
+    },
+    {
+      "uuid": "6ea4e3be-e98d-4dbc-b424-63bd3a5a6885",
+      "description": "Determine Nurse Call scope",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00"
+    },
+    {
+      "uuid": "44458106-1002-428c-9446-34ccafe83a43",
+      "description": "Plumbing: in scope? Mark on bid prop",
+      "group": "5dba4b83-e34d-48ac-9888-004f1ceb9040"
+    },
+    {
+      "uuid": "9ef0048e-d28b-45b2-b048-a21524b7b053",
+      "description": "Rigging: in scope? Mark on bid prop",
+      "group": "8e0413a3-8414-49c3-bd25-2a5b5b659660"
+    },
+    {
+      "uuid": "e3e8ebaa-5d6f-4753-94f7-c2db5dc93e45",
+      "description": "Access Controls & Security: in scope? Mark on bid prop",
+      "group": "84b702ec-0159-42d7-a7c1-87536c20b8d3",
+      "outrankedBy": [
+        "d8f2ca27-6fac-4cf5-9fba-8415d72c2203"
+      ]
+    },
+    {
+      "uuid": "0f2448c9-1970-4997-a61a-f6d20680d1ea",
+      "description": "Site Lighting: in scope? Mark on bid prop",
+      "group": "efdf51ae-b9e5-45fa-9478-2feb378e1869"
+    },
+    {
+      "uuid": "eab1a228-501b-4451-8a7d-933332080ee1",
+      "description": "Temp Light/Power Initial Work",
+      "group": "8537f350-3e40-4c62-af6f-309652d731a6",
+      "details": "- [ ] In scope?\n- [ ] Mark on bid prop.\n\nOnly time it's not needed: 1) it's a space that's already been fully gutted or 2) it's a fitout that has lights",
+      "pinned": true,
+      "width": 2
+    },
+    {
+      "uuid": "016019df-059e-438b-8dbc-a0418e06dee1",
+      "description": "simple Accubid cleanup",
+      "group": "0823169d-e720-4e51-8425-1c18d19417df",
+      "details": "- [ ] remove dumb temp items and assemblies\n- [ ] check scales\n- [ ] add my \"red pen\" sytle to the job"
+    },
+    {
+      "uuid": "04e5cb72-a8ab-48a8-9e1f-4a99e7787f43",
+      "description": "Sound: in scope? Mark on bid prop",
+      "group": "32fe8fab-5988-48c3-acf5-8b4c961d2477"
+    },
+    {
+      "uuid": "f4cf4725-fd3c-476f-8cf7-0c987cde4f98",
+      "description": "Accubid view: Sound",
+      "group": "32fe8fab-5988-48c3-acf5-8b4c961d2477"
+    },
+    {
+      "uuid": "d39e0f2d-9005-4751-823f-649d5b13a8a2",
+      "description": "Sound: Takeoff",
+      "group": "32fe8fab-5988-48c3-acf5-8b4c961d2477"
+    },
+    {
+      "uuid": "f0fd5c77-124a-499a-844f-cc921af18a6b",
+      "description": "Submit Sound RFQ",
+      "group": "32fe8fab-5988-48c3-acf5-8b4c961d2477"
+    },
+    {
+      "uuid": "fdac2c48-43e6-4a50-afac-00abffab235e",
+      "description": "Sound: Review quote",
+      "group": "32fe8fab-5988-48c3-acf5-8b4c961d2477"
+    },
+    {
+      "uuid": "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+      "description": "system: Lighting",
+      "outrankedBy": [
+        "d8f2ca27-6fac-4cf5-9fba-8415d72c2203",
+        "16536b74-a9b8-4bb5-93c6-4462fa827b49"
+      ]
+    },
+    {
+      "uuid": "32fe8fab-5988-48c3-acf5-8b4c961d2477",
+      "description": "system: A/V"
+    },
+    {
+      "uuid": "469e8749-19e7-4dd8-b26b-d971c297d92e",
+      "description": "system: Demolition",
+      "outrankedBy": [
+        "1e391c30-66c8-4a8e-8bcd-ad335341ab07"
+      ],
+      "details": "Approx labor: Area (sqft) x 0.0171"
+    },
+    {
+      "uuid": "8995449c-05a1-493a-af88-e1535b9e0b43",
+      "description": "system: Fire Alarm",
+      "details": "Div28",
+      "pinned": true
+    },
+    {
+      "uuid": "928118b6-3a04-495b-95f6-222f6f9ba61c",
+      "description": "Quality-Check Takeoff",
+      "details": "- [ ] LiveCount yellow notes\n- [ ] LiveCount \"Nothing Missed\"\n- [ ] LiveCount \"DONE\"\n- [ ] LiveCount Verify current drawings\n- [ ] Accubid attempt delete TODO temp item\n- [ ] Accubid \"TODO\" in name\n- [ ] Accubid notes\n- [ ] Accubid zero-mat'l items\n- [ ] Accubid zero-labor items"
+    },
+    {
+      "uuid": "63a61cd6-3f9e-4ebb-b196-94451b1af373",
+      "description": "system: Dev & Rec",
+      "pinned": true,
+      "outrankedBy": [
+        "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+        "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a"
+      ]
+    },
+    {
+      "uuid": "2ac42e9b-53a9-453a-9fb6-867f079edda9",
+      "description": "AI Checks",
+      "outrankedBy": [
+        "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+        "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a",
+        "8995449c-05a1-493a-af88-e1535b9e0b43",
+        "84b702ec-0159-42d7-a7c1-87536c20b8d3",
+        "91a40b94-4c7f-4994-80f7-993df1712623"
+      ]
+    },
+    {
+      "uuid": "25d61d8c-d4b2-4e73-b8ac-5dbe99656feb",
+      "description": "Labor, Hours"
+    },
+    {
+      "uuid": "02d91aa1-de33-4a08-8989-83992c4cf3a2",
+      "description": "Bid Proposal"
+    },
+    {
+      "uuid": "da616a73-2158-45d9-9ddc-48ba9a3ac472",
+      "description": "Wrap up"
+    },
+    {
+      "uuid": "d788da63-b5bd-48e1-9869-80e30c891d43",
+      "description": "Review with PM",
+      "group": "a2583c62-7978-4aab-ae8f-44579487a121",
+      "details": "- [ ] Demo hours"
+    },
+    {
+      "uuid": "4a93812d-73be-4555-ad67-5451adf73760",
+      "description": "Final Pricing"
+    },
+    {
+      "uuid": "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+      "description": "system: Distribution",
+      "outrankedBy": [
+        "ae100dc8-1488-4ad8-97b5-895e25ceb36d"
+      ]
+    },
+    {
+      "uuid": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "description": "Initial Documentation Review"
+    },
+    {
+      "uuid": "e52492e3-0390-490a-aaf0-9c0cba2b4f3b",
+      "description": "Review physical space",
+      "details": "- [ ] Review project address\n- [ ] Look at street view",
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2"
+    },
+    {
+      "uuid": "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a",
+      "description": "system: Mechanical",
+      "outrankedBy": [
+        "16536b74-a9b8-4bb5-93c6-4462fa827b49"
+      ]
+    },
+    {
+      "uuid": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9",
+      "description": "system: Generator"
+    },
+    {
+      "uuid": "efdf51ae-b9e5-45fa-9478-2feb378e1869",
+      "description": "system: Site Lighting",
+      "tags": [
+        "system"
+      ]
+    },
+    {
+      "uuid": "cde7688f-0a32-4699-89d1-1312ee7aa1c8",
+      "description": "RFI"
+    },
+    {
+      "uuid": "8e0413a3-8414-49c3-bd25-2a5b5b659660",
+      "description": "system: Crane and Rigging",
+      "outrankedBy": [
+        "30f1c8a0-0c2c-4501-ae35-999739026c00"
+      ]
+    },
+    {
+      "uuid": "a1475834-24cc-4412-a653-4ab276738e08",
+      "description": "system: Misc",
+      "outrankedBy": [
+        "63a61cd6-3f9e-4ebb-b196-94451b1af373",
+        "84b702ec-0159-42d7-a7c1-87536c20b8d3"
+      ]
+    },
+    {
+      "uuid": "07124368-6f4c-46c4-8326-a4587055596c",
+      "description": "Post-Takeoff Accubid stuff"
+    },
+    {
+      "uuid": "0823169d-e720-4e51-8425-1c18d19417df",
+      "description": "Initial Accubid Stuff"
+    },
+    {
+      "uuid": "30f1c8a0-0c2c-4501-ae35-999739026c00",
+      "description": "system: Nurse Call",
+      "tags": [
+        "system"
+      ],
+      "pinned": true,
+      "outrankedBy": [
+        "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9"
+      ]
+    },
+    {
+      "uuid": "5dba4b83-e34d-48ac-9888-004f1ceb9040",
+      "description": "system: Plumbing",
+      "outrankedBy": [
+        "8995449c-05a1-493a-af88-e1535b9e0b43",
+        "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9",
+        "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a"
+      ]
+    },
+    {
+      "uuid": "4f720344-c23f-4b4b-93f5-3f182baf9d4c",
+      "description": "system: Major Medical"
+    },
+    {
+      "uuid": "2f88e9ab-dbee-4da6-9d19-9211c088f865",
+      "description": "system: Lightning Protection"
+    },
+    {
+      "uuid": "b1990468-31e9-46c4-895f-7b781ada573e",
+      "description": "system: Tele/Data",
+      "pinned": true,
+      "outrankedBy": [
+        "63a61cd6-3f9e-4ebb-b196-94451b1af373"
+      ]
+    },
+    {
+      "uuid": "8537f350-3e40-4c62-af6f-309652d731a6",
+      "description": "system: Temp Power & Light",
+      "tags": [
+        "system"
+      ],
+      "details": "# of buckets:\n- [ ] start with number of lifts we estimate for the EC work\n- [ ] Multiply by 4/3 (four trade's worth lifts and each circuit handles three lifts)\n\n# of 100' stringers:\n- [ ] measure the X and Y of the space.\n- [ ] Take the larger of the two.\n- [ ] Divide that dimension by 100.",
+      "outrankedBy": [
+        "8995449c-05a1-493a-af88-e1535b9e0b43",
+        "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+        "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a"
+      ]
+    },
+    {
+      "uuid": "7bbd1f0b-e35e-4729-8194-05069b5fee2c",
+      "description": "RFQ",
+      "group": "efdf51ae-b9e5-45fa-9478-2feb378e1869"
+    },
+    {
+      "uuid": "84b702ec-0159-42d7-a7c1-87536c20b8d3",
+      "description": "system: Access Controls",
+      "details": "Div28",
+      "outrankedBy": [
+        "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
+        "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a"
+      ]
+    },
+    {
+      "uuid": "00ffeaa6-5d03-4820-905b-5550408cbeb2",
+      "description": "Awaiting Quotes",
+      "gate": true,
+      "hideWhenCleared": true
+    },
+    {
+      "uuid": "9c499e79-c3e3-47b1-adf1-3bd760bde432",
+      "description": "Takeoff Complete",
+      "gate": true,
+      "hideWhenCleared": true
+    },
+    {
+      "uuid": "94b67774-bb21-4da5-808e-b26f5717c95a",
+      "description": "Connor Review",
+      "group": "a2583c62-7978-4aab-ae8f-44579487a121"
+    },
+    {
+      "uuid": "a2583c62-7978-4aab-ae8f-44579487a121",
+      "description": "Review w PM, Lead Estimator"
+    },
+    {
+      "uuid": "a5e4e76e-39e0-4190-a3af-b4e8cf1e5d72",
+      "description": "Set IBEW local in Accubid",
+      "group": "0823169d-e720-4e51-8425-1c18d19417df"
+    },
+    {
+      "uuid": "0d0fe6e6-7f93-45ba-8195-984ddd56d6a5",
+      "description": "Sort combined docs",
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "details": "- [ ] orig docs, all downloaded and unified\n- [ ] \"Needed for bid\" folder\n- [ ] \"Not Needed for bid\" folder"
+    },
+    {
+      "uuid": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "description": "Important RFQs sent",
+      "gate": true,
+      "hideWhenCleared": true
+    },
+    {
+      "uuid": "513615a0-a675-41e4-b768-70b9523d5bd1",
+      "description": "system: Elevator",
+      "outrankedBy": [
+        "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+        "0823169d-e720-4e51-8425-1c18d19417df"
+      ]
+    },
+    {
+      "uuid": "23b834bf-bf28-4f4e-85cf-c73cff004612",
+      "description": "In scope?",
+      "group": "513615a0-a675-41e4-b768-70b9523d5bd1"
+    },
+    {
+      "uuid": "f17f2a26-7722-481c-b5df-48146f67d110",
+      "description": "Any phasing?",
+      "group": "513615a0-a675-41e4-b768-70b9523d5bd1"
+    },
+    {
+      "uuid": "b8329523-955f-45f6-aa38-40dd87ed6620",
+      "description": "For each phase/elevator, probably need 1 inspection",
+      "group": "513615a0-a675-41e4-b768-70b9523d5bd1"
+    },
+    {
+      "uuid": "42da2eba-526f-42ff-b3ea-fc27dfc24995",
+      "description": "Ensure vendors know about phasing",
+      "group": "513615a0-a675-41e4-b768-70b9523d5bd1"
+    },
+    {
+      "uuid": "d9863989-9cdc-40cd-99a3-1e1b2c26bd12",
+      "description": "do we need additional elec inspections too?",
+      "group": "513615a0-a675-41e4-b768-70b9523d5bd1"
+    },
+    {
+      "uuid": "8b8b4ab3-9f42-42d0-8bb6-c6356ecdddac",
+      "description": "Inspections",
+      "group": "07124368-6f4c-46c4-8326-a4587055596c",
+      "details": "At least two (rough in and final - ~$1,500).\n\nA good check, according to Pat, is to use our old formula to see what we *used* to carry. If that's much more than the above ~$1,500, then carry a few more inspections.\n\n- [ ] How many?\n- [ ] Enter into GenExp\n- [ ] Maybe remove the \"and Bonds\" from the bid prop title",
+      "tags": [
+        "affects_pricing"
+      ],
+      "width": 2
+    },
+    {
+      "uuid": "cbfd1556-6b65-4000-b767-d57d4f09a59f",
+      "description": "system: Scanning and Coring"
+    },
+    {
+      "uuid": "1f32e8d2-1ab1-4f74-b712-aa2cb07dc636",
+      "description": "count cores",
+      "group": "cbfd1556-6b65-4000-b767-d57d4f09a59f"
+    },
+    {
+      "uuid": "fdf0068d-0e70-47c2-be9f-36bc961ff065",
+      "description": "Prepare coring/scanning quote",
+      "group": "cbfd1556-6b65-4000-b767-d57d4f09a59f"
+    },
+    {
+      "uuid": "5ebc05e5-2c83-41de-b57d-6ff84c14ce4f",
+      "description": "in scope?",
+      "group": "cbfd1556-6b65-4000-b767-d57d4f09a59f",
+      "pinned": true
+    },
+    {
+      "uuid": "bee743f7-28c0-4115-941d-d2c2966e8532",
+      "description": "send scanning/coring RFQ",
+      "group": "cbfd1556-6b65-4000-b767-d57d4f09a59f",
+      "tags": [
+        "rfq"
+      ]
+    },
+    {
+      "uuid": "b9929243-acbe-411b-ae02-c439cebc455d",
+      "description": "review quote",
+      "group": "cbfd1556-6b65-4000-b767-d57d4f09a59f"
+    },
+    {
+      "uuid": "f9a1441a-7cb9-4e34-9671-e0bd077be368",
+      "description": "Voltage Drop",
+      "outrankedBy": [
+        "16536b74-a9b8-4bb5-93c6-4462fa827b49"
+      ]
+    },
+    {
+      "uuid": "5aa2f99f-9d67-44fe-9257-3a76012e5439",
+      "description": "Takeoff Check: ensure voltage drop rules are followed",
+      "group": "f9a1441a-7cb9-4e34-9671-e0bd077be368"
+    },
+    {
+      "uuid": "6efe88dd-b05a-4942-8627-56d9382aca66",
+      "description": "Determine Voltage Drop requirements",
+      "details": "- [ ] Search specs for voltage drop requirements\n\n## default rules:\n\nFor 120/280V circuits:\n> 200’: upsize wire (1) size\n> 400': use calculator\n\nFor 480/277V circuits:\n> 400’: upsize wire (1) size\n> 800': use calculator",
+      "group": "f9a1441a-7cb9-4e34-9671-e0bd077be368",
+      "pinned": true,
+      "outrankedBy": [
+        "8995449c-05a1-493a-af88-e1535b9e0b43"
+      ]
+    },
+    {
+      "uuid": "45bd0445-cdf9-4f5e-a0e2-a4ba2f16d5bb",
+      "description": "Break \"data\" out into \"Tele/Data\" (CAT) and \"A/V\" (HDMI, etc) groups",
+      "group": "b1990468-31e9-46c4-895f-7b781ada573e"
+    },
+    {
+      "uuid": "f44774b3-5315-4e85-8c10-a9f7b99d77fa",
+      "description": "Make note of sqft",
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "details": "- [ ] mark in Accubid",
+      "pinned": true
+    },
+    {
+      "uuid": "10aa41e2-9c7f-4900-9d5b-0c6313b56471",
+      "description": "ensure x-ray is included",
+      "group": "cbfd1556-6b65-4000-b767-d57d4f09a59f"
+    },
+    {
+      "uuid": "716c660f-89aa-4779-ab1b-bc081f35f258",
+      "description": "Scan mechanical DWGs and add views",
+      "group": "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a"
+    },
+    {
+      "uuid": "5a21dd94-22cd-4d90-bec4-571e8c1ca4c6",
+      "description": "include on bid prop?",
+      "group": "f9a1441a-7cb9-4e34-9671-e0bd077be368"
+    },
+    {
+      "uuid": "91a40b94-4c7f-4994-80f7-993df1712623",
+      "description": "system: Camera",
+      "tags": [
+        "system"
+      ],
+      "details": "Div28",
+      "outrankedBy": [
+        "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+        "8537f350-3e40-4c62-af6f-309652d731a6"
+      ]
+    },
+    {
+      "uuid": "f70d6072-9de4-40bc-bf91-db62f4a54011",
+      "description": "Camera Initial Work",
+      "group": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "uuid": "3cdb369a-0d2c-4e80-9fb8-7390afc8ea80",
+      "description": "Is camera cabling in our scope of work?",
+      "details": "If we are responsible for wiring:\n- use the camera assy from db\n\nOtherwise:\n- use stubup per camera, renamed to \"camera\"",
+      "group": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "uuid": "5330da3a-599f-41b4-ada4-5136bc01f57c",
+      "description": "If in scope: take off using db camera assy",
+      "group": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "uuid": "9feed4ef-a208-453c-abc3-0ba022c95683",
+      "description": "if not in scope, take off using stubup, renamed appropriately",
+      "group": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "uuid": "fe71103a-97a7-4e26-9b7c-aa7cb5ecc68e",
+      "description": "Takeoff done",
+      "group": "91a40b94-4c7f-4994-80f7-993df1712623",
+      "tags": [
+        "takeoff"
+      ]
+    },
+    {
+      "uuid": "ae100dc8-1488-4ad8-97b5-895e25ceb36d",
+      "description": "Claude initial work",
+      "details": "- [ ] create a project in claude that points to project folder\n- [ ] Run this prompt.\n\n\n\n\nReview the plans and specs and tell me if any of the following apply:\n- RACP\n- Buy American\n- Tax Exempt/KOZ Etc\n- ICRA Requirements\n- Textura\n- BIM\n- Warranties longer than 1yr?\n- Liquidated Damages\n- Attic Stock\n- WBE / Diversity requirements?\n- Is there a fire alarm vendor?\n- What local has jurisdiction?\n- start and end construction dates\n- Are breakouts or add-alts required?",
+      "width": 2
+    },
+    {
+      "uuid": "182f8631-2a0f-4080-b57b-e9ecf7db8aec",
+      "description": "Check voltage drop takeoff",
+      "group": "f9a1441a-7cb9-4e34-9671-e0bd077be368"
+    },
+    {
+      "uuid": "73b8e8a2-fb1e-4c21-9f64-856162daeecd",
+      "description": "How take off outdoor camera?",
+      "group": "91a40b94-4c7f-4994-80f7-993df1712623",
+      "details": "If 1) responsible only for stubups to ceiling and 2) cameras are all only in ceiling, then we have no scope of work at all.\n\n- [ ] Confirm this at one of our T/R meetings"
+    },
+    {
+      "uuid": "cfe9fbe8-5dea-435e-b9d1-5be87b56406b",
+      "description": "Take off breakers",
+      "group": "16536b74-a9b8-4bb5-93c6-4462fa827b49",
+      "tags": [
+        "takeoff_complete",
+        "takeoff"
+      ],
+      "details": "- [ ] Quote breakers >100A.\n- [ ] Quote breakers in panels >10kAIC\n- [ ] lockout/tagout each panel",
+      "outrankedBy": [
+        "d8f2ca27-6fac-4cf5-9fba-8415d72c2203"
+      ]
+    },
+    {
+      "uuid": "cb82a04e-9d0a-4ec6-a305-2fc35089c715",
+      "description": "Estimating Tracker",
+      "group": "be0e0252-8d88-43f6-9662-1324cc849c18",
+      "details": "- [ ] note salesperson\n- [ ] note customers\n- [ ] note due date\n- [ ] note address\n- [ ] enter start date\n- [ ] Confirm the job name does not contain the GC's name"
+    },
+    {
+      "uuid": "be0e0252-8d88-43f6-9662-1324cc849c18",
+      "description": "Review Invites, Etc"
+    },
+    {
+      "uuid": "5bce07e2-a26e-495c-ad7f-a5dbfbff20d9",
+      "description": "Bid Portal (e.g. BuildingConnected)",
+      "group": "be0e0252-8d88-43f6-9662-1324cc849c18",
+      "details": "- [ ] files match orig docs?\n- [ ] job walk?\n- [ ] RFIs due?\n- [ ] Bid due?",
+      "pinned": true
+    },
+    {
+      "uuid": "d49226c5-3fd0-4ba6-b671-1fe2d822f8cf",
+      "description": "Mark Nurse Call scope on bid prop",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00"
+    },
+    {
+      "uuid": "76c42078-cda0-484b-82bf-e4e612992876",
+      "description": "Nurse Call Takeoff first pass",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00",
+      "tags": [
+        "takeoff_first_pass"
+      ]
+    },
+    {
+      "uuid": "ed464671-88d1-4525-b69d-b83e4ce5b338",
+      "description": "Add Nurse Call scope to BidProp",
+      "group": "30f1c8a0-0c2c-4501-ae35-999739026c00"
+    },
+    {
+      "uuid": "216f531a-7546-47d4-b8c6-23f25c968e14",
+      "description": "Dev & Rec Takeoff",
+      "group": "63a61cd6-3f9e-4ebb-b196-94451b1af373",
+      "details": "- [ ] Take off devices\n- [ ] Take off branch wiring\n- [ ] Take off homeruns\n- [ ] Make note of sheets\n- [ ] Add to bid proposal\n\n## TV\n- [ ] don't forget to use the TV receptacle!",
+      "tags": [
+        "takeoff"
+      ]
+    },
+    {
+      "uuid": "171d32e6-f1a4-48a8-805f-0b55278da311",
+      "description": "First Pass Takeoff",
+      "tags": [
+        "takeoff_first_pass"
+      ],
+      "details": "- [ ] specs\n- [ ] lighting\n- [ ] power\n- [ ] mech\n- [ ] distr\n- [ ] demo"
+    },
+    {
+      "uuid": "68ee721a-ca09-4e1b-836e-5020c7417714",
+      "description": "Lifts",
+      "tags": [
+        "affects_pricing"
+      ]
+    },
+    {
+      "uuid": "9e9c5705-5a83-4631-998c-4ae17fc18c7b",
+      "description": "Cable tray"
+    },
+    {
+      "uuid": "c9712ea5-0d08-4721-9e58-929bd1f7d336",
+      "description": "BuildingConnected review",
+      "template": true,
+      "details": "- [ ] files match orig docs?\n- [ ] job walk?\n- [ ] RFIs due?\n- [ ] Bid due?"
+    },
+    {
+      "uuid": "f5b03c37-cd0b-498e-b4f1-5db41138426b",
+      "description": "LIGHTING quote",
+      "template": true,
+      "details": "- [ ] Save email, pdf to project folder\n- [ ] CHECK counts\n- [ ] CHECK for spec\n- [ ] CHECK for freight\n- [ ] CHECK for startup\n- [ ] CHECK price\n- [ ] Add to QtMat\n- [ ] \"Received, thank you\""
+    },
+    {
+      "uuid": "b64bdd69-d409-4c63-b505-6e99e096fdb5",
+      "description": "Process Addendum",
+      "template": true,
+      "details": "- [ ] reply\n- [ ] add to orig doc\n- [ ] add to canonical plans\n- [ ] add to Accubid"
+    },
+    {
+      "uuid": "18a6aed4-5fb0-4fc4-9497-dd7ef9b7f64c",
+      "description": "Takeoff Checks",
+      "template": true,
+      "details": "- [ ] LiveCount yellow notes\n- [ ] LiveCount \"Nothing Missed\"\n- [ ] LiveCount \"DONE\"\n- [ ] LiveCount Verify current drawings\n- [ ] Accubid \"TODO\" in name\n- [ ] Accubid notes\n- [ ] Accubid zero-mat'l items\n- [ ] Accubid zero-labor items"
+    }
+  ],
+  "edges": [
+    {
+      "from": "02d91aa1-de33-4a08-8989-83992c4cf3a2",
+      "to": "61db8fe6-0be3-5cd1-90e4-91584834dd02"
+    },
+    {
+      "from": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "2ac42e9b-53a9-453a-9fb6-867f079edda9"
+    },
+    {
+      "from": "8e0413a3-8414-49c3-bd25-2a5b5b659660",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "30f1c8a0-0c2c-4501-ae35-999739026c00"
+    },
+    {
+      "from": "6fe19077-fe5c-5a1a-bc25-74256ddf3c84",
+      "to": "06061fa4-edfd-50e7-91ad-d67a7346f3ac"
+    },
+    {
+      "from": "06061fa4-edfd-50e7-91ad-d67a7346f3ac",
+      "to": "7cb821d7-7804-5531-9964-85d4bad5f5e9"
+    },
+    {
+      "from": "7cb821d7-7804-5531-9964-85d4bad5f5e9",
+      "to": "ca7884d9-e1c5-5089-9d61-8048b31b409b"
+    },
+    {
+      "from": "9ef0048e-d28b-45b2-b048-a21524b7b053",
+      "to": "6fe19077-fe5c-5a1a-bc25-74256ddf3c84"
+    },
+    {
+      "from": "c4a6129e-72ff-5757-a076-fd915b243ee7",
+      "to": "535df445-e74f-5dc5-a223-adf4997b7a1c"
+    },
+    {
+      "from": "62930c39-f1ae-5794-8162-73f6f16b1b11",
+      "to": "c4a6129e-72ff-5757-a076-fd915b243ee7"
+    },
+    {
+      "from": "04b1dd5c-2a34-4948-bb59-26ee502ec400",
+      "to": "62930c39-f1ae-5794-8162-73f6f16b1b11"
+    },
+    {
+      "from": "e923031b-357a-4740-8bdc-18ba4e5cdfc0",
+      "to": "85a1831a-a485-4a09-9c38-a4502f4395a6"
+    },
+    {
+      "from": "0f2448c9-1970-4997-a61a-f6d20680d1ea",
+      "to": "e923031b-357a-4740-8bdc-18ba4e5cdfc0"
+    },
+    {
+      "from": "7bbd1f0b-e35e-4729-8194-05069b5fee2c",
+      "to": "6d41481b-4553-4a94-85f8-36acb490f5f8"
+    },
+    {
+      "from": "e923031b-357a-4740-8bdc-18ba4e5cdfc0",
+      "to": "7bbd1f0b-e35e-4729-8194-05069b5fee2c"
+    },
+    {
+      "from": "1cadfe10-cbc6-4125-9a13-ee24ab79fbc6",
+      "to": "dd6c3ee9-955d-5a8c-bdaf-c45698b4e081"
+    },
+    {
+      "from": "302c644a-6b9d-451b-b02f-299b3824287b",
+      "to": "40f96433-874b-5b9c-a186-6efb8dc9d697"
+    },
+    {
+      "from": "44458106-1002-428c-9446-34ccafe83a43",
+      "to": "fd53e859-096d-5e74-8c6b-1e7a41cdc575"
+    },
+    {
+      "from": "fd53e859-096d-5e74-8c6b-1e7a41cdc575",
+      "to": "ec5e81c6-7940-559a-97f9-4c3ab14d4d3e"
+    },
+    {
+      "from": "9fe9e4db-a15f-5c91-ae47-b30cfa3944f9",
+      "to": "73249c43-1fdc-5865-a828-6bc4a1509a06"
+    },
+    {
+      "from": "95d3b4d7-2c8b-46bf-be4d-6680c666a7d4",
+      "to": "9fe9e4db-a15f-5c91-ae47-b30cfa3944f9"
+    },
+    {
+      "from": "6152fd8a-12e4-59a4-a85e-8699332eb362",
+      "to": "e40e33e3-d75f-5117-9e7a-4aa9fe7026fa"
+    },
+    {
+      "from": "d99f0e80-ff5b-5437-90f1-273706a57958",
+      "to": "aa6fcc8b-ef5d-5ed6-9588-17e266025b68"
+    },
+    {
+      "from": "aa6fcc8b-ef5d-5ed6-9588-17e266025b68",
+      "to": "4cee2f71-7727-5577-ac94-e0f2548cbea4"
+    },
+    {
+      "from": "d39e0f2d-9005-4751-823f-649d5b13a8a2",
+      "to": "f0fd5c77-124a-499a-844f-cc921af18a6b"
+    },
+    {
+      "from": "e40e33e3-d75f-5117-9e7a-4aa9fe7026fa",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "f605b7c8-4ce0-5177-951f-77a4467a95ac",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "4cee2f71-7727-5577-ac94-e0f2548cbea4",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "535df445-e74f-5dc5-a223-adf4997b7a1c",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "dd6c3ee9-955d-5a8c-bdaf-c45698b4e081",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "2e15bc44-cb53-5ad9-81ea-4fe71efa9119",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "0eabd37d-b9b8-59db-9beb-a8e2fe1d29f2",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "6d41481b-4553-4a94-85f8-36acb490f5f8",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "fdac2c48-43e6-4a50-afac-00abffab235e",
+      "to": "4a93812d-73be-4555-ad67-5451adf73760"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "8537f350-3e40-4c62-af6f-309652d731a6"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "ad9f4b7a-9dec-5d63-8b95-86553b4e072c"
+    },
+    {
+      "from": "a2583c62-7978-4aab-ae8f-44579487a121",
+      "to": "61db8fe6-0be3-5cd1-90e4-91584834dd02"
+    },
+    {
+      "from": "eab1a228-501b-4451-8a7d-933332080ee1",
+      "to": "84802da7-2f8f-5fe7-b95f-72e2e9789d00"
+    },
+    {
+      "from": "e3e8ebaa-5d6f-4753-94f7-c2db5dc93e45",
+      "to": "86c521f0-f10b-537e-b307-96cc32d1ab89"
+    },
+    {
+      "from": "1cadfe10-cbc6-4125-9a13-ee24ab79fbc6",
+      "to": "c65f5876-43a8-5013-83e7-c67becb5f1b1"
+    },
+    {
+      "from": "c65f5876-43a8-5013-83e7-c67becb5f1b1",
+      "to": "61375fbc-926a-5231-a9f5-5abb9c9b267d"
+    },
+    {
+      "from": "146e5aaa-f803-5779-973d-58c44d9e9018",
+      "to": "f400ba36-719b-5fd4-bc2b-3681e70ea1f9"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "efdf51ae-b9e5-45fa-9478-2feb378e1869"
+    },
+    {
+      "from": "94b67774-bb21-4da5-808e-b26f5717c95a",
+      "to": "d788da63-b5bd-48e1-9869-80e30c891d43"
+    },
+    {
+      "from": "94b67774-bb21-4da5-808e-b26f5717c95a",
+      "to": "3f497f83-e4d3-55b7-906f-06c0b5efca62"
+    },
+    {
+      "from": "295ef178-f95b-43a5-a22b-d4c9f81556d0",
+      "to": "97f36661-4df3-5739-a4ed-fcbd3b27a164"
+    },
+    {
+      "from": "9c499e79-c3e3-47b1-adf1-3bd760bde432",
+      "to": "928118b6-3a04-495b-95f6-222f6f9ba61c"
+    },
+    {
+      "from": "2ac42e9b-53a9-453a-9fb6-867f079edda9",
+      "to": "95d3b4d7-2c8b-46bf-be4d-6680c666a7d4"
+    },
+    {
+      "from": "8d043814-4f88-550c-93cc-fcff937ca126",
+      "to": "c8eb751e-f3d7-513c-ac4d-08d5464c2d9c"
+    },
+    {
+      "from": "93ed164c-3fc9-5f03-93ad-c461168a04f1",
+      "to": "d9ee0fee-1ca9-5778-8188-6080c2285faa"
+    },
+    {
+      "from": "00ffeaa6-5d03-4820-905b-5550408cbeb2",
+      "to": "de0dbc25-2bf6-5c14-81de-a8f619051bbe"
+    },
+    {
+      "from": "00ffeaa6-5d03-4820-905b-5550408cbeb2",
+      "to": "d93ac4bd-7521-5f5a-bc0f-59c4d970256f"
+    },
+    {
+      "from": "00ffeaa6-5d03-4820-905b-5550408cbeb2",
+      "to": "f605b7c8-4ce0-5177-951f-77a4467a95ac"
+    },
+    {
+      "from": "928118b6-3a04-495b-95f6-222f6f9ba61c",
+      "to": "07124368-6f4c-46c4-8326-a4587055596c"
+    },
+    {
+      "from": "928118b6-3a04-495b-95f6-222f6f9ba61c",
+      "to": "a2583c62-7978-4aab-ae8f-44579487a121"
+    },
+    {
+      "from": "93ed164c-3fc9-5f03-93ad-c461168a04f1",
+      "to": "b742d1aa-afbc-5f3c-95e4-8f2de55681d8"
+    },
+    {
+      "from": "e3e8ebaa-5d6f-4753-94f7-c2db5dc93e45",
+      "to": "2e15bc44-cb53-5ad9-81ea-4fe71efa9119"
+    },
+    {
+      "from": "ad9f4b7a-9dec-5d63-8b95-86553b4e072c",
+      "to": "0eabd37d-b9b8-59db-9beb-a8e2fe1d29f2"
+    },
+    {
+      "from": "28ea17c2-09a2-48c4-a3f8-772fc157be7e",
+      "to": "ad9f4b7a-9dec-5d63-8b95-86553b4e072c"
+    },
+    {
+      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "to": "ad9f4b7a-9dec-5d63-8b95-86553b4e072c"
+    },
+    {
+      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "to": "84802da7-2f8f-5fe7-b95f-72e2e9789d00"
+    },
+    {
+      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "to": "97f36661-4df3-5739-a4ed-fcbd3b27a164"
+    },
+    {
+      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "to": "2ac42e9b-53a9-453a-9fb6-867f079edda9"
+    },
+    {
+      "from": "23b834bf-bf28-4f4e-85cf-c73cff004612",
+      "to": "f17f2a26-7722-481c-b5df-48146f67d110"
+    },
+    {
+      "from": "23b834bf-bf28-4f4e-85cf-c73cff004612",
+      "to": "b8329523-955f-45f6-aa38-40dd87ed6620"
+    },
+    {
+      "from": "f17f2a26-7722-481c-b5df-48146f67d110",
+      "to": "42da2eba-526f-42ff-b3ea-fc27dfc24995"
+    },
+    {
+      "from": "b8329523-955f-45f6-aa38-40dd87ed6620",
+      "to": "d9863989-9cdc-40cd-99a3-1e1b2c26bd12"
+    },
+    {
+      "from": "fd53e859-096d-5e74-8c6b-1e7a41cdc575",
+      "to": "d5178efe-41c5-544e-87d3-9a3696de33c2"
+    },
+    {
+      "from": "1f32e8d2-1ab1-4f74-b712-aa2cb07dc636",
+      "to": "fdf0068d-0e70-47c2-be9f-36bc961ff065"
+    },
+    {
+      "from": "d9ee0fee-1ca9-5778-8188-6080c2285faa",
+      "to": "cbfd1556-6b65-4000-b767-d57d4f09a59f"
+    },
+    {
+      "from": "5ebc05e5-2c83-41de-b57d-6ff84c14ce4f",
+      "to": "1f32e8d2-1ab1-4f74-b712-aa2cb07dc636"
+    },
+    {
+      "from": "fdf0068d-0e70-47c2-be9f-36bc961ff065",
+      "to": "bee743f7-28c0-4115-941d-d2c2966e8532"
+    },
+    {
+      "from": "00ffeaa6-5d03-4820-905b-5550408cbeb2",
+      "to": "b9929243-acbe-411b-ae02-c439cebc455d"
+    },
+    {
+      "from": "9c499e79-c3e3-47b1-adf1-3bd760bde432",
+      "to": "5aa2f99f-9d67-44fe-9257-3a76012e5439"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "513615a0-a675-41e4-b768-70b9523d5bd1"
+    },
+    {
+      "from": "0d0fe6e6-7f93-45ba-8195-984ddd56d6a5",
+      "to": "144e2bb0-f94e-541a-9276-0c97070a66ad"
+    },
+    {
+      "from": "28ea17c2-09a2-48c4-a3f8-772fc157be7e",
+      "to": "45bd0445-cdf9-4f5e-a0e2-a4ba2f16d5bb"
+    },
+    {
+      "from": "fdf0068d-0e70-47c2-be9f-36bc961ff065",
+      "to": "10aa41e2-9c7f-4900-9d5b-0c6313b56471"
+    },
+    {
+      "from": "716c660f-89aa-4779-ab1b-bc081f35f258",
+      "to": "8b425090-b107-44cb-aa5d-bc61d7ca501c"
+    },
+    {
+      "from": "04e5cb72-a8ab-48a8-9e1f-4a99e7787f43",
+      "to": "d39e0f2d-9005-4751-823f-649d5b13a8a2"
+    },
+    {
+      "from": "f0fd5c77-124a-499a-844f-cc921af18a6b",
+      "to": "fdac2c48-43e6-4a50-afac-00abffab235e"
+    },
+    {
+      "from": "5aa2f99f-9d67-44fe-9257-3a76012e5439",
+      "to": "5a21dd94-22cd-4d90-bec4-571e8c1ca4c6"
+    },
+    {
+      "fromTag": "takeoff",
+      "to": "9c499e79-c3e3-47b1-adf1-3bd760bde432"
+    },
+    {
+      "fromTag": "rfq",
+      "to": "00ffeaa6-5d03-4820-905b-5550408cbeb2"
+    },
+    {
+      "from": "3cdb369a-0d2c-4e80-9fb8-7390afc8ea80",
+      "to": "5330da3a-599f-41b4-ada4-5136bc01f57c"
+    },
+    {
+      "from": "3cdb369a-0d2c-4e80-9fb8-7390afc8ea80",
+      "to": "9feed4ef-a208-453c-abc3-0ba022c95683"
+    },
+    {
+      "from": "9feed4ef-a208-453c-abc3-0ba022c95683",
+      "to": "fe71103a-97a7-4e26-9b7c-aa7cb5ecc68e"
+    },
+    {
+      "from": "5330da3a-599f-41b4-ada4-5136bc01f57c",
+      "to": "fe71103a-97a7-4e26-9b7c-aa7cb5ecc68e"
+    },
+    {
+      "fromTag": "takeoff_complete",
+      "to": "9c499e79-c3e3-47b1-adf1-3bd760bde432"
+    },
+    {
+      "from": "6efe88dd-b05a-4942-8627-56d9382aca66",
+      "to": "182f8631-2a0f-4080-b57b-e9ecf7db8aec"
+    },
+    {
+      "fromTag": "affects_pricing",
+      "to": "42371b14-1eec-5a5a-9187-c79182f5fae6"
+    },
+    {
+      "from": "cb82a04e-9d0a-4ec6-a305-2fc35089c715",
+      "to": "b40c4f34-6c7c-513b-b376-b317924fc3b1"
+    },
+    {
+      "from": "b40c4f34-6c7c-513b-b376-b317924fc3b1",
+      "to": "5bce07e2-a26e-495c-ad7f-a5dbfbff20d9"
+    },
+    {
+      "from": "be0e0252-8d88-43f6-9662-1324cc849c18",
+      "to": "da3ead94-dea6-4f07-8d21-9200797594b2"
+    },
+    {
+      "from": "144e2bb0-f94e-541a-9276-0c97070a66ad",
+      "to": "711e01c2-d39d-57ce-bf3f-ecc02fba1766"
+    },
+    {
+      "from": "711e01c2-d39d-57ce-bf3f-ecc02fba1766",
+      "to": "f44774b3-5315-4e85-8c10-a9f7b99d77fa"
+    },
+    {
+      "from": "892637a3-6643-50de-b180-63e9b2ad1599",
+      "to": "030431a3-1ade-5819-9b4e-d0c44ca98df1"
+    },
+    {
+      "from": "e52492e3-0390-490a-aaf0-9c0cba2b4f3b",
+      "to": "892637a3-6643-50de-b180-63e9b2ad1599"
+    },
+    {
+      "from": "f44774b3-5315-4e85-8c10-a9f7b99d77fa",
+      "to": "e52492e3-0390-490a-aaf0-9c0cba2b4f3b"
+    },
+    {
+      "from": "030431a3-1ade-5819-9b4e-d0c44ca98df1",
+      "to": "a5e4e76e-39e0-4190-a3af-b4e8cf1e5d72"
+    },
+    {
+      "from": "a5e4e76e-39e0-4190-a3af-b4e8cf1e5d72",
+      "to": "016019df-059e-438b-8dbc-a0418e06dee1"
+    },
+    {
+      "from": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "to": "efdf51ae-b9e5-45fa-9478-2feb378e1869"
+    },
+    {
+      "from": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "to": "8537f350-3e40-4c62-af6f-309652d731a6"
+    },
+    {
+      "from": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "to": "2f88e9ab-dbee-4da6-9d19-9211c088f865"
+    },
+    {
+      "from": "716c660f-89aa-4779-ab1b-bc081f35f258",
+      "to": "4f720344-c23f-4b4b-93f5-3f182baf9d4c"
+    },
+    {
+      "from": "716c660f-89aa-4779-ab1b-bc081f35f258",
+      "to": "32fe8fab-5988-48c3-acf5-8b4c961d2477"
+    },
+    {
+      "from": "716c660f-89aa-4779-ab1b-bc081f35f258",
+      "to": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "from": "6ea4e3be-e98d-4dbc-b424-63bd3a5a6885",
+      "to": "d49226c5-3fd0-4ba6-b671-1fe2d822f8cf"
+    },
+    {
+      "from": "d49226c5-3fd0-4ba6-b671-1fe2d822f8cf",
+      "to": "d99f0e80-ff5b-5437-90f1-273706a57958"
+    },
+    {
+      "from": "76c42078-cda0-484b-82bf-e4e612992876",
+      "to": "9d22d31a-6b88-5e9f-b14d-79cf11f57c3f"
+    },
+    {
+      "from": "d99f0e80-ff5b-5437-90f1-273706a57958",
+      "to": "76c42078-cda0-484b-82bf-e4e612992876"
+    },
+    {
+      "fromTag": "takeoff_first_pass",
+      "to": "1e9d7b6b-3620-595b-82c5-900c1651ad57"
+    },
+    {
+      "fromTag": "takeoff_first_pass_prereq",
+      "to": "b1990468-31e9-46c4-895f-7b781ada573e"
+    },
+    {
+      "fromTag": "takeoff_first_pass_prereq",
+      "to": "63a61cd6-3f9e-4ebb-b196-94451b1af373"
+    },
+    {
+      "fromTag": "rfq_critical",
+      "to": "efd5bfbb-ad83-4c21-9352-ba30b372acb0"
+    },
+    {
+      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "to": "d9ee0fee-1ca9-5778-8188-6080c2285faa"
+    },
+    {
+      "from": "cfe9fbe8-5dea-435e-b9d1-5be87b56406b",
+      "to": "93ed164c-3fc9-5f03-93ad-c461168a04f1"
+    },
+    {
+      "from": "9c499e79-c3e3-47b1-adf1-3bd760bde432",
+      "to": "182f8631-2a0f-4080-b57b-e9ecf7db8aec"
+    },
+    {
+      "from": "9d22d31a-6b88-5e9f-b14d-79cf11f57c3f",
+      "to": "ed464671-88d1-4525-b69d-b83e4ce5b338"
+    },
+    {
+      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "to": "9c499e79-c3e3-47b1-adf1-3bd760bde432"
+    },
+    {
+      "from": "144e2bb0-f94e-541a-9276-0c97070a66ad",
+      "to": "f219c841-ce07-50e5-a7bd-73873c401c4e"
+    },
+    {
+      "from": "f44774b3-5315-4e85-8c10-a9f7b99d77fa",
+      "to": "f219c841-ce07-50e5-a7bd-73873c401c4e"
+    },
+    {
+      "from": "030431a3-1ade-5819-9b4e-d0c44ca98df1",
+      "to": "f219c841-ce07-50e5-a7bd-73873c401c4e"
+    },
+    {
+      "from": "6efe88dd-b05a-4942-8627-56d9382aca66",
+      "to": "5aa2f99f-9d67-44fe-9257-3a76012e5439"
+    },
+    {
+      "from": "b8165452-edc7-57a8-9525-27a5f26ab0e9",
+      "to": "5aa2f99f-9d67-44fe-9257-3a76012e5439"
+    },
+    {
+      "from": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "to": "b1990468-31e9-46c4-895f-7b781ada573e"
+    },
+    {
+      "from": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "to": "63a61cd6-3f9e-4ebb-b196-94451b1af373"
+    },
+    {
+      "from": "b8165452-edc7-57a8-9525-27a5f26ab0e9",
+      "to": "cbfd1556-6b65-4000-b767-d57d4f09a59f"
+    },
+    {
+      "from": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "to": "cbfd1556-6b65-4000-b767-d57d4f09a59f"
+    },
+    {
+      "from": "6a56d02d-1f3f-407f-bfb5-14b342b259b7",
+      "to": "8c5921e7-867a-5d8e-bf12-1639e7180d0a"
+    },
+    {
+      "from": "d93ac4bd-7521-5f5a-bc0f-59c4d970256f",
+      "to": "c492300e-c9de-5b29-97da-7f86a8783230"
+    },
+    {
+      "from": "8c5921e7-867a-5d8e-bf12-1639e7180d0a",
+      "to": "995ae780-4471-5be4-9af7-32f1c9ec4341"
+    },
+    {
+      "from": "d8f2ca27-6fac-4cf5-9fba-8415d72c2203",
+      "to": "cfe9fbe8-5dea-435e-b9d1-5be87b56406b"
+    },
+    {
+      "from": "f70d6072-9de4-40bc-bf91-db62f4a54011",
+      "to": "3cdb369a-0d2c-4e80-9fb8-7390afc8ea80"
+    },
+    {
+      "from": "f70d6072-9de4-40bc-bf91-db62f4a54011",
+      "to": "73b8e8a2-fb1e-4c21-9f64-856162daeecd"
+    },
+    {
+      "from": "b40c4f34-6c7c-513b-b376-b317924fc3b1",
+      "to": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "from": "0d0fe6e6-7f93-45ba-8195-984ddd56d6a5",
+      "to": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "from": "711e01c2-d39d-57ce-bf3f-ecc02fba1766",
+      "to": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "from": "f44774b3-5315-4e85-8c10-a9f7b99d77fa",
+      "to": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "from": "e52492e3-0390-490a-aaf0-9c0cba2b4f3b",
+      "to": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "from": "892637a3-6643-50de-b180-63e9b2ad1599",
+      "to": "91a40b94-4c7f-4994-80f7-993df1712623"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "cde7688f-0a32-4699-89d1-1312ee7aa1c8"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "1e391c30-66c8-4a8e-8bcd-ad335341ab07"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "63a61cd6-3f9e-4ebb-b196-94451b1af373"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "8e0413a3-8414-49c3-bd25-2a5b5b659660"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "469e8749-19e7-4dd8-b26b-d971c297d92e"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "a1475834-24cc-4412-a653-4ab276738e08"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "2f88e9ab-dbee-4da6-9d19-9211c088f865"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "4f720344-c23f-4b4b-93f5-3f182baf9d4c"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "5dba4b83-e34d-48ac-9888-004f1ceb9040"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "16536b74-a9b8-4bb5-93c6-4462fa827b49"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "84b702ec-0159-42d7-a7c1-87536c20b8d3"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "8995449c-05a1-493a-af88-e1535b9e0b43"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "b1990468-31e9-46c4-895f-7b781ada573e"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "02d91aa1-de33-4a08-8989-83992c4cf3a2"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "eddebb29-ab27-571b-b21a-f57c633865e8"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "32fe8fab-5988-48c3-acf5-8b4c961d2477"
+    },
+    {
+      "from": "8b425090-b107-44cb-aa5d-bc61d7ca501c",
+      "to": "d9ee0fee-1ca9-5778-8188-6080c2285faa"
+    },
+    {
+      "from": "c1e7c525-d174-4128-ad5a-0241b2306e03",
+      "to": "9c499e79-c3e3-47b1-adf1-3bd760bde432"
+    },
+    {
+      "from": "c1e7c525-d174-4128-ad5a-0241b2306e03",
+      "to": "216f531a-7546-47d4-b8c6-23f25c968e14"
+    },
+    {
+      "from": "928118b6-3a04-495b-95f6-222f6f9ba61c",
+      "to": "38506dc1-1d91-5009-a095-aacd0fdccdfc"
+    },
+    {
+      "from": "928118b6-3a04-495b-95f6-222f6f9ba61c",
+      "to": "02d91aa1-de33-4a08-8989-83992c4cf3a2"
+    },
+    {
+      "from": "84802da7-2f8f-5fe7-b95f-72e2e9789d00",
+      "to": "c492300e-c9de-5b29-97da-7f86a8783230"
+    },
+    {
+      "from": "61db8fe6-0be3-5cd1-90e4-91584834dd02",
+      "to": "da616a73-2158-45d9-9ddc-48ba9a3ac472"
+    },
+    {
+      "from": "4a93812d-73be-4555-ad67-5451adf73760",
+      "to": "61db8fe6-0be3-5cd1-90e4-91584834dd02"
+    },
+    {
+      "from": "b8165452-edc7-57a8-9525-27a5f26ab0e9",
+      "to": "f9a1441a-7cb9-4e34-9671-e0bd077be368"
+    },
+    {
+      "from": "0d0fe6e6-7f93-45ba-8195-984ddd56d6a5",
+      "to": "ae100dc8-1488-4ad8-97b5-895e25ceb36d"
+    },
+    {
+      "from": "0d0fe6e6-7f93-45ba-8195-984ddd56d6a5",
+      "to": "b8165452-edc7-57a8-9525-27a5f26ab0e9"
+    },
+    {
+      "from": "0d0fe6e6-7f93-45ba-8195-984ddd56d6a5",
+      "to": "146e5aaa-f803-5779-973d-58c44d9e9018"
+    },
+    {
+      "from": "c6b13cca-437a-44c7-870f-f20a02bd4b67",
+      "to": "8d043814-4f88-550c-93cc-fcff937ca126"
+    },
+    {
+      "from": "892637a3-6643-50de-b180-63e9b2ad1599",
+      "to": "b8165452-edc7-57a8-9525-27a5f26ab0e9"
+    },
+    {
+      "from": "892637a3-6643-50de-b180-63e9b2ad1599",
+      "to": "f400ba36-719b-5fd4-bc2b-3681e70ea1f9"
+    },
+    {
+      "from": "171d32e6-f1a4-48a8-805f-0b55278da311",
+      "to": "995ae780-4471-5be4-9af7-32f1c9ec4341"
+    },
+    {
+      "from": "171d32e6-f1a4-48a8-805f-0b55278da311",
+      "to": "cfe9fbe8-5dea-435e-b9d1-5be87b56406b"
+    },
+    {
+      "from": "171d32e6-f1a4-48a8-805f-0b55278da311",
+      "to": "716c660f-89aa-4779-ab1b-bc081f35f258"
+    },
+    {
+      "from": "171d32e6-f1a4-48a8-805f-0b55278da311",
+      "to": "c6b13cca-437a-44c7-870f-f20a02bd4b67"
+    },
+    {
+      "from": "171d32e6-f1a4-48a8-805f-0b55278da311",
+      "to": "295ef178-f95b-43a5-a22b-d4c9f81556d0"
+    },
+    {
+      "from": "171d32e6-f1a4-48a8-805f-0b55278da311",
+      "to": "e3e8ebaa-5d6f-4753-94f7-c2db5dc93e45"
+    },
+    {
+      "from": "be0e0252-8d88-43f6-9662-1324cc849c18",
+      "to": "171d32e6-f1a4-48a8-805f-0b55278da311"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "171d32e6-f1a4-48a8-805f-0b55278da311"
+    },
+    {
+      "from": "ae100dc8-1488-4ad8-97b5-895e25ceb36d",
+      "to": "da3ead94-dea6-4f07-8d21-9200797594b2"
+    },
+    {
+      "from": "9c499e79-c3e3-47b1-adf1-3bd760bde432",
+      "to": "68ee721a-ca09-4e1b-836e-5020c7417714"
+    }
+  ]
+}

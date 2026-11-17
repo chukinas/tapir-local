@@ -3167,9 +3167,160 @@
   /* ---------- editing ---------- */
 
   let editing = null;      // uuid whose description is in the inspector
-  let dirty = false;
-  let fileHandle = null;
+  let dirty = false;       // the bid file's part of the board isn't written yet
+  let fileHandle = null;   // the bid file
   const CAN_SAVE_FILES = typeof window.showSaveFilePicker === "function";
+
+  /* --- the checklist file and the bid file ----------------------------- */
+
+  // The board is one document drawn from two files: the checklist file holds
+  // the permanent checklist, the bid file holds one job's progress and its
+  // temporary tasks and links. They're joined on reading and split on saving;
+  // everything in between works on the joined document.
+  let checklistHandle = null;    // the checklist file
+  let checklistWritten = null;   // its text as last read or written
+  let bidWritten = null;         // the bid file's text as last read or written
+  let checklistExtras = {};      // the checklist file's unknown top-level keys
+  let bidOrphans = 0;            // bid-file entries naming no checklist task, dropped on reading
+
+  // The fields of a checklist task that belong to one job.
+  const JOB_FIELDS = ["done", "notes", "tempGroup", "review", "snoozeUntil"];
+  const TICKED_RE = /^( *- \[)[xX]\]/gm;
+
+  const untickAll = (text) => text.replace(TICKED_RE, "$1 ]");
+
+  // The text of every ticked checklist item in a note.
+  function tickedItems(text) {
+    const out = [];
+    text.split("\n").forEach((line) => {
+      const m = CHECK_RE.exec(line);
+      if (m && m[2] !== " ") out.push(m[3].trim());
+    });
+    return out;
+  }
+
+  // Ticks the first unticked item matching each text.
+  function tickItems(text, items) {
+    const lines = text.split("\n");
+    items.forEach((want) => {
+      if (typeof want !== "string") return;
+      const i = lines.findIndex((line) => {
+        const m = CHECK_RE.exec(line);
+        return m && m[2] === " " && m[3].trim() === want.trim();
+      });
+      if (i !== -1) lines[i] = lines[i].replace(/^( *- \[) \]/, "$1x]");
+    });
+    return lines.join("\n");
+  }
+
+  function readFileJson(text, what) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { throw new Error(what + " is not valid JSON: " + e.message); }
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(what + " is not an object with nodes and edges.");
+    if (!Array.isArray(data.nodes)) throw new Error(what + " is missing a nodes array.");
+    if (!Array.isArray(data.edges)) throw new Error(what + " is missing an edges array.");
+    return data;
+  }
+
+  // The checklist file and the bid file joined into one document.
+  function combineFiles(checklistText, bidText) {
+    const list = readFileJson(checklistText, "The checklist file");
+    const bid = readFileJson(bidText, "The bid file");
+    const extras = Object.assign({}, list);
+    delete extras.nodes; delete extras.edges; delete extras.tempGroupColumns;
+    const byId = new Map();
+    const nodes = list.nodes.map((n) => {
+      if (!n || typeof n !== "object") return n;          // parse says what's wrong with it
+      const c = Object.assign({}, n);
+      JOB_FIELDS.concat(["projectSpecific", "detailsChecked"]).forEach((k) => { delete c[k]; });
+      if (typeof c.details === "string") c.details = untickAll(c.details);
+      if (typeof c.uuid === "string") byId.set(c.uuid, c);
+      return c;
+    });
+    const inChecklist = (id) => byId.has(id);
+    let orphans = 0;
+    bid.nodes.forEach((n) => {
+      if (!n || typeof n !== "object") { nodes.push(n); return; }
+      const base = byId.get(n.uuid);
+      if (base) {
+        if (base.template === true) return;
+        JOB_FIELDS.forEach((k) => { if (n[k] !== undefined) base[k] = n[k]; });
+        const box = groupOf(n);
+        if (box && !inChecklist(box)) { base.group = box; delete base.parent; }
+        if (Array.isArray(n.outrankedBy)) {
+          const temp = n.outrankedBy.filter((p) => !inChecklist(p));
+          if (temp.length) base.outrankedBy = (Array.isArray(base.outrankedBy) ? base.outrankedBy : []).concat(temp);
+        }
+        // a bid file holding the whole checklist keeps its ticks in its own copy of the note
+        const ticked = Array.isArray(n.detailsChecked) ? n.detailsChecked
+          : typeof n.details === "string" ? tickedItems(n.details) : [];
+        if (ticked.length && typeof base.details === "string") base.details = tickItems(base.details, ticked);
+        return;
+      }
+      if (n.projectSpecific === true) nodes.push(n);
+      else orphans++;
+    });
+    const edges = list.edges.map((e) => {
+      if (!e || typeof e !== "object") return e;
+      const c = Object.assign({}, e);
+      delete c.temp;
+      return c;
+    });
+    bid.edges.forEach((e) => {
+      if (e && typeof e === "object" && e.temp !== true && inChecklist(e.to)
+          && (typeof e.from !== "string" || !e.from || inChecklist(e.from))) return;   // the checklist's links stand
+      edges.push(e);
+    });
+    const doc = Object.assign({}, bid, { nodes: nodes, edges: edges });
+    return { text: JSON.stringify(doc), extras: extras, orphans: orphans };
+  }
+
+  // The joined document split back into the checklist file and the bid file.
+  function splitDocument(text) {
+    const doc = JSON.parse(text);
+    const temp = new Set(doc.nodes.filter((n) => n.projectSpecific === true).map((n) => n.uuid));
+    const listNodes = [], bidNodes = [];
+    doc.nodes.forEach((n) => {
+      if (temp.has(n.uuid)) { bidNodes.push(n); return; }
+      const c = Object.assign({}, n);
+      const job = { uuid: n.uuid };
+      JOB_FIELDS.forEach((k) => {
+        if (c[k] !== undefined && k !== "review") job[k] = c[k];
+        delete c[k];
+      });
+      delete c.projectSpecific;
+      delete c.detailsChecked;
+      if (c.group && temp.has(c.group)) { job.group = c.group; delete c.group; }
+      if (Array.isArray(c.outrankedBy)) {
+        const tempAbove = c.outrankedBy.filter((p) => temp.has(p));
+        const rest = c.outrankedBy.filter((p) => !temp.has(p));
+        if (tempAbove.length) job.outrankedBy = tempAbove;
+        if (rest.length) c.outrankedBy = rest;
+        else delete c.outrankedBy;
+      }
+      if (typeof c.details === "string") {
+        const ticked = tickedItems(c.details);
+        if (ticked.length) job.detailsChecked = ticked;
+        c.details = untickAll(c.details);
+      }
+      listNodes.push(c);
+      if (Object.keys(job).length > 1) bidNodes.push(job);
+    });
+    const listEdges = [], bidEdges = [];
+    doc.edges.forEach((e) => {
+      if (e.temp || temp.has(e.from) || temp.has(e.to)) { bidEdges.push(e); return; }
+      const c = Object.assign({}, e);
+      delete c.temp;
+      listEdges.push(c);
+    });
+    const bid = Object.assign({}, doc, { nodes: bidNodes, edges: bidEdges });
+    const list = Object.assign({}, checklistExtras, { nodes: listNodes, edges: listEdges });
+    return { checklist: JSON.stringify(list, null, 2), bid: JSON.stringify(bid, null, 2) };
+  }
+
+  // The bid file's part of the board, and the checklist's.
+  const bidPart = () => splitDocument(serialize()).bid;
+  const checklistPart = () => splitDocument(serialize()).checklist;
 
   function serialize() {
     const doc = Object.assign({}, G.source);   // keep any keys we don't model
@@ -3234,7 +3385,7 @@
 
   /* --- remembering the linked file across reloads --------------------- */
 
-  const DB = "flowline", STORE = "handles", KEY = "graph";
+  const DB = "flowline", STORE = "handles", KEY = "graph", CHECKLIST_KEY = "checklist";
 
   function idb() {
     return new Promise((res, rej) => {
@@ -3245,24 +3396,24 @@
     });
   }
 
-  async function remember(handle) {
+  async function remember(handle, key = KEY) {
     try {
       const db = await idb();
       await new Promise((res, rej) => {
         const t = db.transaction(STORE, "readwrite");
-        t.objectStore(STORE).put(handle, KEY);
+        t.objectStore(STORE).put(handle, key);
         t.oncomplete = res;
         t.onerror = () => rej(t.error);
       });
     } catch (e) { /* private mode or no IndexedDB — link lasts this session only */ }
   }
 
-  async function recall() {
+  async function recall(key = KEY) {
     try {
       const db = await idb();
       return await new Promise((res, rej) => {
         const t = db.transaction(STORE, "readonly");
-        const q = t.objectStore(STORE).get(KEY);
+        const q = t.objectStore(STORE).get(key);
         q.onsuccess = () => res(q.result || null);
         q.onerror = () => rej(q.error);
       });
@@ -3272,7 +3423,6 @@
   /* --- recent files ---------------------------------------------------- */
 
   const RECENT_FILES_KEY = "recent", RECENT_FILES_MAX = 5;
-  let relinkHandle = null;     // a remembered file still waiting on Relink
 
   async function loadRecentFiles() {
     try {
@@ -3325,7 +3475,7 @@
   // name already shows.
   async function drawRecentFiles() {
     if (!CAN_SAVE_FILES) return;
-    const list = await withoutFile(await loadRecentFiles(), fileHandle || relinkHandle);
+    const list = await withoutFile(await loadRecentFiles(), fileHandle);
     const ul = $("recentFilesList");
     ul.textContent = "";
     list.forEach((h) => {
@@ -3346,7 +3496,10 @@
     $("recentFiles").hidden = !list.length;
   }
 
+  const NEEDS_CHECKLIST = "Link the checklist first — click the logo, then click Link checklist.";
+
   async function openRecentFile(handle) {
+    if (!checklistHandle) { toast(NEEDS_CHECKLIST, true); return; }
     if (!(await canWrite(handle, true))) {
       toast("Write access denied — edits can't be saved to " + handle.name + ".", true);
       return;
@@ -3357,7 +3510,8 @@
     if (fileHandle && dirty) await runSave();
     if (fileHandle && dirty) return;
     try {
-      await adopt(handle, true);
+      if (!(await adopt(handle, true))) return;
+      setNavCard(false);
       toast("Linked to " + handle.name + ". Edits now save automatically.");
     } catch (err) {
       toast("Could not reopen " + handle.name + " — it may have moved.", true);
@@ -3389,7 +3543,7 @@
   function setDirty(v) {
     dirty = v;
     $("save").disabled = !(v && CAN_SAVE_FILES);
-    if (v && fileHandle) scheduleSave();
+    if (v && (fileHandle || checklistHandle)) scheduleSave();
   }
 
   function scheduleSave() {
@@ -3397,21 +3551,41 @@
     saveTimer = setTimeout(runSave, 350);
   }
 
+  async function writeText(handle, text) {
+    const w = await handle.createWritable();
+    await w.write(text);
+    await w.close();
+  }
+
+  // Each file gets its own part of the board, written only when it changed.
+  // With no bid file linked, the job's part waits for Save as.
   async function runSave() {
-    if (!fileHandle || !dirty) return;
+    if (!(fileHandle || checklistHandle) || !dirty) return;
     if (saving) { queued = true; return; }
     saving = true;
+    let wrote = false;
+    let target = checklistHandle;
     try {
-      const w = await fileHandle.createWritable();
-      await w.write(serialize());
-      await w.close();
-      dirty = false;
+      const parts = splitDocument(serialize());
+      if (checklistHandle && parts.checklist !== checklistWritten) {
+        await writeText(checklistHandle, parts.checklist);
+        checklistWritten = parts.checklist;
+        wrote = true;
+      }
+      target = fileHandle;
+      if (fileHandle && parts.bid !== bidWritten) {
+        await writeText(fileHandle, parts.bid);
+        bidWritten = parts.bid;
+        wrote = true;
+      }
+      dirty = !fileHandle && parts.bid !== EMPTY;
       saving = false;
-      $("save").disabled = true;
-      flashSaved();
+      $("save").disabled = !(dirty && CAN_SAVE_FILES);
+      if (wrote) flashSaved();
     } catch (err) {
       saving = false;
-      toast("Could not write " + fileHandle.name + ": " + err.message + " — use Save as instead.", true);
+      toast("Could not write " + (target ? target.name : "the file") + ": " + err.message
+            + (target === fileHandle ? " — use Save as instead." : ""), true);
       return;
     }
     if (queued) { queued = false; scheduleSave(); }
@@ -5460,32 +5634,137 @@
     const keep = editing;
     setDirty(true);
     build(serialize(), { keepView: true, keepFilter: true, select: keep, animate: true });
-    $("insHint").textContent = fileHandle ? "" : "edited — link a file to save";
+    $("insHint").textContent = fileHandle || (checklistHandle && !n.pSpec) ? "" : "edited — link a file to save";
   }
 
   /* --- linking a file -------------------------------------------------- */
 
   function linkedTo(handle) {
     fileHandle = handle;
-    relinkHandle = null;
-    $("relink").hidden = true;
     $("closeFile").disabled = false;
     setFileTag(handle.name);
   }
 
+  // False when the file wouldn't draw: safeBuild has already said why, and
+  // the link stays as it was.
   async function adopt(handle, load) {
     if (load) {
+      if (!checklistHandle) { toast(NEEDS_CHECKLIST, true); return false; }
       const text = await (await handle.getFile()).text();
-      if (!safeBuild(text, null, "reading " + handle.name)) return;
+      if (!buildJoined(checklistPart(), text, null, "reading " + handle.name)) return false;
+      bidWritten = text;
       dirty = false;
-    }
+      $("save").disabled = true;
+    } else bidWritten = null;
     linkedTo(handle);
     remember(handle);
     addRecentFile(handle);
     if (dirty) scheduleSave();
+    return true;
+  }
+
+  // Draws the checklist joined with a bid file's text. False when it
+  // wouldn't draw, having said why.
+  function buildJoined(checklistText, bidText, opts, what) {
+    let joined;
+    try {
+      joined = combineFiles(checklistText, bidText);
+    } catch (err) {
+      toast("Couldn't draw the graph (" + what + "): " + err.message, true);
+      return false;
+    }
+    const was = { extras: checklistExtras, orphans: bidOrphans };
+    checklistExtras = joined.extras;
+    bidOrphans = joined.orphans;
+    if (safeBuild(joined.text, opts, what)) return true;
+    checklistExtras = was.extras;
+    bidOrphans = was.orphans;
+    return false;
+  }
+
+  function drawChecklistButton(remembered) {
+    const b = $("checklistFile");
+    $("checklistFileLabel").textContent = checklistHandle ? checklistHandle.name : "Link checklist";
+    b.title = checklistHandle
+      ? "Edits to the checklist save straight to " + checklistHandle.name + " — click to pick another checklist file"
+      : remembered ? "Reconnect to " + remembered.name : "Pick the checklist file, bid_checklist.json in the repo";
+    $("addNode").disabled = CAN_SAVE_FILES && !checklistHandle;
+  }
+
+  // Links the checklist file and draws the board from it, joined with the
+  // job on the board. With `bidToo`, a bid file remembered from before
+  // then loads onto it.
+  async function adoptChecklist(handle, bidToo) {
+    const text = await (await handle.getFile()).text();
+    const first = !checklistHandle;
+    if (!first) {
+      // Anything pending goes to the current checklist before switching away from it.
+      clearTimeout(saveTimer);
+      while (saving) await new Promise((r) => setTimeout(r, 50));
+      if (dirty) await runSave();
+    }
+    if (!buildJoined(text, bidPart(), first ? null : { keepView: true, keepFilter: true },
+                     "reading " + handle.name)) return false;
+    checklistHandle = handle;
+    checklistWritten = text;
+    remember(handle, CHECKLIST_KEY);
+    drawChecklistButton();
+    $("emptyHint").hidden = true;
+    if (bidToo && !fileHandle) {
+      const bid = await recall();
+      if (bid && await canWrite(bid, true)) {
+        try { if (await adopt(bid, true)) note("Reconnected to " + bid.name + "."); } catch (e) { /* bid file moved */ }
+      }
+    }
+    return true;
+  }
+
+  async function chooseChecklist() {
+    if (!checklistHandle) {
+      const remembered = await recall(CHECKLIST_KEY);
+      if (remembered) {
+        if (!(await canWrite(remembered, true))) {
+          toast("Write access denied — edits can't be saved to " + remembered.name + ".", true);
+          return;
+        }
+        try {
+          if (await adoptChecklist(remembered, true)) toast("Linked to the checklist " + remembered.name + ".");
+        } catch (err) {
+          toast("Could not reopen " + remembered.name + " — it may have moved. Click again to pick it.", true);
+          forget(CHECKLIST_KEY);
+          drawChecklistButton();
+        }
+        return;
+      }
+    }
+    try {
+      const [h] = await window.showOpenFilePicker({
+        types: [{ description: "Checklist JSON", accept: { "application/json": [".json"] } }]
+      });
+      if (!(await canWrite(h, true))) {
+        toast("Write access denied — edits can't be saved to that file.", true);
+        return;
+      }
+      if (await adoptChecklist(h, true)) toast("Linked to the checklist " + h.name + ".");
+    } catch (err) {
+      if (err && err.name !== "AbortError") toast(err.message, true);
+    }
+  }
+
+  async function forget(key) {
+    try {
+      const db = await idb();
+      await new Promise((res) => {
+        const t = db.transaction(STORE, "readwrite");
+        t.objectStore(STORE).delete(key);
+        t.oncomplete = res;
+        t.onerror = res;
+      });
+    } catch (e) { /* nothing stored */ }
   }
 
   async function openFile() {
+    if (!checklistHandle) { toast(NEEDS_CHECKLIST, true); return; }
     try {
       const [h] = await window.showOpenFilePicker({
         types: [{ description: "Graph JSON", accept: { "application/json": [".json"] } }]
@@ -5494,8 +5773,7 @@
         toast("Write access denied — edits can't be saved to that file.", true);
         return;
       }
-      await adopt(h, true);
-      toast("Linked to " + h.name + ". Edits now save automatically.");
+      if (await adopt(h, true)) toast("Linked to " + h.name + ". Edits now save automatically.");
     } catch (err) {
       if (err && err.name !== "AbortError") toast(err.message, true);
     }
@@ -5518,7 +5796,7 @@
   }
 
   function downloadJson() {
-    const url = URL.createObjectURL(new Blob([serialize()], { type: "application/json" }));
+    const url = URL.createObjectURL(new Blob([bidPart()], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = "bid_checklist_graph.json";
@@ -5529,33 +5807,24 @@
   }
 
   // On load: if a file was linked before, reconnect silently when the browser
-  // still holds the permission, otherwise offer a one-click relink (granting
-  // write access always needs a gesture).
+  // still holds the permission, otherwise put it at the top of the Recent list
+  // for a one-click reopen (granting write access always needs a gesture).
+  // The checklist file comes first; a bid file waits on the Recent list
+  // until the checklist is linked.
   async function restoreLink() {
     if (!CAN_SAVE_FILES) return;
+    const list = await recall(CHECKLIST_KEY);
+    if (list && await canWrite(list, false)) {
+      try { await adoptChecklist(list, false); } catch (e) { /* checklist file moved */ }
+    }
+    if (!checklistHandle) drawChecklistButton(list);
     const h = await recall();
     if (!h) { drawRecentFiles(); return; }
-    if (await canWrite(h, false)) {
-      try { await adopt(h, true); note("Reconnected to " + h.name + "."); } catch (e) { drawRecentFiles(); /* file moved */ }
+    if (checklistHandle && await canWrite(h, false)) {
+      try { if (await adopt(h, true)) note("Reconnected to " + h.name + "."); } catch (e) { drawRecentFiles(); /* file moved */ }
       return;
     }
-    const btn = $("relink");
-    btn.hidden = false;
-    relinkHandle = h;
-    drawRecentFiles();
-    setFileTag(h.name);                 // name it, but keep it marked as not linked yet
-    $("fileTag").classList.add("nofile");
-    $("fileTag").title = "Not linked yet — click Relink to reconnect to " + h.name;
-    btn.onclick = async () => {
-      if (await canWrite(h, true)) {
-        try {
-          await adopt(h, true);
-          toast("Reconnected to " + h.name + ".");
-        } catch (e) { toast("Could not reopen " + h.name + " — it may have moved.", true); }
-      } else {
-        toast("Write access denied.", true);
-      }
-    };
+    addRecentFile(h);
   }
 
   // Everything up or downstream of a task in the whole document, not just the
@@ -5917,7 +6186,7 @@
   }
 
   // a whole-graph fit can be too small to read; open near the sources instead
-  // A freshly opened board — page load, Relink, a newly linked file — is
+  // A freshly opened board — page load, a newly linked file — is
   // framed whole by the whole-board fit. Remember where that left the view so
   // the post-webfont re-measure can refit if nobody has moved it since.
   let openedView = null;
@@ -6141,9 +6410,9 @@
   /* ---------- nav card ---------- */
 
   // The nav lives in a card the logo button drops open. It stays open while
-  // its controls are used, and closes on the logo, Escape or a press outside.
+  // its controls are used, and closes on the logo, Escape, a press outside or
+  // a Recent file opening.
   function setNavCard(open) {
-    if (!open) resetBulk();   // don't leave Reset armed behind a closed card
     $("navCard").hidden = !open;
     $("logoButton").setAttribute("aria-expanded", String(!!open));
   }
@@ -6214,100 +6483,6 @@
     }
   });
 
-  /* --- starting a fresh bid: one sweep over the whole document -------- */
-
-  // It wipes work across every task, so it asks for a second click.
-  let armedReset = false;
-  function resetBulk() {
-    if (!armedReset) return;
-    $("resetBid").querySelector("span").textContent = "Reset";
-    $("resetWhat").hidden = true;
-    armedReset = false;
-  }
-
-  $("resetBid").addEventListener("click", () => {
-    const live = G.allNodes.filter((n) => !n.synthetic);
-    const temp = live.filter((n) => n.pSpec);
-    const gone = new Set(temp.map((n) => n.uuid));
-    const stays = (n) => !gone.has(n.uuid);
-    const done = live.filter((n) => n.doneSelf && stays(n));
-    const notes = live.filter((n) => n.notes && stays(n));
-    const flagged = live.filter((n) => n.tgroup && stays(n));
-    const snoozed = live.filter((n) => n.snoozeUntil && stays(n));
-    // ticked checklist items in permanent notes go back to "[ ]"
-    const TICKED_RE = /^( *- \[)[xX]\]/gm;
-    const ticked = live.reduce((sum, n) =>
-      sum + (stays(n) && n.details ? (n.details.match(TICKED_RE) || []).length : 0), 0);
-    const cut = G.allEdges.filter((e) => gone.has(e.from) || gone.has(e.to)).length;
-    const freed = live.filter((n) => n.groupSelf && gone.has(n.groupSelf) && stays(n)).length;
-
-    if (!gone.size && !done.length && !notes.length && !flagged.length && !snoozed.length && !ticked) {
-      toast("Nothing to reset — the file is already clear.");
-      return;
-    }
-    if (gone.size && gone.size >= live.length) {
-      toast("Every task is marked temporary — leaving the file alone.");
-      return;
-    }
-
-    // Say exactly what is about to go, then make them click again to mean it.
-    const parts = [];
-    if (done.length) parts.push("reopen " + plural(done.length, "task"));
-    if (temp.length) parts.push("remove " + plural(temp.length, "temporary task")
-                               + " and " + plural(cut, "link"));
-    if (notes.length) parts.push("clear " + plural(notes.length, "note"));
-    if (flagged.length) parts.push("release " + plural(flagged.length, "task") + " from its temporary group");
-    if (snoozed.length) parts.push("wake " + plural(snoozed.length, "snoozed task"));
-    if (ticked) parts.push("untick " + plural(ticked, "checklist item") + " in permanent notes");
-
-    if (!armedReset) {
-      armedReset = true;
-      $("resetBid").querySelector("span").textContent = "Reset — click again";
-      $("resetWhat").textContent = "Reset will " + parts.join(", ") + ".";
-      $("resetWhat").hidden = false;
-      return;
-    }
-    resetBulk();
-
-    pushHistory();
-    const data = JSON.parse(serialize());
-    // Ranks carry over to the next bid. A rank through a removed task is
-    // bridged, so the tasks either side of it keep their order.
-    const aboveOf = new Map(data.nodes.map((x) => [x.uuid, x.outrankedBy || []]));
-    const keptAbove = (ids, seen) => ids.flatMap((p) => {
-      if (!gone.has(p)) return [p];
-      if (seen.has(p)) return [];
-      seen.add(p);
-      return keptAbove(aboveOf.get(p) || [], seen);
-    });
-    data.nodes = data.nodes.filter((x) => !gone.has(x.uuid));
-    data.nodes.forEach((x) => {
-      if (x.outrankedBy) {
-        const above = [...new Set(keptAbove(x.outrankedBy, new Set()))].filter((p) => p !== x.uuid);
-        if (above.length) x.outrankedBy = above;
-        else delete x.outrankedBy;
-      }
-    });
-    data.nodes.forEach((x) => {
-      // whatever a removed box held comes back out rather than going with it
-      if (x.group && gone.has(x.group)) delete x.group;
-      delete x.done;                 // every task reopens
-      delete x.notes;                // pinned, and details, are deliberately left alone
-      delete x.review;               // the old spelling
-      delete x.tempGroup;            // nothing stays parked in a group
-      delete x.snoozeUntil;          // snoozes are for this job only
-      if (x.details) x.details = x.details.replace(TICKED_RE, "$1 ]");
-    });
-    data.edges = data.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
-    if (!safeBuild(JSON.stringify(data, null, 2),
-                   { keepView: true, keepFilter: true, animate: true },
-                   "resetting the file for a new bid")) return;
-    setDirty(true);
-    toast("Reset: " + parts.join(", ")
-         + (freed ? ", freed " + plural(freed, "nested task") : "")
-         + " — the notes-panel ticks are still set. Ctrl+Z to undo.");
-  });
-
   $("closeFile").addEventListener("click", async () => {
     if (!fileHandle) return;
     // Anything pending goes to the file first; a save that fails keeps it linked.
@@ -6316,35 +6491,31 @@
     if (dirty) await runSave();
     if (dirty) return;
     const name = fileHandle.name;
+    const checklist = checklistHandle ? checklistPart() : null;
     fileHandle = null;
-    try {
-      const db = await idb();
-      await new Promise((res) => {
-        const t = db.transaction(STORE, "readwrite");
-        t.objectStore(STORE).delete(KEY);
-        t.oncomplete = res;
-        t.onerror = res;
-      });
-    } catch (e) { /* nothing stored */ }
-    $("relink").hidden = true;
+    bidWritten = null;
+    await forget(KEY);
     $("closeFile").disabled = true;
     setFileTag(null);
     drawRecentFiles();                  // the closed file joins the list
     history.length = 0;                 // undo can't reach back into a closed file
-    safeBuild(EMPTY, null, "closing the file");
+    // the checklist stays, fresh for the next bid
+    if (checklist) buildJoined(checklist, EMPTY, null, "closing the file");
+    else safeBuild(EMPTY, null, "closing the file");
     setDirty(false);
     toast("Closed " + name + ".");
   });
 
+  $("checklistFile").addEventListener("click", () => chooseChecklist());
   $("openFile").addEventListener("click", () => openFile());
   $("save").addEventListener("click", () => fileHandle ? runSave() : saveAs());
   $("saveAs").addEventListener("click", () => saveAs());
 
   if (!CAN_SAVE_FILES) {
+    $("checklistFile").hidden = true;
     $("openFile").hidden = true;
     $("save").hidden = true;
     $("closeFile").hidden = true;
-    $("relink").hidden = true;
     $("saveAs").querySelector("span").textContent = "Download JSON";
     $("saveAs").title = "This browser can't write files directly — download, then overwrite your file with it.";
   }
@@ -6522,7 +6693,7 @@
 
   window.addEventListener("beforeunload", (e) => {
     if (!dirty) return;
-    if (fileHandle) { try { runSave(); } catch (err) { /* best effort */ } }
+    if (fileHandle || checklistHandle) { try { runSave(); } catch (err) { /* best effort */ } }
     e.preventDefault();
     e.returnValue = "";
   });
@@ -6536,6 +6707,7 @@
     if (g.cyclic) bad.push("contains a loop");
     if (g.dropped) bad.push("dropped " + plural(g.dropped, "bad link"));
     if (g.rankDropped) bad.push("dropped " + plural(g.rankDropped, "bad rank"));
+    if (bidOrphans) bad.push("dropped " + plural(bidOrphans, "task") + " missing from the checklist");
     const box = $("warn");
     box.textContent = bad.join(" · ");
     box.hidden = bad.length === 0;
@@ -6646,11 +6818,12 @@
         && !gGates.childNodes.length && g.nodes.length) {
       throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
     }
-    $("emptyHint").hidden = !!fileHandle || g.allNodes.some((n) => !n.synthetic);
+    $("emptyHint").hidden = !!checklistHandle || !CAN_SAVE_FILES || g.allNodes.some((n) => !n.synthetic);
     lastGood = raw;
   }
 
   build(EMPTY);
+  drawChecklistButton();
   restoreLink();
   // Re-wrap labels once the webfonts land, since text measurement changes.
   if (document.fonts && document.fonts.ready) {

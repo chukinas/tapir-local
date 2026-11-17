@@ -116,7 +116,6 @@ body {
 #moreMenu { z-index: 6; }
 .popmenu .menu li.sep { height: 1px; margin: 4px 2px; background: var(--ui-line); }
 .popmenu .menu button:disabled { opacity: .45; cursor: not-allowed; background: none; }
-#resetWhat { margin: 4px 8px 2px; max-width: 260px; line-height: 1.45; }
 #moreMenu .item {
   display: flex;
   align-items: center;
