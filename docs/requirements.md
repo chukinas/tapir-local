@@ -13,13 +13,13 @@ This document describes what the app does as of 23 September 2026.
 |              |                                                                     |
 | ------------ | ------------------------------------------------------------------- |
 | Deliverable  | `bid_checklist_graph.html`, opened directly in a browser, plus a `src/` folder beside it holding `bid_checklist_graph.css` and `bid_checklist_graph_app.js` |
-| Data         | A JSON file per bid, edited in place through the browser's file API |
+| Data         | The checklist file, `bid_checklist.json`, kept in the repo beside `bid_checklist_graph.html`, plus a JSON bid file per bid; both edited in place through the browser's file API |
 | Users        | Liberty Integrated Solutions estimators, one at a time              |
 | Network      | An internet connection when the page opens: Tailwind CSS 4, daisyUI 5 and the webfonts load from public CDNs |
 | Not in scope | Server, login, multi-user editing, mobile layout                    |
 
-The board shows only what comes from a JSON file; until one is linked it is
-empty (section 8). Nothing is written anywhere until the estimator links or
+The board shows only what comes from the checklist file and the linked bid
+file; until the checklist file is linked it is empty (section 8). Nothing is written anywhere until the estimator links or
 saves a file.
 
 ---
@@ -28,27 +28,54 @@ saves a file.
 
 Terms used elsewhere in this document that aren't obvious from context.
 
-| Term              | Meaning                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| **Predecessor**   | A task on the `from` end of a link into this one — it must finish first             |
-| **Successor**     | A task on the `to` end of a link out of this one                                    |
-| **Next Up Band**  | The left-most column holding an incomplete task, read left to right — tinted on the board |
-| **Task group**    | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
-| **Tag**           | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
-| **Template task** | A task kept off the board, listed in the Templates Card, and copied onto the board on demand (section 6, "Template tasks") |
-| **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
-| **Rank**          | A pairing that puts one task directly above another in importance. Pairs join into chains; tasks in separate chains have no order between them. A task in no pair is unranked (section 6, "Ranking") |
-| **Snoozed**       | Put out of sight until a wake date: a task or box set aside for a number of days, and every task inside a snoozed box (section 6, "Snoozing") |
+| Term               | Meaning                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| **Predecessor**    | A task on the `from` end of a link into this one — it must finish first             |
+| **Successor**      | A task on the `to` end of a link out of this one                                    |
+| **Next Up Band**   | The left-most column holding an incomplete task, read left to right — tinted on the board |
+| **Task group**     | A special kind of task that has children (one level of nesting only!) and is rendered as a box on the board containing those children |
+| **Tag**            | A free-text label a task can carry, matched by a tag-link (section 6, "Tag-based links") instead of naming one task |
+| **Template task**  | A task kept off the board, listed in the Templates Card, and copied onto the board on demand (section 6, "Template tasks") |
+| **Prereq chain**   | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view (section 6, "Prereq chain") |
+| **Rank**           | A pairing that puts one task directly above another in importance. Pairs join into chains; tasks in separate chains have no order between them. A task in no pair is unranked (section 6, "Ranking") |
+| **Snoozed**        | Put out of sight until a wake date: a task or box set aside for a number of days, and every task inside a snoozed box (section 6, "Snoozing") |
+| **Checklist file** | `bid_checklist.json` in the repo: the permanent checklist, shared by every bid (section 3) |
+| **Bid file**       | A JSON file per bid holding that job's progress and its temporary tasks and links (section 3) |
 
 ---
 
-## 3. The data file
+## 3. The data files
 
-A bid file is JSON with two arrays, `nodes` and `edges`, and optionally a
-`tempGroupColumns` object mapping a temporary group's name to the column it
-sits in: `before`, `next` or `after` (section 6, "Temporary groups"). A group
-not listed sits in its Auto column, and an entry naming a group no task is
-parked in is dropped on save. Unknown top-level keys survive a save untouched.
+The board is drawn from two JSON files, read together as one document:
+
+- **The checklist file**, `bid_checklist.json`, kept in the repo. It holds
+  the permanent checklist, the same for every bid: every task not marked
+  temporary, with its permanent fields, the links between those tasks, and
+  every template task.
+- **The bid file**, one per bid. It holds everything that belongs to that
+  job alone: every task marked temporary, whole; the links marked
+  temporary, and every link with a temporary task at either end; and, for
+  each checklist task, that job's progress on it.
+
+Each file has two arrays, `nodes` and `edges`. The bid file optionally also
+holds a `tempGroupColumns` object mapping a temporary group's name to the
+column it sits in: `before`, `next` or `after` (section 6, "Temporary
+groups"). A group not listed sits in its Auto column, and an entry naming a
+group no task is parked in is dropped on save. Unknown top-level keys
+survive a save untouched, each in the file it came from.
+
+A checklist task's progress on this job sits in the bid file as a node entry
+carrying the task's `uuid` and only the job fields it uses: `done`, `notes`,
+`tempGroup`, `snoozeUntil`, `detailsChecked`, a `group` naming a temporary
+box it sits in, and an `outrankedBy` naming the temporary tasks ranked
+directly above it. A checklist task with none of these has no entry. Every
+other field of a checklist task, and every rank between two checklist
+tasks, is kept in the checklist file. Every edit saves to the file its
+field belongs to, the moment it is made.
+
+Checklist items in a checklist task's permanent note are ticked per job:
+the checklist file always holds them as `[ ]`, and the bid file's
+`detailsChecked` lists the text of each item ticked on this job.
 
 ### Node fields
 
@@ -60,16 +87,17 @@ parked in is dropped on save. Unknown top-level keys survive a save untouched.
 | `gate`            | true                   | A milestone, not work. Drawn as a circle           |
 | `group`           | uuid                   | The "group-task" this task sits within. One level only |
 | `tempGroup`       | string                 | Parks the task in a named display-only group       |
-| `projectSpecific` | true                   | Belongs to this job only; Reset deletes it         |
-| `notes`           | string                 | Per-job scratch. Reset clears it                   |
-| `details`         | string                 | Permanent note, carried job to job. Reset keeps it, unticking its checklist items |
+| `projectSpecific` | true                   | Marked temporary: belongs to this job only, kept whole in the bid file |
+| `notes`           | string                 | Per-job scratch, kept in the bid file              |
+| `details`         | string                 | Permanent note, carried job to job in the checklist file |
+| `detailsChecked`  | string[]               | Bid file only: the text of each checklist item ticked on this job in a checklist task's permanent note |
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
-| `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate. Reset keeps it |
-| `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4). Reset keeps it |
-| `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job; Reset keeps it |
-| `outrankedBy`     | uuid[]                 | The tasks ranked directly above this one (section 6, "Ranking"). Written only when non-empty. Not valid on a gate or a template. Reset keeps it |
-| `snoozeUntil`     | date `YYYY-MM-DD`      | Snoozed until the start of this local date (section 6, "Snoozing"). Written only while that date is still to come. Not valid on a gate or a template. Marking the task complete clears it; so does Reset |
+| `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate |
+| `hideWhenCleared` | true                   | Gate only: the filter hides the gate once none of its prerequisites is left on the board (section 4) |
+| `template`        | true                   | A template task (section 6, "Template tasks"). Carried job to job in the checklist file |
+| `outrankedBy`     | uuid[]                 | The tasks ranked directly above this one (section 6, "Ranking"). Written only when non-empty. Not valid on a gate or a template |
+| `snoozeUntil`     | date `YYYY-MM-DD`      | Snoozed until the start of this local date (section 6, "Snoozing"). Written only while that date is still to come. Not valid on a gate or a template. Marking the task complete clears it |
 
 `review: true` is the old spelling of `tempGroup: "Review"`. It still loads and
 is rewritten on the next save.
@@ -91,10 +119,24 @@ the one before it. It is rewritten as `outrankedBy` on the next save.
 | ------------ | -------------- | ------------------------------------------------- |
 | `from`, `to` | uuid, required | Direction of dependency: `from` must finish first |
 | `fromTag`    | string         | Names a tag instead of one task; stands in for `from` — see section 6, "Tag-based links" |
-| `temp`       | true           | A link that belongs to this job only              |
+| `temp`       | true           | A link that belongs to this job only, kept in the bid file |
 
 ### Rules on load
 
+- In the bid file, a node entry whose `uuid` names a checklist task is read
+  for its job fields only; any other field on it is ignored and left off
+  the next save. An entry naming a template is ignored the same way. An
+  entry with a `details` and no `detailsChecked` has the checklist items
+  ticked in that `details` read as its `detailsChecked`.
+- In the bid file, a node entry naming no checklist task and not marked
+  temporary is dropped, and the nav says so.
+- In the bid file, a link not marked temporary whose ends are both
+  checklist tasks is ignored and left off the next save; the checklist
+  file's links stand.
+- In the checklist file, a job field (`done`, `notes`, `tempGroup`,
+  `snoozeUntil`, `projectSpecific`, `detailsChecked`) is ignored, as is
+  `temp` on a link, and each is left off the next save; a ticked checklist
+  item in a permanent note is read as unticked.
 - A node with no `uuid` is an error; a duplicate `uuid` is an error.
 - An edge names either `from` or `fromTag`, never both; one of the two, plus `to`, is
   required, and `to` must still name a node that's there.
@@ -968,7 +1010,6 @@ woke up. A task whose wake date passed while the page was closed is awake
 when the file opens.
 
 Marking a snoozed task complete ends its snooze (see "Completion" above).
-Reset ends every snooze (section 7).
 
 ### Notes panel
 
@@ -1048,8 +1089,8 @@ button — a small round button marked with a pencil — and then an
   temporary, open, carrying the template's description, tags and
   permanent note. The copy is an ordinary temporary task from then on — it
   can be given predecessors and successors, nested in a group, parked in a
-  temporary group, and so on — and Reset deletes it along with every other
-  temporary task (section 7). The template itself is unchanged and can be
+  temporary group, and so on — and it is kept in the bid file along with
+  every other temporary task (section 3). The template itself is unchanged and can be
   injected again as many times as needed. The board pans to the new copy
   and opens its Node Details Flyout; the Templates Card stays down. Ctrl+Z
   undoes an injection in one step.
@@ -1325,8 +1366,8 @@ apart from the bid file.
 - **GIVEN** the Tunnel Vision screen is open, **WHEN** the page is
   reloaded, **THEN** the screen opens again on the same tasks in the same
   order once the bid has loaded.
-- A remembered task that is no longer on the board (deleted, or removed by
-  **Reset**) drops out of the pick, and the rest keep their order.
+- A remembered task that is no longer on the board drops out of the pick,
+  and the rest keep their order.
 - The browser also remembers which kind of Tunnel Vision was opened last:
   the Tunnel Vision screen, or group Tunnel Vision along with its group.
   Bare T reopens it (section 9, "Keyboard shortcuts").
@@ -1362,80 +1403,86 @@ saving the scratchpad — are ordinary edits to the bid.
 
 ## 7. Starting a new bid
 
-The **Reset** button in the nav's file controls (section 8). Its first
-click relabels the button "Reset — click again" and shows, directly beneath
-it, exactly what it is about to do; a second click does it and puts the
-button back to plain "Reset". Closing the nav card between the two clicks
-disarms it. In one pass it:
+A new bid starts from the checklist alone. With the checklist file linked
+and no bid file linked — on opening the page with no bid file remembered, or
+after **Close** — the board shows the whole checklist fresh: every task
+open, with no per-job notes, no temporary groups, no snoozes, no temporary
+tasks or links, and every checklist item in every permanent note unticked.
 
-1. reopens every completed task,
-2. deletes every task marked temporary, along with its links, freeing anything
-   nested inside a deleted box,
-3. clears all notes,
-4. releases every task from its temporary group, clearing every group's
-   column setting with it,
-5. wakes every snoozed task and box, and
-6. unticks every checklist item in every permanent note (section 10,
-   "Checklists in notes"), rewriting each `[x]` marker as `[ ]`.
-
-- **GIVEN** a board with tasks that have permanent notes containing
-  completed checklist items, **WHEN** the board is reset, **THEN** all
-  checklist items are unchecked.
-
-The rest of each permanent note's text, the "list in notes panel" ticks,
-each gate's "hide when cleared" tick, every rank and every template task are
-left alone. A rank through a deleted temporary task is bridged: each task
-it was directly above stays ranked directly below each task it was directly
-below. Ctrl+Z undoes
-the whole thing in one step. If there is nothing to reset, or if every task is
-marked temporary, it says so and changes nothing.
+- **GIVEN** the checklist file is linked and no bid file is linked,
+  **WHEN** **Save as** is clicked and a new file named, **THEN** the board's
+  job state is written to that file, it is linked as the bid file, and edits
+  to the job save to it automatically from then on.
+- **GIVEN** no bid file is linked, **WHEN** the board's job state changes —
+  a task completed, a note typed, a temporary task added — **THEN** that
+  change waits, with **Save now** enabled, until **Save as** names a bid
+  file for it. A change to the checklist itself saves to the checklist file
+  straight away.
 
 ---
 
 ## 8. Files
 
-- **File name.** The linked file's name floats in the bottom-left corner of
-  the board, in small monospace type, reading "no file linked" while no file
-  is linked. A long name is cut short with an ellipsis before it reaches the
+- **File name.** The linked bid file's name floats in the bottom-left
+  corner of the board, in small monospace type, reading "no file linked"
+  while no bid file is linked. A long name is cut short with an ellipsis before it reaches the
   **+ Task** button. The left flyout panels slide over it.
 - **File controls.** The file controls sit in the nav immediately after the
   Views group (section 9), under a **Files** heading styled like the Views
   heading — bold white text well larger than the buttons' labels, lined
   up with the buttons' icons — then one
   per row, top to bottom, each stretched to the full width of the card:
-  1. **Relink**, led by an icon of two interlocking chain links; shown only
-     while Relink is (below).
+  1. **Checklist**, led by an icon of a list with a tick beside its first
+     line, reading the linked checklist file's name, or **Link checklist**
+     while no checklist file is linked.
   2. **Open**, led by an icon of an open folder.
   3. **Save now**, led by an icon of a floppy disk; disabled while nothing
      is pending.
   4. **Save as**, led by an icon of a floppy disk with a pencil at its
      lower right.
   5. **Close**, led by an icon of a folder with an × on it; disabled while
-     no file is linked.
-  6. **Reset** (section 7), led by an icon of a counter-clockwise circular
-     arrow (↺).
+     no bid file is linked.
 
-  In a browser that can't write files directly, Open, Save now and Close
-  are left out, and Save as reads **Download JSON**, keeping its icon.
-- **Open** picks a JSON file, loads it onto the board and links it: every
-  edit from then on writes straight to that file.
-- **Close** writes anything pending to the linked file, then disconnects from
-  it: the file is forgotten across reloads, the file name reads "no file
-  linked", the
-  board is emptied, and Ctrl+Z starts over with nothing to undo. When that
-  save fails, the file stays linked and open.
-- **The board is empty whenever no file is linked** — on opening the page
-  with no file remembered, while a remembered file waits on Relink, and
-  after Close. An empty board shows a single centred line pointing to the
-  nav's Open button. **+ Task** still adds tasks to it, and Save as writes
-  them to a new file.
-- The link is remembered across reloads.
+  In a browser that can't write files directly, Checklist, Open, Save now
+  and Close are left out, and Save as reads **Download JSON**, keeping its
+  icon, and downloads the bid file.
+- **Checklist** picks the checklist file (`bid_checklist.json` in the repo)
+  and links it: its tasks load onto the board, joined by the linked bid
+  file's job state, and every edit to the checklist from then on writes
+  straight to it. The link is remembered across reloads.
+  - **GIVEN** the checklist file is remembered from before and the browser
+    needs its write access re-granted, **WHEN** **Checklist** is clicked,
+    **THEN** the browser asks for write access and, once granted, the
+    checklist loads, without a file picker.
+  - **GIVEN** the checklist file is linked, **WHEN** **Checklist** is
+    clicked and another file picked, **THEN** that file becomes the
+    checklist and the board redraws from it, joined by the job state on the
+    board.
+- **Open** picks a bid file, loads its job state onto the checklist on the
+  board and links it: every edit to the job from then on writes straight to
+  that file.
+  - **GIVEN** no checklist file is linked, **WHEN** Open or a file on the
+    Recent list is clicked, **THEN** an error status message says to link
+    the checklist first, and nothing opens.
+- **Close** writes anything pending to the linked bid file, then disconnects
+  from it: the file is forgotten across reloads, the file name reads "no
+  file linked", the board shows the checklist fresh (section 7), and Ctrl+Z
+  starts over with nothing to undo. When that save fails, the file stays
+  linked and open.
+- **The board is empty whenever no checklist file is linked** — on opening
+  the page with no checklist remembered, and while a remembered checklist
+  waits for write access. An empty board shows a single centred line
+  pointing to the nav's **Link checklist** button, and **+ Task** is
+  disabled.
+- **GIVEN** the page opens with a bid file remembered, **WHEN** the
+  checklist file is linked, **THEN** the bid file loads onto it and is
+  linked. Until then the bid file waits at the top of the Recent list.
+- The bid file's link is remembered across reloads.
 - **Recent files.** Below the file controls, under a **Recent** heading
   styled like the Files heading, with the same dividing line above it, the
   nav lists the last five files linked, newest first, one per row, each
   styled like the other file controls and reading the file's name, cut short
-  with an ellipsis when long. The file the file name shows (linked, or
-  waiting on Relink) is left off the list. The group shows only while the
+  with an ellipsis when long. The linked file is left off the list. The group shows only while the
   list holds a file, and only in a browser that can write files directly.
   The list is remembered across reloads; Close keeps the closed file on it.
   - **GIVEN** the Recent list shows a file, **WHEN** it is clicked, **THEN**
@@ -1443,10 +1490,21 @@ marked temporary, it says so and changes nothing.
     pending is written to the linked file, then the clicked file loads onto
     the board and is linked, exactly as Open does, and it moves to the top
     of the list.
+  - **GIVEN** the nav card is open, **WHEN** a file on the Recent list is
+    clicked, **THEN** the nav card closes when that file opens.
   - **GIVEN** a file on the Recent list has moved or been deleted, **WHEN**
     it is clicked, **THEN** a status message says it could not be reopened
     and it drops off the list.
-- **Saved notice.** Every successful write to the linked file pops a small
+  - **GIVEN** the page opens with a file remembered from before whose write
+    access the browser needs re-granted, **WHEN** the page loads, **THEN**
+    that file sits at the top of the Recent list, the file name reads "no
+    file linked", and clicking the file on the list reconnects to it.
+- **GIVEN** a file that can't be drawn as a graph, **WHEN** Checklist, Open,
+  the Recent list or a page load reads it, **THEN** the only status message says
+  the graph couldn't be drawn and why, and the board and the linked file stay
+  as they were.
+- **Saved notice.** Every successful write to the checklist file or the
+  linked bid file pops a small
   **Saved** notice into the top-right corner of the screen: a pill in the
   theme's `info` colour with white text and a drop shadow. It fades and
   slides in, stays for about a second and a half, then fades away; a
@@ -1456,12 +1514,6 @@ marked temporary, it says so and changes nothing.
   appears and disappears at once.
   - **GIVEN** the Node Details Flyout is open, **WHEN** a save lands,
     **THEN** the Saved notice pops up just left of the flyout, clear of it.
-- **Whenever the file name shows a file that isn't linked** (a file
-  remembered from before whose write access the browser needs re-granted), a
-  **Relink** button sits on the file controls' top row. Relink asks the browser
-  for write access and, once granted, reconnects to that file and makes the
-  whole-board fit (section 9). This nav button is the only Relink
-  control. It is shown only while a named file is unlinked.
 - **Status messages** — the outcome of a file action (a file linked or
   closed, a save failure) — appear as a short notice centred near the bottom of the
   board, just above the **+ Task** button, fading after a few seconds. An error stays until clicked.
@@ -1496,7 +1548,8 @@ mark on screen. The board fills the whole window beneath it.
   single solid block of colour like the Task Card, with rounded corners and
   the Task Card's shadow (section 6, "Task Card"): sharp along the bottom
   and right edges, soft and large all the way around.
-- The card stays open while its controls are used.
+- The card stays open while its controls are used, until a file on its
+  Recent list opens (section 8, "Recent files").
 - Clicking the logo button again, pressing anywhere outside the card, or
   Escape closes it.
 - The card stacks its controls vertically, one control or button group per
@@ -1510,8 +1563,7 @@ mark on screen. The board fills the whole window beneath it.
   soft white tint, fading in and out over a moment. Each button's icon and
   label sit left-aligned, against the button's left edge. A toggle that is
   on fills with the theme's `primary` colour. **Start!** carries a `primary`
-  fill throughout, flat, with the same white text. **Relink** is styled like
-  the other file controls: a plain row of white text on the card.
+  fill throughout, flat, with the same white text.
 - A button that can't be clicked right now — **Save now** with nothing
   pending, say, or **Close** with no file linked — is ghosted: its icon and
   label fade to a faint, see-through white, and the pointer raises no tint
@@ -1637,8 +1689,8 @@ button's highlight:
 - zooming by wheel
 - anything else that pans the board to a particular task, such as clicking a
   row in the Notes panel
-- the whole-board fit that opening the page, Relink or opening a JSON file
-  makes
+- the whole-board fit that opening the page, opening a Recent file or opening a JSON
+  file makes
 
 When nothing is left outstanding the band disappears and the button disables;
 the mode turns off with it.
@@ -1670,7 +1722,7 @@ fighting it.
   position on screen while the board rearranges around it.
 
 **A freshly opened board is fitted to the screen.** Opening the page,
-reconnecting with Relink, and opening a JSON file each make the
+opening a file from the Recent list, and opening a JSON file each make the
 **whole-board fit**: the whole board is centred in the visible part of the
 screen at the largest zoom at which all of it fits, however far that has to
 zoom out. Resizing the window makes the whole-board fit too, while
@@ -1954,7 +2006,8 @@ whose Node Details Flyout is open, or the selected link.
 - **Upstream / Downstream** counts were removed from the node panel; the real In
   and Out link lists stayed.
 - Transitive links across finished work are not shown.
-- The app never deletes a file, and never writes anywhere but the linked JSON.
+- The app never deletes a file, and never writes anywhere but the checklist
+  file and the linked bid file.
 
 ---
 
