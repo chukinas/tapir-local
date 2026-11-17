@@ -41,6 +41,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Snoozed**        | Put out of sight until a wake date: a task or box set aside for a number of days, and every task inside a snoozed box (section 6, "Snoozing") |
 | **Checklist file** | `bid_checklist.json` in the repo: the permanent checklist, shared by every bid (section 3) |
 | **Bid file**       | A JSON file per bid holding that job's progress and its temporary tasks and links (section 3) |
+| **Permanent mode** | The edit mode in which new tasks and links join the checklist file rather than the bid; the app starts in temporary mode (section 6, "Temporary and permanent mode") |
 
 ---
 
@@ -685,6 +686,55 @@ and returns to its normal size while pressed.
   Flyout opens on it, **THEN** the Task Card rises with it, holding its
   Delete button.
 
+### Temporary and permanent mode
+
+The board is always in one of two edit modes: **temporary mode** or
+**permanent mode**. Every page load starts in temporary mode, and the mode
+lives outside both files: switching it is a view change, never an edit, and
+never a Ctrl+Z step.
+
+- **GIVEN** the board is in temporary mode, **WHEN** a task or link is
+  created, **THEN** it is marked temporary (`projectSpecific` / `temp`) and
+  belongs to this job alone, kept in the bid file.
+- **GIVEN** the board is in permanent mode, **WHEN** a task or link is
+  created, **THEN** it is unmarked and joins the checklist file, shared by
+  every bid.
+- The mode covers every way a task or link is made: **+ Task** and N, a
+  task named from the link bar, a task made straight into a box, the box
+  made around a task, a duplicate, an injected template, a link picked or
+  named from the link bar, and a tag-link. A task added with a temporary
+  group's **+** and a task saved from the Tunnel Vision scratchpad are
+  always temporary, in either mode. A new template is always kept in the
+  checklist file (section 6, "Template tasks").
+- A task's or link's own **Temporary** toggle still flips that one item
+  either way, in either mode.
+
+**Entering permanent mode.** The nav card holds a **Permanent mode** button
+on the row below **Templates** (section 9, "View controls"), led by an icon
+of a padlock. Clicking it puts the board in permanent mode and closes the
+nav card; while on, the button fills with the theme's `error` red.
+
+**While in permanent mode** the whole screen carries a warning frame: a
+thick band of the theme's `error` red runs around all four edges of the
+window, with a soft red glow bleeding inward from it, drawn over everything
+else and letting clicks pass through to whatever sits beneath. A red
+**Permanent mode** tag hangs from the frame's top edge in the top-right
+corner, holding the words *Permanent mode* and an **×** close button.
+While the Node Details Flyout is open, the tag sits just left of it, the
+way the *Saved* toast does.
+
+- **GIVEN** the board is in permanent mode, **WHEN** the tag's **×** is
+  clicked, **THEN** the board returns to temporary mode, and the frame and
+  the tag go away.
+- **GIVEN** the board is in permanent mode, **WHEN** the nav's **Permanent
+  mode** button is clicked, **THEN** the board returns to temporary mode the
+  same way.
+- **GIVEN** the board is in permanent mode, **WHEN** the page is reloaded,
+  **THEN** it opens in temporary mode.
+- While the link bar is up, the rubber band from the port is dotted in
+  temporary mode and solid in permanent mode, matching the link it will
+  make.
+
 ### Temporary groups
 
 A task can be parked in a named group. Every task in the same group is gathered
@@ -785,7 +835,8 @@ Confirming with no group picked makes one copy in place, same as before this
 feature existed. Confirming with one or more groups picked makes one full copy
 per group picked, nested inside that group instead of wherever the original
 sits. Every copy — in place or into a group — is built the same way: fresh
-uuid, marked temporary, reopened, description suffixed " (copy)", and the
+uuid, marked temporary or not by the edit mode (section 6, "Temporary and
+permanent mode"), reopened, description suffixed " (copy)", and the
 original's links and tags copied onto it. A copy is never
 snoozed, even when the original is. Picking the task's own current group is
 allowed; it makes the same in-place duplicate that confirming with nothing
@@ -800,11 +851,11 @@ duplicates in place immediately, as Duplicate always has.
 - Start a link from a task's Task Card (**Add Prerequisite** or **Add Dependent**,
   section 6, "Task Card"), or from a port on a box or gate, then pick a card
   or use the in/out search bar to link to an existing task or name a new one.
-- A task named this way inherits three things from the task it's linked from:
-  its Task group (`group`), its Temporary group (`tempGroup`), and its
-  Temporary flag (`projectSpecific`). Everything else starts fresh — open,
-  no notes, no permanent note, no tags.
-- A link can be marked temporary in one step while creating it.
+- A task named this way inherits two things from the task it's linked from:
+  its Task group (`group`) and its Temporary group (`tempGroup`). Everything
+  else starts fresh — open, no notes, no permanent note, no tags.
+- The edit mode (section 6, "Temporary and permanent mode") decides whether
+  a new link, and a task named from the link bar, is temporary.
 - A box never links to a task it holds.
 - On a task or gate's In side, the search bar also offers matching tags
   alongside matching tasks; picking one adds a tag-link naming that tag
@@ -1086,11 +1137,13 @@ button — a small round button marked with a pencil — and then an
   **+** leaves a new template. Clicking Edit on a template already open
   keeps it open.
 - **Inject** puts a copy of the template on the board: fresh uuid, marked
-  temporary, open, carrying the template's description, tags and
-  permanent note. The copy is an ordinary temporary task from then on — it
+  temporary or not by the edit mode (section 6, "Temporary and permanent
+  mode"), open, carrying the template's description, tags and
+  permanent note. The copy is an ordinary task from then on — it
   can be given predecessors and successors, nested in a group, parked in a
   temporary group, and so on — and it is kept in the bid file along with
-  every other temporary task (section 3). The template itself is unchanged and can be
+  every other temporary task, or, made in permanent mode, in the checklist
+  file (section 3). The template itself is unchanged and can be
   injected again as many times as needed. The board pans to the new copy
   and opens its Node Details Flyout; the Templates Card stays down. Ctrl+Z
   undoes an injection in one step.
@@ -1549,12 +1602,14 @@ mark on screen. The board fills the whole window beneath it.
   the Task Card's shadow (section 6, "Task Card"): sharp along the bottom
   and right edges, soft and large all the way around.
 - The card stays open while its controls are used, until a file on its
-  Recent list opens (section 8, "Recent files").
+  Recent list opens (section 8, "Recent files") or **Permanent mode** is
+  clicked.
 - Clicking the logo button again, pressing anywhere outside the card, or
   Escape closes it.
 - The card stacks its controls vertically, one control or button group per
   row, each row centred, in this order top to bottom: the Search button
-  (section 6, "Search"), the Notes tab, the Templates button, the Views
+  (section 6, "Search"), the Notes tab, the Templates button, the
+  Permanent mode button (section 6, "Temporary and permanent mode"), the Views
   group (below), then the file controls (section 8), then the Recent list
   (section 8, "Recent files").
 - The card's buttons read as plain rows of white text on the card: no
@@ -1586,6 +1641,9 @@ row below it, also stretched to the full width of the card. Its label is led
 by an icon of three square blocks stacked in an "L" — two side by side on
 the bottom, one on top at the left — with a fourth block canted at an angle
 above the empty top-right space, about to slot into it.
+The **Permanent mode** button stands alone on the row below **Templates**,
+also stretched to the full width of the card, and fills `error` red while
+on (section 6, "Temporary and permanent mode").
 
 **The Views group** comes next: a **Views** heading in bold white text
 well larger than the buttons' labels, lined up with the buttons' icons,
@@ -2041,12 +2099,6 @@ not
 - Pressing Escape while typing in the task **Notes** field (section 6, "Node
   Details Flyout") should commit the text and blur the field, instead of
   whatever it currently does.
-- New feature: a **Temporary** mode toggle in the nav, off by default. While
-  on, every task and link created from then on is temporary (`projectSpecific`
-  / `temp`) automatically, without needing the per-item temporary toggle each
-  time. This replaces the existing "mark temporary in one step while creating
-  it" option on the add-link feature (section 6, "Links") — that per-link
-  toggle goes away once the nav-level mode exists.
 - Let a temporary group have predecessors. Section 6, "Temporary groups"
   currently drops a parked task's prerequisites from the drawing entirely
   (only its downstream links are kept); this would keep incoming links to
