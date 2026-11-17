@@ -2333,7 +2333,7 @@
         const from = data.nodes.find((x) => x.uuid === id);
         const c = Object.assign({}, from);
         c.uuid = fresh.get(id);
-        c.projectSpecific = true;
+        stampMode(c);
         delete c.done;                                 // a fresh copy is work still to do
         delete c.outrankedBy;                          // a copy starts unranked
         delete c.rank;
@@ -2834,11 +2834,35 @@
     applyTf();
   }
 
+  /* ---------- temporary and permanent mode ---------- */
+
+  // Temporary mode is the default: anything made belongs to this job alone.
+  // Permanent mode, opted into from the nav, makes checklist-wide tasks and
+  // links instead. A view state, never an edit — every load starts temporary.
+  let permanentMode = false;
+
+  function setPermanentMode(on) {
+    permanentMode = !!on;
+    document.body.classList.toggle("permanentMode", permanentMode);
+    $("permanentModeToggle").setAttribute("aria-pressed", String(permanentMode));
+    $("ghost").classList.toggle("temp", !permanentMode);
+    note(permanentMode
+      ? "Permanent mode — new tasks and links join the checklist for every bid."
+      : "Temporary mode — new tasks and links belong to this job only.");
+  }
+
+  // Marks a freshly made task by the edit mode.
+  function stampMode(fresh) {
+    if (permanentMode) delete fresh.projectSpecific;
+    else fresh.projectSpecific = true;
+    return fresh;
+  }
+
   function addNode() {
     if (linking) cancelLink();
     pushHistory();
     const id = newUuid();
-    const fresh = { uuid: id, description: "New task" };
+    const fresh = stampMode({ uuid: id, description: "New task" });
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
     if (!safeBuild(JSON.stringify(data, null, 2),
@@ -2938,7 +2962,7 @@
     const row = data.nodes.find((x) => x.uuid === uuid);
     if (!row) return;
     const id = newUuid();
-    const c = Object.assign({}, row, { uuid: id, projectSpecific: true });
+    const c = stampMode(Object.assign({}, row, { uuid: id }));
     delete c.template;
     delete c.notes;
     delete c.pinned;
@@ -3010,7 +3034,6 @@
   /* ---------- linking ---------- */
 
   let linking = null;   // { uuid, side: "in" | "out" }
-  let linkTemp = false;  // sticky: keeps applying until switched off
 
   // Returns null when the link is allowed, or the reason it isn't.
   function linkProblem(other) {
@@ -3065,7 +3088,7 @@
     });
     linkPrompt("");
     paint();
-    $("ghost").classList.toggle("temp", linkTemp);
+    $("ghost").classList.toggle("temp", !permanentMode);
     const box = $("linkNew");
     box.placeholder = side === "in"
       ? "Search for a task or tag that comes before, or name a new task"
@@ -3111,15 +3134,14 @@
 
     pushHistory();
     const id = newUuid();
-    const fresh = { uuid: id, description: text };
+    const fresh = stampMode({ uuid: id, description: text });
     if (from.groupSelf) fresh.group = from.groupSelf;
     if (from.tgroup) fresh.tempGroup = from.tgroup;
-    if (from.pSpec) fresh.projectSpecific = true;
 
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
     const edge = side === "in" ? { from: id, to: anchor } : { from: anchor, to: id };
-    if (linkTemp) edge.temp = true;
+    if (!permanentMode) edge.temp = true;
     data.edges.push(edge);
     if (!safeBuild(JSON.stringify(data, null, 2),
                    { keepView: true, keepFilter: true, select: id, animate: true },
@@ -3127,7 +3149,7 @@
     setDirty(true);
     centreOn(G.byId.get(id));
     note("Added " + short(id) + (side === "in" ? " before " : " after ") + short(anchor)
-         + (linkTemp ? " (temporary link)." : "."));
+         + (permanentMode ? " (permanent link)." : "."));
   }
 
   function completeLink(other) {
@@ -3140,11 +3162,11 @@
     pushHistory();
     const data = JSON.parse(serialize());
     const edge = { from: from, to: to };
-    if (linkTemp) edge.temp = true;
+    if (!permanentMode) edge.temp = true;
     data.edges.push(edge);
     build(JSON.stringify(data, null, 2), { keepView: true, keepFilter: true, select: anchor, animate: true });
     setDirty(true);
-    note("Linked " + short(from) + " → " + short(to) + (linkTemp ? " (temporary)." : "."));
+    note("Linked " + short(from) + " → " + short(to) + (permanentMode ? " (permanent)." : "."));
   }
 
   // rubber band from the port to the cursor
@@ -4589,7 +4611,6 @@
     nesting = uuid;
     boardClasses.add("linking");
     $("linkbar").classList.add("show");
-    $("linkTemp").hidden = true;
     const box = $("linkNew");
     box.placeholder = "Search for a box, or name a new one";
     box.value = "";
@@ -4607,7 +4628,6 @@
     boardClasses.remove("linking");
     $("linkbar").classList.remove("show");
     $("linkNew").placeholder = "…or type a new task name";
-    $("linkTemp").hidden = false;
     clearNestHits();
     G.nodes.forEach((x) => x.node.classList.remove("target", "blocked", "armed"));
   }
@@ -4722,7 +4742,6 @@
     dupePicks = [];
     boardClasses.add("linking");
     $("linkbar").classList.add("show");
-    $("linkTemp").hidden = true;
     $("linkCreate").hidden = true;
     $("dupeConfirm").hidden = false;
     const box = $("linkNew");
@@ -4744,7 +4763,6 @@
     boardClasses.remove("linking");
     $("linkbar").classList.remove("show");
     $("linkNew").placeholder = "…or type a new task name";
-    $("linkTemp").hidden = false;
     $("linkCreate").hidden = false;
     $("dupeConfirm").hidden = true;
     clearNestHits();
@@ -4909,11 +4927,11 @@
     pushHistory();
     const data = JSON.parse(serialize());
     const edge = { fromTag: tag, to: to };
-    if (linkTemp) edge.temp = true;
+    if (!permanentMode) edge.temp = true;
     data.edges.push(edge);
     build(JSON.stringify(data, null, 2), { keepView: true, keepFilter: true, select: to, animate: true });
     setDirty(true);
-    note("Linked tag “" + tag + "” → " + short(to) + (linkTemp ? " (temporary)." : "."));
+    note("Linked tag “" + tag + "” → " + short(to) + (permanentMode ? " (permanent)." : "."));
   }
 
   function clearNestHits() {
@@ -5080,7 +5098,7 @@
     cancelNest();
     pushHistory();
     const id = newUuid();
-    const fresh = { uuid: id, description: text };
+    const fresh = stampMode({ uuid: id, description: text });
 
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
@@ -5131,7 +5149,7 @@
     if (!b) return;
     pushHistory();
     const id = newUuid();
-    const fresh = { uuid: id, description: text, group: box };
+    const fresh = stampMode({ uuid: id, description: text, group: box });
     const data = JSON.parse(serialize());
     data.nodes.push(fresh);
     if (!safeBuild(JSON.stringify(data, null, 2),
@@ -6333,12 +6351,11 @@
   $("priority").addEventListener("click", togglePriority);
   refreshPriority();
   $("linkCreate").addEventListener("click", createNamed);
-  $("linkTemp").addEventListener("click", () => {
-    linkTemp = !linkTemp;
-    $("linkTemp").setAttribute("aria-pressed", String(linkTemp));
-    $("ghost").classList.toggle("temp", linkTemp);
-    $("linkNew").focus();
+  $("permanentModeToggle").addEventListener("click", () => {
+    setPermanentMode(!permanentMode);
+    setNavCard(false);
   });
+  $("permanentModeClose").addEventListener("click", () => setPermanentMode(false));
   $("linkNew").addEventListener("input", () => { if (picking()) drawNestHits(); });
   $("linkNew").addEventListener("keydown", (e) => {
     if (picking() && (e.key === "ArrowDown" || e.key === "ArrowUp")) {

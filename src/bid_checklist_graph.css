@@ -241,12 +241,6 @@ body {
 #linkbar .why { color: var(--color-error); }
 .linknew { display: inline-flex; gap: 6px; align-items: center; }
 .linknew input { width: 210px; }
-.tempbtn {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
 
 /* the boxes picked so far while duplicating a task into groups */
 .dupepicks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; margin: 2px 0 0; }
@@ -857,7 +851,7 @@ svg#canvas.linking .cardel { display: none; }
 .cardel text { font: 600 13px Archivo, sans-serif; fill: #fff; pointer-events: none; }
 .cardel:hover rect, .cardel:focus-visible rect { filter: brightness(1.15); }
 .cardel:focus { outline: none; }
-#linkbar.rankpick .linknew, #linkbar.rankpick #linkTemp { display: none; }
+#linkbar.rankpick .linknew { display: none; }
 
 svg#canvas.linking { cursor: crosshair; }
 svg#canvas.linking .port { opacity: 0; pointer-events: none; }

@@ -28,6 +28,10 @@
     <button id="tmplToggle" class="btn btn-sm h-7 justify-start btn-ghost w-full [&.on]:bg-[var(--color-primary)] aria-pressed:bg-[var(--color-primary)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
                                    transition-colors duration-150 ease-out" aria-expanded="false" aria-controls="templatesCard"
             title="Tasks kept for reuse — inject a copy onto the board"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2" y="5" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="9" y="12" width="6" height="6" rx="1"/><rect x="11.5" y="2" width="6" height="6" rx="1" transform="rotate(25 14.5 5)"/></g></svg><span>Templates</span></button>
+    <button id="permanentModeToggle" type="button" aria-pressed="false"
+            class="btn btn-sm h-7 justify-start btn-ghost w-full aria-pressed:bg-[var(--color-error)] aria-pressed:hover:bg-[var(--color-error)] border-0 text-white shadow-none hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent
+                   transition-colors duration-150 ease-out"
+            title="New tasks and links join the checklist for every bid while on"><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" class="shrink-0"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="9" width="12" height="9" rx="1.5"/><path d="M6.5 9 V6 A3.5 3.5 0 0 1 13.5 6 V9 M10 12.5 V14.5"/></g></svg><span>Permanent mode</span></button>
     <hr class="w-full mt-4 mb-1 border-0 border-t border-white/30">
     <div role="group" aria-labelledby="viewsHeader" class="flex flex-col items-center gap-0 w-full">
       <h2 id="viewsHeader" class="self-start mt-1 pl-3 text-lg font-semibold text-white">Views</h2>
@@ -272,18 +276,30 @@
       </div>
     </div>
     <button type="button" id="groupTunnelVisionClose"
-            class="btn btn-circle btn-lg absolute top-4 right-5 z-[2] hidden [body:has(#canvas.groupTunnelVision)_&]:inline-flex
+            class="btn btn-circle btn-lg absolute top-4 right-5 z-[2] hidden [body:has(#canvas.groupTunnelVision)_&]:inline-flex [body.permanentMode_&]:top-16
                    [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1.25rem)]"
             aria-label="Exit Tunnel Vision" title="Exit Tunnel Vision (Esc)">×</button>
     <button type="button" id="prereqsClose"
-            class="btn btn-circle btn-lg absolute top-4 right-5 z-[2] hidden [body:has(#canvas.prereqsView)_&]:inline-flex
+            class="btn btn-circle btn-lg absolute top-4 right-5 z-[2] hidden [body:has(#canvas.prereqsView)_&]:inline-flex [body.permanentMode_&]:top-16
                    [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1.25rem)]"
             aria-label="Exit Prereqs" title="Show the whole board again (Esc)">×</button>
     <div id="toast" class="alert" role="status" hidden></div>
     <div id="savedNotice" aria-hidden="true"
          class="fixed top-4 right-4 z-[1002] pointer-events-none rounded-field bg-info px-3 py-1.5 text-sm text-white shadow-md
                 opacity-0 -translate-y-2 transition duration-200 ease-out [&.show]:opacity-100 [&.show]:translate-y-0 motion-reduce:transition-none
-                [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1rem)]">Saved</div>
+                [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1rem)] [body.permanentMode_&]:top-16">Saved</div>
+    <div id="permanentModeFrame" aria-hidden="true"
+         class="fixed inset-0 z-[1003] pointer-events-none hidden [body.permanentMode_&]:block border-[6px] border-error
+                shadow-[inset_0_0_48px_8px_color-mix(in_oklch,var(--color-error),transparent_40%)]"></div>
+    <div id="permanentModeTag" role="status"
+         class="fixed top-0 right-6 z-[1004] hidden [body.permanentMode_&]:flex items-center gap-1 bg-error text-error-content
+                rounded-b-box pl-4 pr-1 pt-1.5 pb-1.5 shadow-lg text-sm font-semibold tracking-wide
+                [body:has(#inspector.show)_&]:right-[calc(min(400px,100%)+1rem)]">
+      <span>Permanent mode</span>
+      <button type="button" id="permanentModeClose"
+              class="btn btn-ghost btn-sm btn-circle text-error-content text-lg hover:bg-white/20"
+              aria-label="Exit permanent mode" title="Back to temporary mode">×</button>
+    </div>
     <div id="msg" class="sr-only" role="status"></div>
 
     <div class="panel floating bg-base-100 rounded-box border border-base-300 shadow-xl" id="linkbar" role="status">
@@ -293,8 +309,6 @@
                aria-label="Create and link a new task" spellcheck="false" autocomplete="off">
         <button id="linkCreate" class="btn btn-sm" type="button">Create</button>
       </span>
-      <button id="linkTemp" type="button" class="btn btn-xs tempbtn" aria-pressed="false"
-              title="Create this link as temporary (dotted)">temporary</button>
       <button id="dupeConfirm" class="btn btn-sm btn-primary" type="button" hidden>Duplicate</button>
       <kbd class="kbd kbd-sm">Esc</kbd>
       <div id="dupePicks" class="dupepicks" hidden></div>
