@@ -3205,6 +3205,17 @@
   let checklistExtras = {};      // the checklist file's unknown top-level keys
   let bidOrphans = 0;            // bid-file entries naming no checklist task, dropped on reading
 
+  // A from-scratch bid file stands alone: it holds the whole board, and the
+  // checklist file plays no part while it is linked.
+  let fromScratch = false;
+  const FROM_SCRATCH_KEY = "fromScratch";
+  const FROM_SCRATCH_EMPTY = JSON.stringify({ [FROM_SCRATCH_KEY]: true, nodes: [], edges: [] }, null, 2);
+  function isFromScratch(text) {
+    try { const d = JSON.parse(text); return !!d && d[FROM_SCRATCH_KEY] === true; } catch (e) { return false; }
+  }
+  // The checklist's text, whichever kind of bid is on the board.
+  const checklistText = () => fromScratch ? checklistWritten : checklistPart();
+
   // The fields of a checklist task that belong to one job.
   const JOB_FIELDS = ["done", "notes", "tempGroup", "review", "snoozeUntil"];
   const TICKED_RE = /^( *- \[)[xX]\]/gm;
@@ -3521,16 +3532,11 @@
   const NEEDS_CHECKLIST = "Link the checklist first — click the logo, then click Link checklist.";
 
   async function openRecentFile(handle) {
-    if (!checklistHandle) { toast(NEEDS_CHECKLIST, true); return; }
     if (!(await canWrite(handle, true))) {
       toast("Write access denied — edits can't be saved to " + handle.name + ".", true);
       return;
     }
-    // Anything pending goes to the current file before switching away from it.
-    clearTimeout(saveTimer);
-    while (saving) await new Promise((r) => setTimeout(r, 50));
-    if (fileHandle && dirty) await runSave();
-    if (fileHandle && dirty) return;
+    if (!(await flushPending())) return;
     try {
       if (!(await adopt(handle, true))) return;
       setNavCard(false);
@@ -3539,6 +3545,15 @@
       toast("Could not reopen " + handle.name + " — it may have moved.", true);
       dropRecentFile(handle);
     }
+  }
+
+  // Anything pending goes to the linked bid file before switching away from
+  // it. False when that save failed.
+  async function flushPending() {
+    clearTimeout(saveTimer);
+    while (saving) await new Promise((r) => setTimeout(r, 50));
+    if (fileHandle && dirty) await runSave();
+    return !(fileHandle && dirty);
   }
 
   async function canWrite(handle, ask) {
@@ -3588,7 +3603,7 @@
     let wrote = false;
     let target = checklistHandle;
     try {
-      const parts = splitDocument(serialize());
+      const parts = fromScratch ? { checklist: checklistWritten, bid: serialize() } : splitDocument(serialize());
       if (checklistHandle && parts.checklist !== checklistWritten) {
         await writeText(checklistHandle, parts.checklist);
         checklistWritten = parts.checklist;
@@ -5667,9 +5682,13 @@
   // the link stays as it was.
   async function adopt(handle, load) {
     if (load) {
-      if (!checklistHandle) { toast(NEEDS_CHECKLIST, true); return false; }
       const text = await (await handle.getFile()).text();
-      if (!buildJoined(checklistPart(), text, null, "reading " + handle.name)) return false;
+      const scratch = isFromScratch(text);
+      if (!scratch && !checklistHandle) { toast(NEEDS_CHECKLIST, true); return false; }
+      const what = "reading " + handle.name;
+      if (!(scratch ? buildFromScratch(text, what) : buildJoined(checklistText(), text, null, what))) return false;
+      if (scratch !== fromScratch) history.length = 0;   // undo can't cross into the other kind of bid
+      setFromScratch(scratch);
       bidWritten = text;
       dirty = false;
       $("save").disabled = true;
@@ -5700,13 +5719,42 @@
     return false;
   }
 
+  // Draws a from-scratch bid file on its own. False when it wouldn't draw,
+  // having said why.
+  function buildFromScratch(text, what) {
+    try { readFileJson(text, "The bid file"); } catch (err) {
+      toast("Couldn't draw the graph (" + what + "): " + err.message, true);
+      return false;
+    }
+    const was = bidOrphans;
+    bidOrphans = 0;
+    if (safeBuild(text, null, what)) return true;
+    bidOrphans = was;
+    return false;
+  }
+
+  // Puts the controls in step with the kind of bid on the board.
+  function setFromScratch(on) {
+    fromScratch = !!on;
+    if (fromScratch && permanentMode) setPermanentMode(false);
+    $("permanentModeToggle").disabled = fromScratch;
+    $("permanentModeToggle").title = fromScratch
+      ? "A from-scratch bid has no checklist — everything made belongs to this job"
+      : "New tasks and links join the checklist for every bid while on";
+    drawChecklistButton();
+    if (fromScratch) $("emptyHint").hidden = true;
+  }
+
   function drawChecklistButton(remembered) {
     const b = $("checklistFile");
-    $("checklistFileLabel").textContent = checklistHandle ? checklistHandle.name : "Link checklist";
-    b.title = checklistHandle
+    b.disabled = fromScratch;
+    $("checklistFileLabel").textContent = fromScratch ? "No checklist"
+      : checklistHandle ? checklistHandle.name : "Link checklist";
+    b.title = fromScratch ? "This bid was started from scratch — it uses no checklist"
+      : checklistHandle
       ? "Edits to the checklist save straight to " + checklistHandle.name + " — click to pick another checklist file"
       : remembered ? "Reconnect to " + remembered.name : "Pick the checklist file, bid_checklist.json in the repo";
-    $("addNode").disabled = CAN_SAVE_FILES && !checklistHandle;
+    $("addNode").disabled = CAN_SAVE_FILES && !checklistHandle && !fromScratch;
   }
 
   // Links the checklist file and draws the board from it, joined with the
@@ -5782,7 +5830,6 @@
   }
 
   async function openFile() {
-    if (!checklistHandle) { toast(NEEDS_CHECKLIST, true); return; }
     try {
       const [h] = await window.showOpenFilePicker({
         types: [{ description: "Graph JSON", accept: { "application/json": [".json"] } }]
@@ -5791,6 +5838,7 @@
         toast("Write access denied — edits can't be saved to that file.", true);
         return;
       }
+      if (!(await flushPending())) return;
       if (await adopt(h, true)) toast("Linked to " + h.name + ". Edits now save automatically.");
     } catch (err) {
       if (err && err.name !== "AbortError") toast(err.message, true);
@@ -5808,6 +5856,23 @@
       dirty = true;
       await runSave();
       if (!dirty) toast("Saved as " + h.name + ". Edits now save to it automatically.");
+    } catch (err) {
+      if (err && err.name !== "AbortError") toast(err.message, true);
+    }
+  }
+
+  // A new bid file holding a blank board, with no checklist behind it.
+  async function newFromScratch() {
+    try {
+      const h = await window.showSaveFilePicker({
+        suggestedName: "bid_from_scratch.json",
+        types: [{ description: "Graph JSON", accept: { "application/json": [".json"] } }]
+      });
+      if (!(await flushPending())) return;
+      await writeText(h, FROM_SCRATCH_EMPTY);
+      if (!(await adopt(h, true))) return;
+      setNavCard(false);
+      toast("Started " + h.name + " from scratch. Edits save to it automatically.");
     } catch (err) {
       if (err && err.name !== "AbortError") toast(err.message, true);
     }
@@ -5838,9 +5903,13 @@
     if (!checklistHandle) drawChecklistButton(list);
     const h = await recall();
     if (!h) { drawRecentFiles(); return; }
-    if (checklistHandle && await canWrite(h, false)) {
-      try { if (await adopt(h, true)) note("Reconnected to " + h.name + "."); } catch (e) { drawRecentFiles(); /* file moved */ }
-      return;
+    if (await canWrite(h, false)) {
+      let scratch = false;
+      try { scratch = isFromScratch(await (await h.getFile()).text()); } catch (e) { /* file moved */ }
+      if (checklistHandle || scratch) {
+        try { if (await adopt(h, true)) note("Reconnected to " + h.name + "."); } catch (e) { drawRecentFiles(); /* file moved */ }
+        return;
+      }
     }
     addRecentFile(h);
   }
@@ -6508,8 +6577,9 @@
     if (dirty) await runSave();
     if (dirty) return;
     const name = fileHandle.name;
-    const checklist = checklistHandle ? checklistPart() : null;
+    const checklist = checklistHandle ? checklistText() : null;
     fileHandle = null;
+    setFromScratch(false);
     bidWritten = null;
     await forget(KEY);
     $("closeFile").disabled = true;
@@ -6525,12 +6595,14 @@
 
   $("checklistFile").addEventListener("click", () => chooseChecklist());
   $("openFile").addEventListener("click", () => openFile());
+  $("newFromScratch").addEventListener("click", () => newFromScratch());
   $("save").addEventListener("click", () => fileHandle ? runSave() : saveAs());
   $("saveAs").addEventListener("click", () => saveAs());
 
   if (!CAN_SAVE_FILES) {
     $("checklistFile").hidden = true;
     $("openFile").hidden = true;
+    $("newFromScratch").hidden = true;
     $("save").hidden = true;
     $("closeFile").hidden = true;
     $("saveAs").querySelector("span").textContent = "Download JSON";
@@ -6835,7 +6907,7 @@
         && !gGates.childNodes.length && g.nodes.length) {
       throw new Error("layout produced " + g.nodes.length + " nodes but nothing was drawn");
     }
-    $("emptyHint").hidden = !!checklistHandle || !CAN_SAVE_FILES || g.allNodes.some((n) => !n.synthetic);
+    $("emptyHint").hidden = !!checklistHandle || fromScratch || !CAN_SAVE_FILES || g.allNodes.some((n) => !n.synthetic);
     lastGood = raw;
   }
 
