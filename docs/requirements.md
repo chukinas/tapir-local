@@ -19,7 +19,8 @@ This document describes what the app does as of 23 September 2026.
 | Not in scope | Server, login, multi-user editing, mobile layout                    |
 
 The board shows only what comes from the checklist file and the linked bid
-file; until the checklist file is linked it is empty (section 8). Nothing is written anywhere until the estimator links or
+file — or, for a from-scratch bid, the bid file alone (section 7); until
+one of those is linked it is empty (section 8). Nothing is written anywhere until the estimator links or
 saves a file.
 
 ---
@@ -42,6 +43,7 @@ Terms used elsewhere in this document that aren't obvious from context.
 | **Checklist file** | `bid_checklist.json` in the repo: the permanent checklist, shared by every bid (section 3) |
 | **Bid file**       | A JSON file per bid holding that job's progress and its temporary tasks and links (section 3) |
 | **Permanent mode** | The edit mode in which new tasks and links join the checklist file rather than the bid; the app starts in temporary mode (section 6, "Temporary and permanent mode") |
+| **From-scratch bid** | A bid whose bid file holds the whole board on its own, drawn without the checklist file (section 7, "Starting from scratch") |
 
 ---
 
@@ -77,6 +79,12 @@ field belongs to, the moment it is made.
 Checklist items in a checklist task's permanent note are ticked per job:
 the checklist file always holds them as `[ ]`, and the bid file's
 `detailsChecked` lists the text of each item ticked on this job.
+
+A from-scratch bid file carries a top-level `"fromScratch": true`. It is
+read on its own, as the whole document: every task, link, template and
+field it holds is drawn from it and saved back to it, and the checklist
+file is neither read nor written for it (section 7, "Starting from
+scratch").
 
 ### Node fields
 
@@ -705,7 +713,9 @@ never a Ctrl+Z step.
   named from the link bar, and a tag-link. A task added with a temporary
   group's **+** and a task saved from the Tunnel Vision scratchpad are
   always temporary, in either mode. A new template is always kept in the
-  checklist file (section 6, "Template tasks").
+  checklist file (section 6, "Template tasks"), except on a from-scratch
+  bid, which keeps it in its own bid file (section 7, "Starting from
+  scratch").
 - A task's or link's own **Temporary** toggle still flips that one item
   either way, in either mode.
 
@@ -731,6 +741,10 @@ way the *Saved* toast does.
   same way.
 - **GIVEN** the board is in permanent mode, **WHEN** the page is reloaded,
   **THEN** it opens in temporary mode.
+- While a from-scratch bid is linked (section 7), the board stays in
+  temporary mode and the nav's **Permanent mode** button is disabled.
+  Linking a from-scratch bid while in permanent mode returns the board to
+  temporary mode.
 - While the link bar is up, the rubber band from the port is dotted in
   temporary mode and solid in permanent mode, matching the link it will
   make.
@@ -1472,6 +1486,37 @@ tasks or links, and every checklist item in every permanent note unticked.
   file for it. A change to the checklist itself saves to the checklist file
   straight away.
 
+### Starting from scratch
+
+A bid can start on a blank board instead of the checklist: a from-scratch
+bid. Its bid file holds the whole board on its own (section 3), and the
+checklist file plays no part in it.
+
+- **GIVEN** any board, **WHEN** **New from scratch** is clicked and a new
+  file named, **THEN** anything pending is written to the linked bid file,
+  the new file is written as an empty from-scratch bid and linked, the
+  board shows nothing, the nav card closes, and edits save to the new file
+  automatically from then on.
+- A from-scratch bid needs no checklist file linked: **New from scratch**,
+  **Open**, the Recent list and a page load all link one whether or not
+  the checklist file is linked.
+- While a from-scratch bid is linked:
+  - The nav's **Checklist** button reads **No checklist** and is disabled.
+  - **+ Task** and N are enabled.
+  - Every task, link and template made is kept in the bid file. The
+    Templates Card lists the from-scratch bid's own templates.
+  - The board stays in temporary mode (section 6, "Temporary and permanent
+    mode").
+- **GIVEN** a from-scratch bid is linked, **WHEN** **Close** is clicked,
+  **THEN** the board shows the checklist fresh when the checklist file is
+  linked, and is empty otherwise.
+- **GIVEN** a from-scratch bid is linked, **WHEN** a checklist bid is
+  opened, **THEN** the board shows the checklist joined with that bid, and
+  the other way round. Ctrl+Z starts over with nothing to undo whenever the
+  board switches between the two kinds of bid.
+- **Save as** on a from-scratch bid writes a copy that is itself a
+  from-scratch bid.
+
 ---
 
 ## 8. Files
@@ -1489,15 +1534,17 @@ tasks or links, and every checklist item in every permanent note unticked.
      line, reading the linked checklist file's name, or **Link checklist**
      while no checklist file is linked.
   2. **Open**, led by an icon of an open folder.
-  3. **Save now**, led by an icon of a floppy disk; disabled while nothing
+  3. **New from scratch** (section 7, "Starting from scratch"), led by an
+     icon of a blank page with a plus at its lower right.
+  4. **Save now**, led by an icon of a floppy disk; disabled while nothing
      is pending.
-  4. **Save as**, led by an icon of a floppy disk with a pencil at its
+  5. **Save as**, led by an icon of a floppy disk with a pencil at its
      lower right.
-  5. **Close**, led by an icon of a folder with an × on it; disabled while
+  6. **Close**, led by an icon of a folder with an × on it; disabled while
      no bid file is linked.
 
-  In a browser that can't write files directly, Checklist, Open, Save now
-  and Close are left out, and Save as reads **Download JSON**, keeping its
+  In a browser that can't write files directly, Checklist, Open, New from
+  scratch, Save now and Close are left out, and Save as reads **Download JSON**, keeping its
   icon, and downloads the bid file.
 - **Checklist** picks the checklist file (`bid_checklist.json` in the repo)
   and links it: its tasks load onto the board, joined by the linked bid
@@ -1515,21 +1562,27 @@ tasks or links, and every checklist item in every permanent note unticked.
   board and links it: every edit to the job from then on writes straight to
   that file.
   - **GIVEN** no checklist file is linked, **WHEN** Open or a file on the
-    Recent list is clicked, **THEN** an error status message says to link
-    the checklist first, and nothing opens.
+    Recent list is clicked and the file is a checklist bid, **THEN** an
+    error status message says to link the checklist first, and nothing
+    opens. A from-scratch bid opens (section 7, "Starting from scratch").
 - **Close** writes anything pending to the linked bid file, then disconnects
   from it: the file is forgotten across reloads, the file name reads "no
   file linked", the board shows the checklist fresh (section 7), and Ctrl+Z
   starts over with nothing to undo. When that save fails, the file stays
   linked and open.
-- **The board is empty whenever no checklist file is linked** — on opening
-  the page with no checklist remembered, and while a remembered checklist
-  waits for write access. An empty board shows a single centred line
+- **The board is empty whenever neither the checklist file nor a
+  from-scratch bid is linked** — on opening the page with neither
+  remembered, and while a remembered checklist waits for write access. An
+  empty board shows a single centred line
   pointing to the nav's **Link checklist** button, and **+ Task** is
   disabled.
 - **GIVEN** the page opens with a bid file remembered, **WHEN** the
   checklist file is linked, **THEN** the bid file loads onto it and is
   linked. Until then the bid file waits at the top of the Recent list.
+- **GIVEN** the page opens with a from-scratch bid remembered and the
+  browser still holds its write access, **WHEN** the page loads, **THEN**
+  the from-scratch bid loads and is linked, whether or not the checklist
+  file is linked.
 - The bid file's link is remembered across reloads.
 - **Recent files.** Below the file controls, under a **Recent** heading
   styled like the Files heading, with the same dividing line above it, the
