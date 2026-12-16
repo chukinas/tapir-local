@@ -91,6 +91,31 @@ field it holds is drawn from it and saved back to it, and the checklist
 file is neither read nor written for it (section 7, "Starting from
 scratch").
 
+### Files in the Phoenix project
+
+The Phoenix project (section 1) reads and writes the same two files by the
+rules in this section, through the `Tapir.Board` module. Its server does the
+reading and writing, on the disk of the PC it runs on.
+
+- The checklist file is `bid_checklist.json` in the repo, the same file the
+  browser app links.
+- Bid files sit in `data/bids/`, which git ignores. A bid's name is its file
+  name without `.json`. A name Windows can't store as a file name is refused.
+- A save writes only the files whose part of the board changed, and replaces
+  each one in a single step. Keys keep the order they have in the file.
+- **GIVEN** a board is open, **WHEN** something else changes one of its files
+  and a save would write to that file, **THEN** the save is refused and both
+  files stay as they are.
+- **GIVEN** a bid name is taken, in any mix of capitals, **WHEN** a new bid is
+  saved under it, **THEN** the save is refused and the existing bid stays as
+  it is.
+- **GIVEN** a checklist task sits in a temporary box, **WHEN** the board is
+  saved, **THEN** the checklist file keeps the task's permanent box and the
+  bid file holds the temporary one.
+- **GIVEN** a bid file puts a checklist task in a box that isn't there,
+  **WHEN** the bid is opened, **THEN** the task sits in its permanent box.
+- Dates are local to the `TZ` time zone set in `compose.yaml`, US Eastern.
+
 ### Node fields
 
 | Key               | Type                   | Meaning                                            |

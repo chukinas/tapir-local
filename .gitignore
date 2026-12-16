@@ -36,6 +36,9 @@ npm-debug.log
 /assets/node_modules/
 
 
+# Bid files: job data, kept out of the repo
+/data/bids/
+
 # Windows / OneDrive noise
 desktop.ini
 Thumbs.db

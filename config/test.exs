@@ -7,6 +7,11 @@ config :tapir, TapirWeb.Endpoint,
   secret_key_base: "V4Q/K2cEkuZ4blUqtPFwvFGBL/QSWM+TooY/yWMhpcJd5qXCeypKyMRAIn8AdY9h",
   server: false
 
+# Tests never touch the real files
+config :tapir, Tapir.Board.Storage,
+  checklist_path: Path.expand("../tmp/test/bid_checklist.json", __DIR__),
+  bids_directory: Path.expand("../tmp/test/bids", __DIR__)
+
 # In test we don't send emails
 config :tapir, Tapir.Mailer, adapter: Swoosh.Adapters.Test
 

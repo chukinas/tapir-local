@@ -1,0 +1,65 @@
+{
+  "job": "B26-0001",
+  "nodes": [
+    {
+      "uuid": "box",
+      "detailsChecked": [
+        "read"
+      ]
+    },
+    {
+      "uuid": "a",
+      "done": true,
+      "notes": "call GC",
+      "detailsChecked": [
+        "one"
+      ]
+    },
+    {
+      "uuid": "b",
+      "tempGroup": "Waiting"
+    },
+    {
+      "uuid": "loose",
+      "snoozeUntil": "2099-12-31",
+      "group": "tempbox",
+      "outrankedBy": [
+        "temp1"
+      ]
+    },
+    {
+      "uuid": "old1",
+      "tempGroup": "Review"
+    },
+    {
+      "uuid": "tempbox",
+      "description": "Temporary box",
+      "projectSpecific": true
+    },
+    {
+      "uuid": "temp1",
+      "projectSpecific": true,
+      "description": "Temp 1",
+      "group": "tempbox",
+      "details": "- [x] own tick"
+    }
+  ],
+  "edges": [
+    {
+      "from": "a",
+      "to": "loose",
+      "temp": true
+    },
+    {
+      "from": "temp1",
+      "to": "gate"
+    },
+    {
+      "fromTag": "x",
+      "to": "temp1"
+    }
+  ],
+  "tempGroupColumns": {
+    "Waiting": "next"
+  }
+}

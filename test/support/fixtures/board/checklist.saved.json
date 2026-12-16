@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "nodes": [
+    {
+      "uuid": "box",
+      "description": "Review",
+      "details": "- [ ] read\n  - [ ] nested\n- [ ] read\nplain é"
+    },
+    {
+      "uuid": "a",
+      "description": "Task A",
+      "pinned": true,
+      "width": 2,
+      "tags": [
+        "x",
+        "y"
+      ],
+      "details": "- [ ] one\n- [ ] two\n- [ ] one",
+      "custom": {
+        "z": 1,
+        "b": []
+      }
+    },
+    {
+      "uuid": "b",
+      "outrankedBy": [
+        "a"
+      ],
+      "description": "",
+      "group": "box"
+    },
+    {
+      "uuid": "loose",
+      "description": "Loose",
+      "outrankedBy": [
+        "a"
+      ]
+    },
+    {
+      "uuid": "gate",
+      "description": "Gate",
+      "gate": true,
+      "hideWhenCleared": true
+    },
+    {
+      "uuid": "old1",
+      "description": "Old rank 1",
+      "outrankedBy": [
+        "old2"
+      ]
+    },
+    {
+      "uuid": "old2",
+      "description": "Old rank 2"
+    },
+    {
+      "uuid": "nested",
+      "description": "Nested",
+      "group": "a"
+    },
+    {
+      "uuid": "template",
+      "description": "Template",
+      "template": true,
+      "details": "- [ ] step",
+      "tags": [
+        "y"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "a",
+      "to": "gate",
+      "label": "kept"
+    },
+    {
+      "fromTag": "y",
+      "to": "gate"
+    }
+  ]
+}

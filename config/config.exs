@@ -57,6 +57,11 @@ config :tailwind,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
+# Where the JSON files live
+config :tapir, Tapir.Board.Storage,
+  checklist_path: Path.expand("../bid_checklist.json", __DIR__),
+  bids_directory: Path.expand("../data/bids", __DIR__)
+
 # Configure Elixir's Logger
 config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",

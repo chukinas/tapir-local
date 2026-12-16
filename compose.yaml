@@ -7,6 +7,9 @@ services:
     # The asset watchers stop when standard input closes.
     stdin_open: true
     tty: true
+    environment:
+      # Snoozes wake on the local date.
+      TZ: America/New_York
     ports:
       # Reachable from this PC only.
       - "127.0.0.1:4000:4000"
