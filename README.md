@@ -1,11 +1,12 @@
 # Tapir
 
-To start your Phoenix server:
+The app runs in Docker, with Docker Desktop started first.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+* Start it with `docker compose up`, then visit [`localhost:4000`](http://localhost:4000). The first start takes a few minutes.
+* Stop it with Ctrl+C, or `docker compose down` from another terminal.
+* Run the tests with `docker compose run --rm -e MIX_ENV=test web mix test`.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+Edits to the code reload the open page. The server is reachable from this PC only.
 
 Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
 

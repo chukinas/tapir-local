@@ -1,0 +1,9 @@
+# Development image: Elixir and its package tools. The project itself is
+# mounted into the container by compose.yaml.
+FROM elixir:1.20.5-otp-28
+
+RUN mix local.hex --force && mix local.rebar --force
+
+WORKDIR /app
+
+CMD ["sh", "-c", "mix deps.get && mix assets.setup && exec mix phx.server"]

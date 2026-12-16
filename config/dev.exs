@@ -17,8 +17,15 @@ config :tapir, TapirWeb.Endpoint,
   secret_key_base: "uzZblWWCpT7Izy8/OS5HPSjLE89GIAzwW7hOvl3hTj2RbvFOXd8G6+JUA4bWFCy/",
   watchers: [
     esbuild: {Esbuild, :install_and_run, [:tapir, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:tapir, ~w(--watch)]}
+    tailwind: {Tailwind, :install_and_run, [:tapir, ~w(--watch --poll=500)]}
   ]
+
+# Docker doesn't pass Windows file-change events into the container, so look
+# for changes by polling. Only folders that live reload cares about are polled.
+config :phoenix_live_reload,
+  dirs: ["lib/tapir_web", "priv/static", "priv/gettext"],
+  backend: :fs_poll,
+  backend_opts: [interval: 500]
 
 # ## SSL Support
 #

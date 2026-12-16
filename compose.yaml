@@ -1,0 +1,21 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    init: true
+    # The asset watchers stop when standard input closes.
+    stdin_open: true
+    tty: true
+    ports:
+      # Reachable from this PC only.
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - .:/app
+      # Linux build output stays inside Docker, off the Windows disk.
+      - dependencies:/app/deps
+      - build:/app/_build
+
+volumes:
+  dependencies:
+  build:

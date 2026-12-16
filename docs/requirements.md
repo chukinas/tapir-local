@@ -23,6 +23,11 @@ file — or, for a from-scratch bid, the bid file alone (section 7); until
 one of those is linked it is empty (section 8). Nothing is written anywhere until the estimator links or
 saves a file.
 
+The repo also holds a Phoenix LiveView project, the base for an Elixir
+version of this app. `docker compose up` runs its development server at
+`http://localhost:4000`, reachable from the PC it runs on. It serves the
+Phoenix welcome page, and an open page reloads when the code changes.
+
 ---
 
 ## 2. Definitions
