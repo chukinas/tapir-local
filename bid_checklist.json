@@ -54,7 +54,8 @@
     {
       "uuid": "146e5aaa-f803-5779-973d-58c44d9e9018",
       "description": "Pricing: need add-alts or breakouts?",
-      "group": "da3ead94-dea6-4f07-8d21-9200797594b2"
+      "group": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "details": "- [ ] Update bid prop"
     },
     {
       "uuid": "b8165452-edc7-57a8-9525-27a5f26ab0e9",
@@ -67,7 +68,8 @@
         "04b1dd5c-2a34-4948-bb59-26ee502ec400",
         "be0e0252-8d88-43f6-9662-1324cc849c18"
       ],
-      "details": "- [ ] Accubid view: RCP\n- [ ] Accubid view: specs\n- [ ] Wiring Methods?\n- [ ] Ceiling heights and types\n- [ ] Add wiring methods to bid proposal"
+      "details": "- [ ] Accubid view: RCP\n- [ ] Accubid view: specs\n- [ ] Wiring Methods?\n- [ ] Ceiling heights and types\n- [ ] Add wiring methods to bid proposal\n\nPower Wiring Methods (claude prompt)\n\"\"\"\nWhat the power wiring method requirements?\n\nThings you do not need to tell me:\n1. solid vs. stranded conductors. we don't distinguish between these in our bids.\n2. minimum #12 wire. We do this as a matter of course anyway.\n3. No shared neutrals. We do this as a matter of course.\n\"\"\"",
+      "width": 2
     },
     {
       "uuid": "144e2bb0-f94e-541a-9276-0c97070a66ad",
@@ -384,7 +386,7 @@
       "uuid": "c492300e-c9de-5b29-97da-7f86a8783230",
       "description": "Scope of Work",
       "group": "02d91aa1-de33-4a08-8989-83992c4cf3a2",
-      "details": "- [ ] Go system by system\n- [ ] Sentences end in periods?\n- [ ] Exclusions\n- [ ] Update TOC"
+      "details": "- [ ] Go system by system\n- [ ] Exclusions\n- [ ] Update TOC"
     },
     {
       "uuid": "584d4806-6f15-5d6c-86aa-b428616ce2a9",
@@ -402,7 +404,8 @@
       "uuid": "11a69b5e-3400-5b62-9708-77cc04f16029",
       "description": "Simple wrap up",
       "group": "da616a73-2158-45d9-9ddc-48ba9a3ac472",
-      "details": "- [ ] Check email\n- [ ] Accubid: move deleted items to \"DELETED TAKEOFF\"\n- [ ] Clean up papers (organize/staple)\n- [ ] Estimating Tracker: Submit\n- [ ] ProjectHQ: complete action item\n- [ ] Ensure accubid job has no alerts (would be highlighted red in jobs listing)"
+      "details": "- [ ] Check email\n- [ ] Accubid: move deleted items to \"DELETED TAKEOFF\"\n- [ ] Clean up papers (organize/staple)\n- [ ] Estimating Tracker: Submit\n- [ ] Ensure accubid job has no alerts (would be highlighted red in jobs listing)",
+      "width": 2
     },
     {
       "uuid": "e923031b-357a-4740-8bdc-18ba4e5cdfc0",
@@ -457,7 +460,8 @@
       "details": "- [ ] in scope?\n- [ ] Mark on bid prop\n- [ ] Accubid: add to \"active\" systems\n- [ ] Determine vendor",
       "outrankedBy": [
         "ae100dc8-1488-4ad8-97b5-895e25ceb36d"
-      ]
+      ],
+      "width": 2
     },
     {
       "uuid": "04b1dd5c-2a34-4948-bb59-26ee502ec400",
@@ -966,7 +970,7 @@
     {
       "uuid": "ae100dc8-1488-4ad8-97b5-895e25ceb36d",
       "description": "Claude initial work",
-      "details": "- [ ] create a project in claude that points to project folder\n- [ ] Run this prompt.\n\n\n\n\nReview the plans and specs and tell me if any of the following apply:\n- RACP\n- Buy American\n- Tax Exempt/KOZ Etc\n- ICRA Requirements\n- Textura\n- BIM\n- Warranties longer than 1yr?\n- Liquidated Damages\n- Attic Stock\n- WBE / Diversity requirements?\n- Is there a fire alarm vendor?\n- What local has jurisdiction?\n- start and end construction dates\n- Are breakouts or add-alts required?",
+      "details": "- [ ] create a project in claude that points to project folder\n- [ ] Run this prompt.\n\n\n\n\nReview the plans and specs and tell me if any of the following apply:\n- RACP\n- Buy American\n- Tax Exempt/KOZ Etc\n- ICRA Requirements\n- Textura\n- BIM\n- Warranties longer than 1yr?\n- Liquidated Damages\n- Attic Stock\n- WBE / Diversity requirements?\n- Is there a fire alarm vendor?\n- What local has jurisdiction?\n- start and end construction dates\n- Are breakouts or add-alts required?\n- Can this job be done on straight time? If overtime is required, where and why?\n- What wiring methods are required? Where can we use MC? Is any Rigid required?\n\nNote: Ignore notes about things that require X-days written notice. We don't incorporate that type of scheduling restriction into our bids.\n\nNote: do not tell us about things that affect only other trades and not us. Here's an example of some info you've given me previously (in response to the add-alts question) that you DO NOT need to include in the future.",
       "width": 2
     },
     {
@@ -1053,8 +1057,12 @@
       ]
     },
     {
-      "uuid": "9e9c5705-5a83-4631-998c-4ae17fc18c7b",
-      "description": "Cable tray"
+      "uuid": "bac0a605-9518-41a7-b911-2e35ab269b92",
+      "description": "Send gear RFQ"
+    },
+    {
+      "uuid": "b39fb37a-9a39-40fe-a0ae-0cf9ce5b0f3b",
+      "description": "Fire Alarm RFQ"
     },
     {
       "uuid": "c9712ea5-0d08-4721-9e58-929bd1f7d336",
@@ -1821,6 +1829,14 @@
     {
       "from": "9c499e79-c3e3-47b1-adf1-3bd760bde432",
       "to": "68ee721a-ca09-4e1b-836e-5020c7417714"
+    },
+    {
+      "from": "c492300e-c9de-5b29-97da-7f86a8783230",
+      "to": "61db8fe6-0be3-5cd1-90e4-91584834dd02"
+    },
+    {
+      "from": "584d4806-6f15-5d6c-86aa-b428616ce2a9",
+      "to": "c492300e-c9de-5b29-97da-7f86a8783230"
     }
   ]
 }
