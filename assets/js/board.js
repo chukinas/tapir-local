@@ -24,13 +24,15 @@ export const Board = {
       const tick = event.target.closest("[role=checkbox]")
       if (tick) this.held = this.ownerOf(tick)
     }, true)
-    // A drawn tick box isn't a button, so it needs its keys spelled out.
+    // Cards and drawn tick boxes aren't buttons, so they need their keys
+    // spelled out.
     this.el.addEventListener("keydown", (event) => {
-      const tick = event.target.closest("g[role=checkbox]")
-      if (!tick || (event.key !== "Enter" && event.key !== " ")) return
+      if (event.target.closest("button") || (event.key !== "Enter" && event.key !== " ")) return
+      if (!event.target.closest("[phx-click]")) return
       event.preventDefault()
-      tick.dispatchEvent(new MouseEvent("click", {bubbles: true}))
+      event.target.dispatchEvent(new MouseEvent("click", {bubbles: true}))
     })
+    this.handleEvent("centre", ({uuid}) => this.centreOn(uuid))
     this.el.addEventListener("board:fit-next-up", () => this.setFollowsNextUp(true))
 
     this.resizes = new ResizeObserver(() => this.frame())
@@ -87,9 +89,17 @@ export const Board = {
     if (on) this.frame()
   },
 
+  // How wide a strip of the board the task details leave in view.
+  openWidth() {
+    const {width} = this.el.getBoundingClientRect()
+    const covered = document.getElementById("details")?.offsetWidth ?? 0
+    return width - covered > 200 ? width - covered : width
+  },
+
   // Fits the Next Up Band while following it, or else the whole board.
   frame() {
-    const {width, height} = this.el.getBoundingClientRect()
+    const {height} = this.el.getBoundingClientRect()
+    const width = this.openWidth()
     const nodes = [...this.nodes().values()]
     if (!width || !height || !nodes.length) return
 
@@ -112,12 +122,28 @@ export const Board = {
     this.apply()
   },
 
-  // Keeps the task just ticked where it was on screen; if it left the board,
-  // its box; failing that, whatever was nearest the middle of the view.
+  // Brings a task to the middle of the board that the details leave in view.
+  centreOn(uuid) {
+    const node = this.nodes().get(uuid)
+    if (!node) return
+    const {height} = this.el.getBoundingClientRect()
+    const zoom = this.view.zoom < 0.6 ? 0.75 : this.view.zoom
+    this.view = {
+      x: this.openWidth() / 2 - (node.x + node.w / 2) * zoom,
+      y: height / 2 - (node.y + node.h / 2) * zoom,
+      zoom,
+    }
+    this.followsNextUp = false
+    this.apply()
+  },
+
+  // Keeps the task just ticked where it was on screen, or else the selected
+  // one; if it left the board, its box; failing that, whatever was nearest the middle of the view.
   holdStill() {
     const {before, view} = this
     const after = this.nodes()
-    const candidates = [this.held, before.get(this.held)?.box]
+    const {selected} = this.el.dataset
+    const candidates = [this.held, before.get(this.held)?.box, selected, before.get(selected)?.box]
     let id = candidates.find((id) => before.has(id) && after.has(id))
 
     if (!id) {
@@ -155,11 +181,20 @@ export const Board = {
     const onEmptyBoard = event.target.id === "board-drawing"
     if (event.button !== 1 && !(event.button === 0 && onEmptyBoard)) return
     event.preventDefault()
+    // Leaving a text box is what saves it.
+    document.activeElement?.blur()
 
+    const from = {x: event.clientX, y: event.clientY}
+    let moved = false
     const start = {x: event.clientX - this.view.x, y: event.clientY - this.view.y}
     const stop = new AbortController()
-    const end = () => stop.abort()
+    const end = () => {
+      stop.abort()
+      if (!moved && onEmptyBoard && event.button === 0) this.pushEvent("deselect", {})
+    }
     window.addEventListener("pointermove", (move) => {
+      if (!moved && Math.hypot(move.clientX - from.x, move.clientY - from.y) < 4) return
+      moved = true
       this.view.x = move.clientX - start.x
       this.view.y = move.clientY - start.y
       this.followsNextUp = false

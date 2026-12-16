@@ -122,7 +122,7 @@ defmodule Tapir.Board.CardText do
 
   @doc """
   A note's lines: `text`, how far in it starts (`left`), and for the first
-  line of a checklist item its `box`, with whether it is ticked.
+  line of a checklist item its `box`, with whether it is ticked and which line of the note it is on.
   """
   def note_lines("", _max_width), do: []
 
@@ -130,16 +130,17 @@ defmodule Tapir.Board.CardText do
     note
     |> String.split("\n")
     |> Enum.map(&String.replace(&1, "\t", "    "))
-    |> Enum.flat_map(fn line ->
+    |> Enum.with_index()
+    |> Enum.flat_map(fn {line, index} ->
       case {String.trim(line), ChecklistItems.parse(line)} do
         {"", _} -> [%{text: "", left: 0, box: nil}]
         {_, nil} -> line |> wrap_note(max_width) |> Enum.map(&%{text: &1, left: 0, box: nil})
-        {_, item} -> item_lines(item, max_width)
+        {_, item} -> item_lines(item, index, max_width)
       end
     end)
   end
 
-  defp item_lines({indent, mark, text}, max_width) do
+  defp item_lines({indent, mark, text}, index, max_width) do
     box_left = note_width(indent)
     left = box_left + @check_room
 
@@ -150,7 +151,7 @@ defmodule Tapir.Board.CardText do
       end
 
     [
-      %{text: first, left: left, box: %{left: box_left, ticked: mark != " "}}
+      %{text: first, left: left, box: %{left: box_left, ticked: mark != " ", line: index}}
       | Enum.map(rest, &%{text: &1, left: left, box: nil})
     ]
   end

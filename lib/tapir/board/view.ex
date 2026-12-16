@@ -10,7 +10,13 @@ defmodule Tapir.Board.View do
 
   alias Tapir.Board.{Document, Ranks}
 
-  defstruct nodes: [], links: [], ranks_above: %{}, snoozed_count: 0, finished_count: 0
+  defstruct nodes: [],
+            links: [],
+            # how every task stands, shown or not, by uuid
+            standings: %{},
+            ranks_above: %{},
+            snoozed_count: 0,
+            finished_count: 0
 
   @temporary_box "temporary-group:"
 
@@ -44,6 +50,7 @@ defmodule Tapir.Board.View do
         |> drop_lone_gates(linked)
         |> Enum.map(&%{&1 | open_members: open_members[&1.id]}),
       links: links,
+      standings: Map.new(nodes, &{&1.id, Map.take(&1, [:done, :done_by_members, :cleared])}),
       ranks_above: Ranks.above(document.tasks),
       snoozed_count: Enum.count(document.tasks, & &1.snooze_until),
       finished_count: Enum.count(nodes, &finished?/1)

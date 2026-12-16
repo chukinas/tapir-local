@@ -11,6 +11,9 @@ defmodule TapirWeb.BoardComponents do
   import Tapir.Board.Layout, only: [n: 1]
 
   attr :layout, :map, required: true
+  attr :selected, :string, default: nil, doc: "the selected task's uuid"
+  attr :selected_link, :any, default: nil, doc: "the selected link's `{from, from_tag, to}`"
+  attr :problems, :map, default: %{}, doc: "why each task can't be picked, while picking"
 
   def board(assigns) do
     nodes = Enum.group_by(assigns.layout.nodes, & &1.kind)
@@ -29,6 +32,7 @@ defmodule TapirWeb.BoardComponents do
     <div
       id="board"
       phx-hook="Board"
+      data-selected={@selected}
       data-band={@layout.band && Enum.map_join([:x, :y, :w, :h], " ", &n(@layout.band[&1]))}
       class="absolute inset-0 touch-none overflow-hidden bg-base-300"
     >
@@ -63,9 +67,25 @@ defmodule TapirWeb.BoardComponents do
           </pattern>
         </defs>
         <g id="board-view">
-          <.link_line :for={link <- @links_under} link={link} />
-          <.box :for={box <- @boxes} :key={box.id} node={box} />
-          <.gate :for={gate <- @gates} :key={gate.id} node={gate} />
+          <.link_line
+            :for={link <- @links_under}
+            link={link}
+            selected={selected_link?(link, @selected_link)}
+          />
+          <.box
+            :for={box <- @boxes}
+            :key={box.id}
+            node={box}
+            selected={box.id == @selected}
+            problem={box.id != @selected && @problems[box.id]}
+          />
+          <.gate
+            :for={gate <- @gates}
+            :key={gate.id}
+            node={gate}
+            selected={gate.id == @selected}
+            problem={gate.id != @selected && @problems[gate.id]}
+          />
           <g :if={@layout.band} id="next-up-band" class="pointer-events-none">
             <rect
               x={n(@layout.band.x)}
@@ -83,24 +103,46 @@ defmodule TapirWeb.BoardComponents do
               Next up
             </text>
           </g>
-          <.link_line :for={link <- @links_over} link={link} />
+          <.link_line
+            :for={link <- @links_over}
+            link={link}
+            selected={selected_link?(link, @selected_link)}
+          />
           <.box_header :for={box <- @boxes} :key={box.id} node={box} />
         </g>
       </svg>
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
         <div id="board-cards" class="absolute top-0 left-0">
-          <.card :for={card <- @cards} :key={card.id} node={card} />
+          <.card
+            :for={card <- @cards}
+            :key={card.id}
+            node={card}
+            selected={card.id == @selected}
+            problem={card.id != @selected && @problems[card.id]}
+          />
         </div>
       </div>
     </div>
     """
   end
 
+  # A tag's lines are one link, selected together.
+  defp selected_link?(%{tag: nil} = link, ends), do: ends == {link.from, nil, link.to}
+  defp selected_link?(%{tag: tag} = link, ends), do: ends == {nil, tag, link.to}
+
   attr :link, :map, required: true
+  attr :selected, :boolean, required: true
 
   defp link_line(assigns) do
     ~H"""
-    <g class="group">
+    <g
+      class="group"
+      data-selected={@selected}
+      phx-click="select_link"
+      phx-value-from={@link.from}
+      phx-value-tag={@link.tag}
+      phx-value-to={@link.to}
+    >
       <path
         d={@link.path}
         marker-end="url(#arrow)"
@@ -108,6 +150,8 @@ defmodule TapirWeb.BoardComponents do
           "fill-none stroke-line-strong stroke-[1.5] opacity-75",
           "group-hover:stroke-signal group-hover:stroke-[2.25] group-hover:opacity-100",
           "group-hover:[marker-end:url(#arrow-active)]",
+          "group-data-selected:stroke-signal group-data-selected:stroke-3 group-data-selected:opacity-100",
+          "group-data-selected:[marker-end:url(#arrow-active)]",
           cond do
             @link.temporary -> "[stroke-dasharray:1.5_5] [stroke-linecap:round]"
             @link.tag -> "[stroke-dasharray:6_3_1.5_3]"
@@ -116,7 +160,7 @@ defmodule TapirWeb.BoardComponents do
           end
         ]}
       />
-      <path d={@link.path} class="fill-none stroke-transparent stroke-16 cursor-default">
+      <path d={@link.path} class="fill-none stroke-transparent stroke-16 cursor-pointer">
         <title>{@link.title}{link_note(@link)}</title>
       </path>
     </g>
@@ -128,25 +172,30 @@ defmodule TapirWeb.BoardComponents do
   defp link_note(%{tag: tag}), do: "  (tag: #{tag})"
 
   attr :node, :map, required: true
+  attr :selected, :boolean, required: true
+  attr :problem, :any, required: true, doc: "why it can't be picked, if it can't"
 
   defp box(assigns) do
     ~H"""
     <rect
       id={dom_id(@node)}
       {position(@node)}
+      {select_events(@node)}
       x={n(@node.x)}
       y={n(@node.y)}
       width={n(@node.w)}
       height={n(@node.h)}
       rx="11"
       class={[
-        "cursor-default stroke-[1.5]",
-        @node.snoozed && "opacity-40",
+        if(@selected, do: "stroke-3 stroke-signal", else: "stroke-[1.5]"),
+        !@node.temporary_box && "cursor-pointer",
+        (@node.snoozed or @problem) && "opacity-40",
         cond do
           @node.temporary_box -> "fill-signal-box stroke-signal/55 [stroke-dasharray:7_4]"
-          @node.temporary -> "fill-[url(#temporary-stripes)] stroke-line-strong"
-          true -> "fill-box stroke-line-strong"
+          @node.temporary -> "fill-[url(#temporary-stripes)]"
+          true -> "fill-box"
         end,
+        (!@selected and !@node.temporary_box) && "stroke-line-strong",
         @node.done && "[stroke-dasharray:4_3]"
       ]}
     />
@@ -160,7 +209,8 @@ defmodule TapirWeb.BoardComponents do
       id={dom_id(@node) <> "-header"}
       data-header-of={@node.id}
       transform={"translate(#{n(@node.x)} #{n(@node.y)})"}
-      class={["cursor-default", @node.snoozed && "opacity-40"]}
+      {select_events(@node)}
+      class={[!@node.temporary_box && "cursor-pointer", @node.snoozed && "opacity-40"]}
     >
       <g
         :if={!@node.temporary_box}
@@ -215,7 +265,12 @@ defmodule TapirWeb.BoardComponents do
           {line}
         </tspan>
       </text>
-      <.header_note lines={@node.text.details} top={@node.header.details_top} node={@node} />
+      <.header_note
+        lines={@node.text.details}
+        top={@node.header.details_top}
+        node={@node}
+        field="details"
+      />
       <line
         :if={@node.text.details != [] and @node.text.notes != []}
         x1="14"
@@ -224,7 +279,13 @@ defmodule TapirWeb.BoardComponents do
         y2={@node.header.notes_top - 9}
         class="stroke-base-300"
       />
-      <.header_note lines={@node.text.notes} top={@node.header.notes_top} node={@node} faint />
+      <.header_note
+        lines={@node.text.notes}
+        top={@node.header.notes_top}
+        node={@node}
+        field="notes"
+        faint
+      />
     </g>
     """
   end
@@ -232,12 +293,14 @@ defmodule TapirWeb.BoardComponents do
   attr :lines, :list, required: true
   attr :top, :integer, required: true
   attr :node, :map, required: true
+  attr :field, :string, required: true
   attr :faint, :boolean, default: false
 
   defp header_note(assigns) do
     ~H"""
     <g :for={{line, index} <- Enum.with_index(@lines)}>
       <text
+        phx-no-format
         x={n(23 + line.left)}
         y={@top + 2 + index * 13}
         class={[
@@ -248,13 +311,16 @@ defmodule TapirWeb.BoardComponents do
             true -> "fill-base-content"
           end
         ]}
-      >
-        {line.text}
-      </text>
+      >{line.text}</text>
       <g
         :if={line.box}
         transform={"translate(#{n(23 + line.box.left)} #{@top - 7 + index * 13})"}
-        class="stroke-ink-soft"
+        role="checkbox"
+        aria-checked={to_string(line.box.ticked)}
+        aria-label={line.text}
+        tabindex="0"
+        {item_events(@node, @field, line)}
+        class="cursor-pointer stroke-ink-soft outline-none hover:stroke-signal focus-visible:stroke-signal"
       >
         <rect
           width="10"
@@ -273,26 +339,31 @@ defmodule TapirWeb.BoardComponents do
   end
 
   attr :node, :map, required: true
+  attr :selected, :boolean, required: true
+  attr :problem, :any, required: true
 
   defp gate(assigns) do
     ~H"""
     <g
       id={dom_id(@node)}
       {position(@node)}
+      {select_events(@node)}
+      tabindex="0"
+      role="button"
+      aria-label={@node.description}
       transform={"translate(#{n(@node.x)} #{n(@node.y)})"}
-      class={["cursor-default", @node.snoozed && "opacity-40"]}
+      class={["cursor-pointer", (@node.snoozed or @problem) && "opacity-40"]}
     >
-      <title>{@node.description}</title>
+      <title>{@problem || @node.description}</title>
       <circle
         cx={n(@node.w / 2)}
         cy={n(@node.h / 2)}
         r={n(@node.w / 2 - 1)}
         class={[
-          "fill-gate stroke-[1.75]",
-          if(@node.temporary,
-            do: "stroke-signal [stroke-dasharray:7_4]",
-            else: "stroke-primary"
-          ),
+          "fill-gate",
+          if(@selected, do: "stroke-4", else: "stroke-[1.75]"),
+          if(@node.temporary or @selected, do: "stroke-signal", else: "stroke-primary"),
+          @node.temporary && "[stroke-dasharray:7_4]",
           @node.cleared && "opacity-50 [stroke-dasharray:4_3]"
         ]}
       />
@@ -319,18 +390,28 @@ defmodule TapirWeb.BoardComponents do
 
   defp first_line_offset(lines), do: "#{n((5 - (length(lines) - 1) * 9) / 14)}em"
 
+  attr :node, :map, required: true
+  attr :selected, :boolean, required: true
+  attr :problem, :any, required: true
+
   defp card(assigns) do
     ~H"""
     <div
       id={dom_id(@node)}
       {position(@node)}
-      title={@node.description}
+      {select_events(@node)}
+      tabindex="0"
+      role="group"
+      aria-label={@node.description}
+      title={@problem || @node.description}
       style={"width:#{n(@node.w)}px;height:#{n(@node.h)}px;transform:translate(#{n(@node.x)}px,#{n(@node.y)}px)"}
       class={[
-        "card pointer-events-auto absolute top-0 left-0 bg-card shadow-md",
+        "card pointer-events-auto absolute top-0 left-0 cursor-pointer bg-card shadow-md",
+        "focus-visible:outline-2 focus-visible:outline-signal",
+        @selected && "outline-3 outline-signal",
         @node.temporary &&
           "bg-[image:repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-base-content)_9%,transparent)_0_8px,transparent_8px_16px)]",
-        @node.snoozed && "opacity-40"
+        (@node.snoozed or @problem) && "opacity-40"
       ]}
     >
       <div class="card-body gap-2 p-3">
@@ -362,9 +443,16 @@ defmodule TapirWeb.BoardComponents do
             <div :for={line <- @node.text.title} class="whitespace-pre">{line}</div>
           </div>
         </div>
-        <.card_note :if={@node.text.details != []} lines={@node.text.details} />
+        <.card_note
+          :if={@node.text.details != []}
+          node={@node}
+          field="details"
+          lines={@node.text.details}
+        />
         <.card_note
           :if={@node.text.notes != []}
+          node={@node}
+          field="notes"
           lines={@node.text.notes}
           class={["opacity-70", @node.text.details != [] && "border-t border-base-300 pt-2"]}
         />
@@ -373,6 +461,8 @@ defmodule TapirWeb.BoardComponents do
     """
   end
 
+  attr :node, :map, required: true
+  attr :field, :string, required: true
   attr :lines, :list, required: true
   attr :class, :any, default: nil
 
@@ -384,9 +474,13 @@ defmodule TapirWeb.BoardComponents do
         class="relative h-[13px]"
         style={"padding-left:#{n(line.left)}px"}
       >
-        <span
+        <button
           :if={line.box}
-          class="checkbox absolute top-px size-[11px] cursor-default rounded-sm p-px"
+          type="button"
+          role="checkbox"
+          aria-label={line.text}
+          {item_events(@node, @field, line)}
+          class="checkbox absolute top-px size-[11px] rounded-sm p-px"
           style={"left:#{n(line.box.left)}px"}
           aria-checked={to_string(line.box.ticked)}
         /><span class="whitespace-pre">{line.text}</span>
@@ -404,6 +498,19 @@ defmodule TapirWeb.BoardComponents do
       "data-y" => n(node.y),
       "data-w" => n(node.w),
       "data-h" => n(node.h)
+    }
+  end
+
+  # A temporary group is only drawn: there is no task to select.
+  defp select_events(%{temporary_box: true}), do: %{}
+  defp select_events(node), do: %{"phx-click" => "select", "phx-value-uuid" => node.id}
+
+  defp item_events(node, field, line) do
+    %{
+      "phx-click" => "toggle_item",
+      "phx-value-uuid" => node.id,
+      "phx-value-field" => field,
+      "phx-value-line" => line.box.line
     }
   end
 

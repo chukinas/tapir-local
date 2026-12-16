@@ -1,7 +1,7 @@
 defmodule Tapir.Board do
   @moduledoc """
   An open board: the checklist joined with one bid, or a from-scratch bid on
-  its own. Open one, change its `document`, then `save/1` it.
+  its own. Open one, then `edit/2` it.
 
   Errors are `{:error, reason}`, where the reason is a message saying why a
   file can't be read as a board, `:invalid_name`, `:already_exists`,
@@ -21,10 +21,15 @@ defmodule Tapir.Board do
     :bid_text,
     from_scratch: false,
     checklist_extras: nil,
-    orphan_count: 0
+    orphan_count: 0,
+    # the documents before each edit, latest first
+    history: []
   ]
 
   def list_bids(storage \\ Storage.default()), do: Storage.list_bids(storage)
+
+  # How many edits can be undone.
+  @history_length 40
 
   @doc "The checklist fresh, with no bid open."
   def open_checklist(storage \\ Storage.default(), options \\ []) do
@@ -108,18 +113,41 @@ defmodule Tapir.Board do
   end
 
   @doc """
-  Marks a task done or open and saves. When something else has changed the
-  files, the change is made to what they hold by then.
+  Changes the board and saves it. `change` takes the document and returns the
+  changed one, or `{:error, message}` (see `Tapir.Board.Edits`). When
+  something else has changed the files, the change is made to what they hold
+  by then, and only it can be undone.
   """
-  def set_done(%__MODULE__{bid_name: name} = board, uuid, done?) when is_binary(name) do
-    with {:error, :changed_on_disk} <- save_done(board, uuid, done?),
+  def edit(%__MODULE__{bid_name: name} = board, change) when is_binary(name) do
+    with {:error, :changed_on_disk} <- try_edit(board, change),
          {:ok, board} <- open_bid(name, board.storage) do
-      save_done(board, uuid, done?)
+      try_edit(board, change)
     end
   end
 
-  defp save_done(board, uuid, done?) do
-    save(%{board | document: Document.set_done(board.document, uuid, done?)})
+  defp try_edit(board, change) do
+    reading(fn ->
+      with %Document{} = changed <- change.(board.document) do
+        document = Document.settle!(changed)
+
+        if Document.to_json(document) == Document.to_json(board.document) do
+          {:ok, board}
+        else
+          history = Enum.take([board.document | board.history], @history_length)
+          save(%{board | document: document, history: history})
+        end
+      end
+    end)
+  end
+
+  @doc "Marks a task done or open and saves."
+  def set_done(board, uuid, done?), do: edit(board, &Document.set_done(&1, uuid, done?))
+
+  @doc "Takes back the latest edit and saves."
+  def undo(%__MODULE__{history: []} = board), do: {:ok, board}
+
+  def undo(%__MODULE__{history: [document | history]} = board) do
+    save(%{board | document: document, history: history})
   end
 
   @doc "Whether the board holds job changes with no bid file to go to."

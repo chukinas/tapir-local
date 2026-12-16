@@ -347,6 +347,19 @@ defmodule Tapir.Board.Document do
     %{document | tasks: tasks}
   end
 
+  @doc """
+  Reads an edited board back through the rules on load, so it ends up as it
+  would after a save. Raises `InvalidFileError` when it breaks one.
+  """
+  def settle!(%__MODULE__{} = document) do
+    checklist_groups =
+      for task <- document.tasks, task.checklist_group, into: %{} do
+        {task.uuid, task.checklist_group}
+      end
+
+    document |> to_json() |> load!(checklist_groups: checklist_groups)
+  end
+
   ## Writing
 
   @doc "The whole board as one JSON object."

@@ -163,6 +163,51 @@ window below the bar.
   it left the board, its box keeps its place; failing that, whatever was
   nearest the middle of the view does.
 
+**Editing on the board.** Every change saves at once. These work as section 6
+describes, with the differences given here.
+
+- **Selecting.** Clicking a task, box or gate selects it: its details open on
+  the right and its buttons rise at the bottom. Clicking it again, empty board
+  or the details' **×**, or pressing Escape, closes them.
+- **The details** hold the description with its tick box, **Type** (Task or
+  Gate), **Group**, **Width** and **Tags** for a task, **Hide when cleared**
+  for a gate, the **In** and **Out** links, the permanent note, and the notes
+  with their *list in notes panel* tick. A text box saves as the cursor leaves
+  it. Escape in one puts its saved text back.
+- **Group** puts a task in a box, or takes it out, and **Add** beside it makes
+  a new task inside the selected one.
+- **GIVEN** a checklist task sits in a temporary box, **WHEN** it is taken out
+  or the box is deleted, **THEN** it goes back to its permanent box.
+- **The buttons** are **Add Prerequisite**, **Add Dependent**, **Temporary**
+  and **Delete**, for a task, a box and a gate alike.
+- **GIVEN** **Add Prerequisite**, **Add Dependent** or **Put in a box…** is
+  clicked, **WHEN** the link bar opens, **THEN** whatever can't be picked is
+  dimmed, and its tooltip says why. Clicking a task on the board or in the
+  bar's matches picks it, and **Create** or Enter makes a new one of the name
+  typed. Add Prerequisite offers the tags tasks carry too. Cancel or Escape
+  goes back to the task.
+- **Delete** turns red on the first click and says above it what it will do,
+  and for a checklist task that it goes for every bid. The second click
+  deletes.
+- **GIVEN** a deleted task's links are rejoined, **WHEN** the task or either
+  link belongs to this job only, **THEN** the rejoined link does too. A
+  tag-link into the deleted task is rejoined as a tag-link.
+- **Links.** Clicking a link selects it and opens a card naming its ends, with
+  **Permanent** or **Temporary**, and **Delete link**. A tag's lines are
+  selected together, and act as the one tag-link they stand for.
+- **Checklist items** in the notes on cards and boxes tick with a click.
+- **Adding.** The round **+** at the bottom, or N, adds a task and selects it,
+  ready for its name to be typed.
+- **Permanent mode** in the bar turns red while on, with a red frame around
+  the window. While it is off, new tasks and links are temporary.
+- **Undo** in the bar, or Ctrl+Z outside a text box, takes back the latest
+  change, up to 40 of them since the page opened. Ticks count as changes.
+- **GIVEN** something else changed the bid or the checklist since the page
+  read it, **WHEN** an edit is made, **THEN** the edit is made to the files as
+  they are, and Undo reaches back to that point only.
+- The keys are N, Delete, Escape and Ctrl+Z, and in the text boxes those
+  listed under "Keyboard shortcuts" (section 9).
+
 **The list**, `/bids/<name>/list`, shows the same bid as a plain list. **List**
 and **Board**, at the right of the bar, switch between the two.
 

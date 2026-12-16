@@ -1,0 +1,195 @@
+// A text box in the task details. It saves as the cursor leaves it, and takes
+// the checklist and line keys in "Keyboard shortcuts" in docs/requirements.md.
+
+const MARKER = /^( *)- \[([ xX])\]( ?)/
+
+export const TextBox = {
+  mounted() {
+    this.saved = this.el.dataset.saved
+    this.el.value = this.saved
+    this.size()
+
+    this.el.addEventListener("input", () => this.size())
+    this.el.addEventListener("blur", () => this.save())
+    this.el.addEventListener("keydown", (event) => this.onKeyDown(event))
+    if (this.isNote()) this.el.addEventListener("click", (event) => this.onClick(event))
+
+    if (this.el.dataset.focus !== undefined) {
+      this.el.focus({preventScroll: true})
+      if (this.el.dataset.fresh !== undefined) this.el.select()
+    }
+  },
+
+  updated() {
+    const {saved} = this.el.dataset
+    if (saved === this.saved) return
+    const untouched = this.el.value === this.saved
+    this.saved = saved
+    if (untouched || document.activeElement !== this.el) this.el.value = saved
+    this.size()
+  },
+
+  isNote() {
+    return this.el.dataset.field !== "description"
+  },
+
+  size() {
+    this.el.style.height = "auto"
+    this.el.style.height = `${Math.min(320, this.el.scrollHeight + 2)}px`
+  },
+
+  save() {
+    const {uuid, field, saved} = this.el.dataset
+    // A task keeps its old name rather than have none.
+    if (!this.isNote() && !this.el.value.trim()) this.el.value = saved
+    if (this.el.value !== saved) this.pushEvent("set_text", {uuid, field, value: this.el.value})
+    else if (this.el.dataset.fresh !== undefined) this.pushEvent("keep_fresh", {})
+    this.size()
+  },
+
+  onKeyDown(event) {
+    if (event.isComposing) return
+    const key = event.key.toLowerCase()
+    const control = event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+    const bare = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+
+    if (key === "escape") {
+      // A task just added goes with its name untyped: the page handles that.
+      const fresh = this.el.dataset.fresh !== undefined
+      this.el.value = this.el.dataset.saved
+      if (fresh) return
+      event.stopPropagation()
+      this.el.blur()
+    } else if (control && (key === "j" || key === "k")) {
+      event.preventDefault()
+      this.moveLine(key === "j")
+    } else if (!this.isNote()) {
+      const next = this.el.dataset.next && document.getElementById(this.el.dataset.next)
+      if (key === "enter") {
+        event.preventDefault()
+        this.el.blur()
+      } else if (key === "tab" && bare && next) {
+        event.preventDefault()
+        next.focus()
+      }
+    } else if (key === "enter" && control) {
+      event.preventDefault()
+      this.el.blur()
+    } else if (key === "l" && control) {
+      event.preventDefault()
+      this.toggleMarker()
+    } else if (key === "enter" && bare) {
+      this.continueChecklist(event)
+    }
+  },
+
+  // Types over a range the way a person would, so the box's own undo works.
+  type(text, start, end) {
+    this.el.focus()
+    this.el.setSelectionRange(start, end)
+    if (!document.execCommand(text ? "insertText" : "delete", false, text)) {
+      this.el.setRangeText(text, start, end, "end")
+      this.size()
+    }
+  },
+
+  lineStart(position) {
+    return this.el.value.lastIndexOf("\n", position - 1) + 1
+  },
+
+  // To the end of the next line, or of the line above.
+  moveLine(down) {
+    const {value} = this.el
+    const position = down ? this.el.selectionEnd : this.el.selectionStart
+    let to
+    if (down) {
+      const end = value.indexOf("\n", position)
+      const next = end < 0 ? -1 : value.indexOf("\n", end + 1)
+      to = end < 0 || next < 0 ? value.length : next
+    } else {
+      to = Math.max(0, this.lineStart(position) - 1)
+    }
+    this.el.setSelectionRange(to, to)
+  },
+
+  // Ctrl+L: a plain line becomes an item; an item is ticked or unticked.
+  toggleMarker() {
+    const {selectionStart: start, selectionEnd: end, value} = this.el
+    const line = this.lineStart(start)
+    const marker = MARKER.exec(value.slice(line))
+    const at = marker ? line + marker[1].length + 3 : line
+    const length = marker ? 2 + marker[3].length : 0
+    const text = marker ? `${marker[2] === " " ? "x" : " "}] ` : "- [ ] "
+    const move = (position) => position >= at + length ? position + text.length - length : position
+    this.type(text, at, at + length)
+    this.el.setSelectionRange(move(start), move(end))
+  },
+
+  // Enter on an item starts the next one; on an empty item it ends the list.
+  continueChecklist(event) {
+    const {value} = this.el
+    let {selectionStart: start, selectionEnd: end} = this.el
+    const markerEnd = (line) => {
+      const marker = /^ *- \[[ xX]\] /.exec(value.slice(line))
+      return marker ? line + marker[0].length : -1
+    }
+    const line = this.lineStart(start)
+    const textStart = markerEnd(line)
+    if (textStart < 0) return
+    event.preventDefault()
+
+    const lineEnd = value.indexOf("\n", line) < 0 ? value.length : value.indexOf("\n", line)
+    if (start === end && end === textStart && lineEnd === textStart && value.slice(0, end).endsWith("[ ] ")) {
+      this.type("\n", line, end)
+    } else if (end < textStart) {
+      // Before the item's own text: an empty item goes in above it.
+      this.type("- [ ] \n", line, line)
+      const position = textStart + "- [ ] \n".length
+      this.el.setSelectionRange(position, position)
+    } else {
+      const last = this.lineStart(end)
+      if (last > line && end < markerEnd(last)) end = markerEnd(last)
+      this.type("\n- [ ] ", Math.max(start, textStart), end)
+    }
+  },
+
+  // A click between an item's brackets ticks or unticks it.
+  onClick(event) {
+    const {selectionStart: position, selectionEnd: end, value} = this.el
+    if (event.detail !== 1 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
+    if (position !== end) return
+    const line = this.lineStart(position)
+    const marker = MARKER.exec(value.slice(line))
+    if (!marker) return
+    const at = line + marker[1].length + 3
+    if (position !== at && position !== at + 1) return
+    this.type(marker[2] === " " ? "x" : " ", at, at + 1)
+    this.el.setSelectionRange(position, position)
+  },
+}
+
+// The page's own keys, which act while the cursor is outside every text field.
+export const BidKeys = {
+  mounted() {
+    this.onKeyDown = (event) => {
+      const typing = event.target.closest?.("input, textarea, select, [contenteditable]")
+      if (event.key === "Escape") return this.pushEvent("escape", {})
+      if (typing) return
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z") {
+        event.preventDefault()
+        return this.pushEvent("undo", {})
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+      if (event.key === "Delete") this.pushEvent("delete_selected", {})
+      else if (event.key.toLowerCase() === "n") {
+        event.preventDefault()
+        this.pushEvent("add_task", {})
+      }
+    }
+    window.addEventListener("keydown", this.onKeyDown)
+  },
+
+  destroyed() {
+    window.removeEventListener("keydown", this.onKeyDown)
+  },
+}

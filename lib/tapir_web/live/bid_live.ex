@@ -1,18 +1,29 @@
 defmodule TapirWeb.BidLive do
-  @moduledoc "One bid: its tasks on the board, or as a plain list, ticked off one by one."
+  @moduledoc """
+  One bid: its tasks on the board, where they are edited, or as a plain list
+  to tick off. Every change saves at once.
+  """
   use TapirWeb, :live_view
 
   import TapirWeb.BoardComponents
   import TapirWeb.BoardMessages
+  import TapirWeb.EditComponents
 
   alias Tapir.Board
-  alias Tapir.Board.{Layout, TaskList, View}
+  alias Tapir.Board.{Document, Edits, Layout, Task, TaskList, View}
+
+  # How many tasks, and how many tags, the link bar offers at once.
+  @hits 8
 
   @impl true
   def mount(%{"name" => name}, _session, socket) do
     case Board.open_bid(name) do
       {:ok, board} ->
-        {:ok, assign(socket, page_title: name, board: board, hide_done: true, hide_snoozed: true)}
+        {:ok,
+         socket
+         |> assign(page_title: name, board: board, hide_done: true, hide_snoozed: true)
+         |> assign(permanent: false, status: "", query: "", width_resets: 0)
+         |> select_nothing()}
 
       {:error, reason} ->
         {:ok,
@@ -22,8 +33,29 @@ defmodule TapirWeb.BidLive do
     end
   end
 
+  # `selected` is a task's uuid, `selected_link` a link's ends. `picking` is
+  # under way while the next click names a task's neighbour or its box.
+  # `fresh` is the task just added, until it is named.
+  defp select_nothing(socket) do
+    assign(socket,
+      selected: nil,
+      selected_link: nil,
+      picking: nil,
+      fresh: nil,
+      armed: false,
+      tags: nil,
+      show_details: false
+    )
+  end
+
+  defp select(socket, uuid), do: socket |> select_nothing() |> assign(selected: uuid)
+
   @impl true
-  def handle_params(_params, _uri, socket), do: {:noreply, show_bid(socket)}
+  def handle_params(_params, _uri, socket) do
+    {:noreply, socket |> select_nothing() |> show_bid()}
+  end
+
+  ## Views
 
   @impl true
   def handle_event("toggle_done", _params, socket) do
@@ -34,12 +66,373 @@ defmodule TapirWeb.BidLive do
     {:noreply, socket |> update(:hide_snoozed, &not/1) |> show_bid()}
   end
 
-  def handle_event("set_done", %{"uuid" => uuid, "done" => done}, socket) do
-    case Board.set_done(socket.assigns.board, uuid, done == "true") do
-      {:ok, board} -> {:noreply, socket |> clear_flash() |> assign(board: board) |> show_bid()}
-      {:error, reason} -> {:noreply, put_flash(socket, :error, message(reason))}
+  def handle_event("toggle_permanent", _params, socket) do
+    permanent? = not socket.assigns.permanent and not socket.assigns.board.from_scratch
+
+    status =
+      if permanent?,
+        do: "Permanent mode: new tasks and links join the checklist for every bid.",
+        else: "Temporary mode: new tasks and links belong to this job only."
+
+    {:noreply, assign(socket, permanent: permanent?, status: status)}
+  end
+
+  ## Selecting
+
+  # While picking, a click names the task to link to, or the box.
+  def handle_event("select", %{"uuid" => uuid}, %{assigns: %{picking: %{} = picking}} = socket) do
+    {:noreply, pick(socket, picking, uuid)}
+  end
+
+  def handle_event("select", %{"uuid" => uuid}, socket) do
+    selected = if socket.assigns.selected == uuid, do: nil, else: uuid
+    {:noreply, socket |> select(selected) |> show_bid()}
+  end
+
+  def handle_event("select_link", %{"to" => to} = params, %{assigns: %{picking: nil}} = socket) do
+    {:noreply,
+     socket |> select_nothing() |> assign(selected_link: link_ends(params, to)) |> show_bid()}
+  end
+
+  def handle_event("select_link", _params, socket), do: {:noreply, socket}
+
+  def handle_event("deselect", _params, socket) do
+    {:noreply, socket |> select_nothing() |> show_bid()}
+  end
+
+  # Closes what's open, innermost first. A task just added goes with it.
+  def handle_event("escape", _params, socket) do
+    case socket.assigns do
+      %{tags: tags} when tags != nil ->
+        {:noreply, assign(socket, tags: nil)}
+
+      %{picking: %{uuid: uuid}} ->
+        {:noreply, socket |> select(uuid) |> show_bid()}
+
+      %{fresh: fresh} when fresh != nil ->
+        {:noreply, socket |> select_nothing() |> undo("")}
+
+      %{selected: nil, selected_link: nil} ->
+        {:noreply, socket}
+
+      _ ->
+        {:noreply, socket |> select_nothing() |> show_bid()}
     end
   end
+
+  def handle_event("show_selected", _params, socket) do
+    uuid = socket.assigns.selected
+    socket = socket |> assign(hide_snoozed: false) |> show_bid()
+
+    socket =
+      if uuid in socket.assigns.drawn,
+        do: socket,
+        else: socket |> assign(hide_done: false) |> show_bid()
+
+    {:noreply, push_event(socket, "centre", %{uuid: uuid})}
+  end
+
+  ## Adding
+
+  def handle_event("add_task", _params, %{assigns: %{live_action: :board}} = socket) do
+    task = new_task(socket, "New task")
+
+    {:noreply,
+     edit(socket, &Edits.add_task(&1, task), fn socket ->
+       socket
+       |> select(task.uuid)
+       |> assign(fresh: task.uuid, status: "Task added. Type its name.")
+       |> push_event("centre", %{uuid: task.uuid})
+     end)}
+  end
+
+  def handle_event("add_task", _params, socket), do: {:noreply, socket}
+
+  def handle_event("add_inside", %{"uuid" => uuid, "name" => name}, socket) do
+    if String.trim(name) == "" do
+      {:noreply, socket}
+    else
+      task = new_task(socket, name)
+
+      change = fn document ->
+        document |> Edits.add_task(task) |> Edits.set_group(task.uuid, uuid)
+      end
+
+      {:noreply,
+       edit(socket, change, &assign(&1, status: "Added #{name(&1, task.uuid)} to the box."))}
+    end
+  end
+
+  # Until its name is saved, Escape takes a new task away again.
+  def handle_event("keep_fresh", _params, socket), do: {:noreply, assign(socket, fresh: nil)}
+
+  ## Editing the selected task
+
+  def handle_event("set_done", %{"uuid" => uuid, "done" => done} = params, socket) do
+    done? = done == "true"
+
+    socket =
+      edit(socket, &Document.set_done(&1, uuid, done?), fn socket ->
+        assign(socket,
+          status: if(done?, do: "Completed ", else: "Reopened ") <> name(socket, uuid)
+        )
+      end)
+
+    # Ticked off on the board, a task takes its details with it.
+    gone? = socket.assigns.selected == uuid and uuid not in socket.assigns.drawn
+
+    {:noreply,
+     if(gone? and not is_map_key(params, "keep"),
+       do: socket |> select_nothing() |> show_bid(),
+       else: socket
+     )}
+  end
+
+  def handle_event("set_text", %{"uuid" => uuid, "field" => field, "value" => value}, socket) do
+    change =
+      case field do
+        "description" -> &Edits.set_description(&1, uuid, value)
+        "notes" -> &Edits.set_notes(&1, uuid, value)
+        "details" -> &Edits.set_details(&1, uuid, value)
+      end
+
+    {:noreply, edit(socket, change, &assign(&1, status: "Saved."))}
+  end
+
+  def handle_event("toggle_item", %{"uuid" => uuid, "field" => field, "line" => line}, socket) do
+    field = if field == "details", do: :details, else: :notes
+    {:noreply, edit(socket, &Edits.toggle_item(&1, uuid, field, String.to_integer(line)))}
+  end
+
+  def handle_event("set_pinned", %{"uuid" => uuid, "on" => on}, socket) do
+    {:noreply, edit(socket, &Edits.set_pinned(&1, uuid, on == "true"))}
+  end
+
+  def handle_event("set_hide_when_cleared", %{"uuid" => uuid, "on" => on}, socket) do
+    {:noreply, edit(socket, &Edits.set_hide_when_cleared(&1, uuid, on == "true"))}
+  end
+
+  def handle_event("set_temporary", %{"uuid" => uuid, "on" => on}, socket) do
+    {:noreply, edit(socket, &Edits.set_temporary(&1, uuid, on == "true"))}
+  end
+
+  def handle_event("set_gate", %{"uuid" => uuid, "gate" => gate}, socket) do
+    {:noreply, edit(socket, &Edits.set_gate(&1, uuid, gate == "true"))}
+  end
+
+  def handle_event("set_width", %{"uuid" => uuid, "width" => width}, socket) do
+    case Integer.parse(width) do
+      {width, ""} when width > 0 -> {:noreply, edit(socket, &Edits.set_width(&1, uuid, width))}
+      # a new box in its place shows the width the task still has
+      _ -> {:noreply, update(socket, :width_resets, &(&1 + 1))}
+    end
+  end
+
+  def handle_event("leave_box", %{"uuid" => uuid}, socket) do
+    {:noreply, edit(socket, &Edits.set_group(&1, uuid, nil))}
+  end
+
+  def handle_event("add_permanent_note", _params, socket) do
+    {:noreply, assign(socket, show_details: true)}
+  end
+
+  # A tag taken off stays on offer until the picker closes.
+  def handle_event("open_tags", _params, socket) do
+    {:noreply, assign(socket, tags: Edits.tags(socket.assigns.board.document))}
+  end
+
+  def handle_event("close_tags", _params, socket), do: {:noreply, assign(socket, tags: nil)}
+
+  def handle_event("toggle_tag", %{"tag" => tag}, %{assigns: %{selected: uuid}} = socket) do
+    change = fn document ->
+      task = Edits.task(document, uuid)
+
+      if task && tag in task.tags,
+        do: Edits.remove_tag(document, uuid, tag),
+        else: Edits.add_tag(document, uuid, tag)
+    end
+
+    {:noreply, edit(socket, change)}
+  end
+
+  def handle_event("add_tag", %{"tag" => tag}, %{assigns: %{selected: uuid}} = socket) do
+    {:noreply,
+     edit(socket, &Edits.add_tag(&1, uuid, tag), fn socket ->
+       tags = (socket.assigns.tags || []) ++ Edits.tags(socket.assigns.board.document)
+       assign(socket, tags: tags |> Enum.uniq() |> Enum.sort_by(&String.downcase/1))
+     end)}
+  end
+
+  ## Picking a neighbour or a box
+
+  def handle_event("pick", %{"kind" => kind}, %{assigns: %{selected: uuid}} = socket)
+      when is_binary(uuid) do
+    kind = %{"before" => :before, "after" => :after, "box" => :box}[kind]
+
+    {:noreply,
+     socket
+     |> select_nothing()
+     |> assign(picking: %{kind: kind, uuid: uuid}, query: "")
+     |> show_bid()}
+  end
+
+  def handle_event("search", %{"query" => query}, socket) do
+    {:noreply, assign(socket, query: query)}
+  end
+
+  def handle_event("pick_tag", %{"tag" => tag}, %{assigns: %{picking: %{uuid: uuid}}} = socket) do
+    temporary? = not socket.assigns.permanent
+
+    {:noreply,
+     edit(socket, &Edits.add_tag_link(&1, uuid, tag, temporary?), fn socket ->
+       socket
+       |> select(uuid)
+       |> assign(status: "Linked the tag “#{tag}” to #{name(socket, uuid)}.")
+     end)}
+  end
+
+  def handle_event("create_picked", %{"query" => query}, socket) do
+    %{picking: picking, permanent: permanent?} = socket.assigns
+
+    if picking == nil or String.trim(query) == "" do
+      {:noreply, socket}
+    else
+      %{kind: kind, uuid: uuid} = picking
+      task = new_task(socket, query)
+
+      change = fn document ->
+        if kind == :box,
+          do: document |> Edits.add_task(task) |> Edits.set_group(uuid, task.uuid),
+          else: Edits.add_linked_task(document, task, uuid, kind, not permanent?)
+      end
+
+      {:noreply,
+       edit(socket, change, fn socket ->
+         socket
+         |> select(task.uuid)
+         |> assign(status: "Added #{name(socket, task.uuid)}.")
+         |> push_event("centre", %{uuid: task.uuid})
+       end)}
+    end
+  end
+
+  ## Links
+
+  def handle_event("remove_link", %{"to" => to} = params, socket) do
+    {:noreply,
+     edit(
+       socket,
+       &Edits.remove_link(&1, link_ends(params, to)),
+       &assign(&1, status: "Deleted the link.")
+     )}
+  end
+
+  def handle_event("set_link_temporary", %{"on" => on}, socket) do
+    ends = socket.assigns.selected_link
+    {:noreply, edit(socket, &Edits.set_link_temporary(&1, ends, on == "true"))}
+  end
+
+  ## Deleting and undoing
+
+  # The button's first click arms it, the second deletes.
+  def handle_event("delete_clicked", _params, %{assigns: %{armed: false}} = socket) do
+    {:noreply, assign(socket, armed: true)}
+  end
+
+  def handle_event("delete_clicked", _params, socket), do: {:noreply, delete_selected(socket)}
+
+  # The Delete key acts only on what is on the board.
+  def handle_event("delete_selected", _params, socket) do
+    %{selected: uuid, selected_link: ends, drawn: drawn} = socket.assigns
+
+    if ends != nil or uuid in drawn,
+      do: {:noreply, delete_selected(socket)},
+      else: {:noreply, socket}
+  end
+
+  def handle_event("undo", _params, socket),
+    do: {:noreply, undo(socket, "Undid the last change.")}
+
+  defp delete_selected(%{assigns: %{selected_link: ends}} = socket) when ends != nil do
+    edit(socket, &Edits.remove_link(&1, ends), fn socket ->
+      socket |> select_nothing() |> assign(status: "Deleted the link. Ctrl+Z to undo.")
+    end)
+  end
+
+  defp delete_selected(%{assigns: %{selected: uuid}} = socket) when is_binary(uuid) do
+    name = name(socket, uuid)
+
+    edit(socket, &Edits.delete(&1, uuid), fn socket ->
+      socket |> select_nothing() |> assign(status: "Deleted #{name}. Ctrl+Z to undo.")
+    end)
+  end
+
+  defp delete_selected(socket), do: socket
+
+  defp undo(%{assigns: %{board: %{history: []}}} = socket, _status) do
+    assign(socket, status: "Nothing left to undo.")
+  end
+
+  defp undo(socket, status) do
+    case Board.undo(socket.assigns.board) do
+      {:ok, board} ->
+        socket |> clear_flash() |> assign(board: board, fresh: nil, status: status) |> show_bid()
+
+      {:error, :changed_on_disk} ->
+        put_flash(
+          socket,
+          :error,
+          "Can't undo: something else changed the files since. Reload the page to see them."
+        )
+
+      {:error, reason} ->
+        put_flash(socket, :error, message(reason))
+    end
+  end
+
+  ## Helpers
+
+  # Makes a change, saves it and draws the board again. `then` runs on success.
+  defp edit(socket, change, then \\ & &1) do
+    case Board.edit(socket.assigns.board, change) do
+      {:ok, board} ->
+        socket
+        |> clear_flash()
+        |> assign(board: board, fresh: nil, armed: false, status: "")
+        |> then.()
+        |> show_bid()
+
+      {:error, reason} ->
+        put_flash(socket, :error, message(reason))
+    end
+  end
+
+  defp pick(socket, %{kind: :box, uuid: uuid}, box) do
+    edit(socket, &Edits.set_group(&1, uuid, box), fn socket ->
+      socket
+      |> select(uuid)
+      |> assign(status: "Put #{name(socket, uuid)} inside #{name(socket, box)}.")
+    end)
+  end
+
+  defp pick(socket, %{kind: side, uuid: uuid}, other) do
+    temporary? = not socket.assigns.permanent
+
+    edit(socket, &Edits.add_link(&1, uuid, side, other, temporary?), fn socket ->
+      socket
+      |> select(uuid)
+      |> assign(status: "Linked #{name(socket, uuid)} and #{name(socket, other)}.")
+    end)
+  end
+
+  defp new_task(socket, name) do
+    %Task{uuid: Edits.new_uuid(), description: name, temporary: not socket.assigns.permanent}
+  end
+
+  defp name(socket, uuid), do: Edits.name(socket.assigns.board.document, uuid)
+
+  defp link_ends(%{"tag" => tag}, to) when tag != "", do: {nil, tag, to}
+  defp link_ends(%{"from" => from}, to), do: {from, nil, to}
 
   defp show_bid(socket) do
     %{board: %{document: document}, hide_done: hide_done, hide_snoozed: hide_snoozed} =
@@ -49,18 +442,99 @@ defmodule TapirWeb.BidLive do
     sections = TaskList.sections(document)
     {done, total} = TaskList.progress(sections)
 
-    assign(socket,
+    socket
+    |> drop_what_is_gone(document)
+    |> assign(
       sections: sections,
       done: done,
       total: total,
       finished_count: view.finished_count,
       snoozed_count: view.snoozed_count,
+      standings: view.standings,
+      drawn: MapSet.new(view.nodes, & &1.id),
       board_layout: if(socket.assigns.live_action == :board, do: Layout.new(view))
     )
+    |> assign_problems()
+  end
+
+  # An undo, or another page, may have taken away what was selected.
+  defp drop_what_is_gone(socket, document) do
+    %{selected: selected, selected_link: ends, picking: picking} = socket.assigns
+    gone? = fn uuid -> uuid != nil and Edits.task(document, uuid) == nil end
+
+    if gone?.(selected) or gone?.(picking && picking.uuid) or
+         (ends != nil and Edits.link(document, ends) == nil),
+       do: select_nothing(socket),
+       else: socket
+  end
+
+  # Why each task can't be picked, while picking.
+  defp assign_problems(%{assigns: %{picking: nil}} = socket), do: assign(socket, problems: %{})
+
+  defp assign_problems(%{assigns: %{picking: %{kind: kind, uuid: uuid}}} = socket) do
+    document = socket.assigns.board.document
+
+    problems =
+      if kind == :box do
+        for task <- document.tasks,
+            problem = Edits.group_problem(document, uuid, task.uuid),
+            into: %{},
+            do: {task.uuid, problem}
+      else
+        Edits.link_problems(document, uuid, kind)
+      end
+
+    assign(socket, problems: problems)
+  end
+
+  # The tasks and tags the link bar offers for what is typed.
+  defp hits(%{board: %{document: document}, picking: picking, query: query} = assigns) do
+    wanted = query |> String.trim() |> String.downcase()
+    matches? = &String.contains?(String.downcase(&1), wanted)
+
+    {tasks, more} =
+      document.tasks
+      |> Enum.filter(&(matches?.(&1.description) and not is_map_key(assigns.problems, &1.uuid)))
+      |> Enum.split(@hits)
+
+    tags =
+      for tag <- Edits.tags(document),
+          picking.kind == :before,
+          matches?.(tag),
+          not Edits.tag_linked?(document, picking.uuid, tag),
+          do: tag
+
+    %{
+      tasks:
+        for task <- tasks do
+          %{uuid: task.uuid, description: task.description, remark: remark(task, assigns)}
+        end,
+      more: length(more),
+      tags: Enum.take(tags, @hits)
+    }
+  end
+
+  defp remark(task, assigns) do
+    box = if task.group, do: Edits.task(assigns.board.document, task.group).description
+
+    [
+      box && "in #{box}",
+      task.gate && "gate",
+      assigns.standings[task.uuid].done && "done",
+      task.uuid not in assigns.drawn && "hidden"
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(" · ")
   end
 
   @impl true
   def render(assigns) do
+    assigns =
+      assign(assigns,
+        task: assigns.selected && Edits.task(assigns.board.document, assigns.selected),
+        link: assigns.selected_link && Edits.link(assigns.board.document, assigns.selected_link)
+      )
+
     ~H"""
     <Layouts.app flash={@flash} full_window={@live_action == :board}>
       <:bar>
@@ -77,7 +551,29 @@ defmodule TapirWeb.BidLive do
           contains a loop
         </span>
         <div class="ml-auto flex flex-wrap items-center gap-1">
+          <.bar_button
+            id="undo"
+            phx-click="undo"
+            disabled={@board.history == []}
+            title="Undo the last change (Ctrl+Z)"
+          >
+            Undo
+          </.bar_button>
           <%= if @live_action == :board do %>
+            <.bar_button
+              id="permanent-mode"
+              phx-click="toggle_permanent"
+              aria-pressed={to_string(@permanent)}
+              disabled={@board.from_scratch}
+              title={
+                if @permanent,
+                  do: "New tasks and links join the checklist for every bid. Click to stop",
+                  else: "Make new tasks and links join the checklist for every bid"
+              }
+              class="aria-pressed:bg-error"
+            >
+              Permanent mode
+            </.bar_button>
             <.bar_button
               id="fit-next-up"
               phx-click={JS.dispatch("board:fit-next-up", to: "#board")}
@@ -123,6 +619,8 @@ defmodule TapirWeb.BidLive do
         </div>
       </:bar>
 
+      <div id="bid-keys" phx-hook="BidKeys" role="status" class="sr-only">{@status}</div>
+
       <p
         :if={@total == 0}
         id="no-tasks"
@@ -131,7 +629,53 @@ defmodule TapirWeb.BidLive do
         This bid has no tasks yet.
       </p>
 
-      <.board :if={@live_action == :board and @board_layout.nodes != []} layout={@board_layout} />
+      <%= if @live_action == :board do %>
+        <.board
+          :if={@board_layout.nodes != []}
+          layout={@board_layout}
+          selected={@selected || (@picking && @picking.uuid)}
+          selected_link={@selected_link}
+          problems={@problems}
+        />
+        <button
+          :if={!@task and !@picking}
+          id="add-task"
+          type="button"
+          phx-click="add_task"
+          title="Add a task (N)"
+          aria-label="Add a task"
+          class="btn absolute bottom-4 left-1/2 z-10 btn-circle -translate-x-1/2 border-0 bg-info text-white shadow-xl btn-xl hover:scale-105 hover:brightness-110"
+        >
+          <.icon name="hero-plus" class="size-8" />
+        </button>
+        <%= if @task do %>
+          <.details_panel
+            document={@board.document}
+            task={@task}
+            standing={@standings[@task.uuid]}
+            drawn={@drawn}
+            fresh={@fresh == @task.uuid}
+            show_details={@show_details}
+            width_resets={@width_resets}
+          />
+          <.task_card
+            document={@board.document}
+            task={@task}
+            here={@task.uuid in @drawn}
+            armed={@armed}
+          />
+          <.tag_picker :if={@tags} task={@task} tags={@tags} />
+        <% end %>
+        <.link_card :if={@link} document={@board.document} link={@link} />
+        <.link_bar
+          :if={@picking}
+          document={@board.document}
+          picking={@picking}
+          query={@query}
+          hits={hits(assigns)}
+        />
+        <.permanent_frame :if={@permanent} />
+      <% end %>
 
       <section
         :for={section <- if(@live_action == :list, do: @sections, else: [])}
@@ -166,18 +710,21 @@ defmodule TapirWeb.BidLive do
     """
   end
 
+  attr :class, :string, default: nil
   attr :rest, :global, include: ~w(disabled)
   slot :inner_block, required: true
 
   defp bar_button(assigns) do
     ~H"""
-    <button type="button" class={bar_button_class()} {@rest}>{render_slot(@inner_block)}</button>
+    <button type="button" class={[bar_button_class(), @class || "aria-pressed:bg-primary"]} {@rest}>
+      {render_slot(@inner_block)}
+    </button>
     """
   end
 
   defp bar_button_class do
     "btn btn-sm btn-ghost border-0 font-normal text-white shadow-none hover:bg-white/15 " <>
-      "aria-pressed:bg-primary disabled:text-white/40"
+      "disabled:text-white/40"
   end
 
   attr :uuid, :string, required: true

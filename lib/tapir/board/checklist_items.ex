@@ -31,6 +31,20 @@ defmodule Tapir.Board.ChecklistItems do
     |> Enum.join("\n")
   end
 
+  @doc "Ticks or unticks the item on a line, counted from 0. Any other line stays."
+  def toggle(note, line) do
+    note
+    |> String.split("\n")
+    |> List.update_at(line, fn text ->
+      case Regex.run(~r/^(\s*- \[)([ xX])(\].*)\z/su, text, capture: :all_but_first) do
+        [start, " ", rest] -> start <> "x" <> rest
+        [start, _ticked, rest] -> start <> " " <> rest
+        nil -> text
+      end
+    end)
+    |> Enum.join("\n")
+  end
+
   @doc "An item line's indent, mark and text, or nil for any other line."
   def parse(line) do
     case Regex.run(~r/^( *)- \[([ xX])\] ?([^\r\n]*)\z/u, line, capture: :all_but_first) do

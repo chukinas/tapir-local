@@ -1,0 +1,644 @@
+defmodule TapirWeb.EditComponents do
+  @moduledoc """
+  What floats over the board while a bid is edited: the details of the
+  selected task, its buttons, the selected link, the link bar and the tag
+  picker. `TapirWeb.BidLive` handles their events.
+  """
+  use TapirWeb, :html
+
+  alias Tapir.Board.Edits
+
+  ## The details of a task
+
+  attr :document, :map, required: true
+  attr :task, :map, required: true
+  attr :standing, :map, required: true, doc: "whether it is done or cleared"
+  attr :drawn, :any, required: true, doc: "the uuids on the board"
+  attr :fresh, :boolean, required: true, doc: "just added, its name still to be typed"
+  attr :show_details, :boolean, required: true
+  attr :width_resets, :integer, required: true, doc: "how many widths have been refused"
+
+  def details_panel(assigns) do
+    members = Edits.members(assigns.document, assigns.task.uuid)
+    box = assigns.task.group && Edits.task(assigns.document, assigns.task.group)
+    here = assigns.task.uuid in assigns.drawn
+    assigns = assign(assigns, members: members, box: box, here: here)
+
+    ~H"""
+    <aside
+      id="details"
+      aria-label="Task details"
+      class="absolute inset-y-0 right-0 z-10 flex w-[min(400px,100%)] flex-col gap-4 overflow-y-auto border-l border-base-300 bg-base-100 p-4 shadow-xl"
+    >
+      <div class="flex items-start gap-3">
+        <button
+          id="details-done"
+          type="button"
+          role="checkbox"
+          class="checkbox mt-1.5"
+          aria-checked={to_string(@standing.done or @standing.cleared)}
+          aria-label="Complete"
+          title={done_title(@task, @standing, @members)}
+          disabled={@task.gate or @standing.done_by_members}
+          phx-click="set_done"
+          phx-value-uuid={@task.uuid}
+          phx-value-done={to_string(!@standing.done)}
+          phx-value-keep="true"
+        />
+        <.text_box
+          id={"description-" <> @task.uuid}
+          uuid={@task.uuid}
+          field="description"
+          value={@task.description}
+          label="Description"
+          fresh={@fresh}
+          next={"notes-" <> @task.uuid}
+          class="min-h-0 textarea-ghost px-2 py-1 text-lg leading-snug font-semibold"
+        />
+        <button
+          id="close-details"
+          type="button"
+          class="btn btn-circle btn-ghost btn-sm"
+          phx-click="deselect"
+          aria-label="Close details"
+        >
+          <.icon name="hero-x-mark" class="size-4" />
+        </button>
+      </div>
+
+      <div
+        :if={!@here}
+        id="not-drawn"
+        class="flex items-center justify-between gap-2 rounded-box bg-base-200 p-2 text-sm"
+      >
+        Not on the board — it's hidden.
+        <button type="button" class="btn btn-xs" phx-click="show_selected">Show it</button>
+      </div>
+
+      <dl class="grid grid-cols-[6rem_1fr] items-start gap-x-3 gap-y-3 text-sm [&>dt]:pt-0.5 [&>dt]:text-ink-faint">
+        <dt>Type</dt>
+        <dd class="join">
+          <button
+            :for={{label, gate?} <- [{"Task", false}, {"Gate", true}]}
+            id={"type-" <> String.downcase(label)}
+            type="button"
+            class={["btn join-item btn-xs", @task.gate == gate? && "btn-active"]}
+            aria-pressed={to_string(@task.gate == gate?)}
+            phx-click="set_gate"
+            phx-value-uuid={@task.uuid}
+            phx-value-gate={to_string(gate?)}
+          >
+            {label}
+          </button>
+        </dd>
+
+        <%= if @task.gate do %>
+          <dt>Hide when cleared</dt>
+          <dd>
+            <.check
+              id="hide-when-cleared"
+              checked={@task.hide_when_cleared}
+              event="set_hide_when_cleared"
+              uuid={@task.uuid}
+            >
+              once none of its prerequisites is left on the board
+            </.check>
+          </dd>
+        <% else %>
+          <dt>Group</dt>
+          <dd class="space-y-2">
+            <div :if={@box} id="box-of-task" class="flex items-center gap-1">
+              <span class="min-w-0 break-words">{@box.description}</span>
+              <.remove
+                id="leave-box"
+                label={"Take it out of " <> @box.description}
+                phx-click="leave_box"
+                phx-value-uuid={@task.uuid}
+              />
+            </div>
+            <p :if={@members != []}>holds {Edits.count(length(@members), "task")}</p>
+            <button
+              :if={@members == []}
+              id="pick-box"
+              type="button"
+              class="btn btn-xs"
+              phx-click="pick"
+              phx-value-kind="box"
+            >
+              {if @box, do: "Reassign…", else: "Put in a box…"}
+            </button>
+            <form :if={!@box} id="add-inside" phx-submit="add_inside" class="join w-full">
+              <input type="hidden" name="uuid" value={@task.uuid} />
+              <input
+                id={"add-inside-name-#{@task.uuid}-#{length(@members)}"}
+                name="name"
+                type="text"
+                class="input input-xs join-item grow"
+                placeholder="name a task to put inside"
+                aria-label="Name of a task to put inside"
+                autocomplete="off"
+              />
+              <button class="btn join-item btn-xs">Add</button>
+            </form>
+          </dd>
+
+          <dt><label for={"width-#{@task.uuid}-#{@width_resets}"}>Width</label></dt>
+          <dd>
+            <form id="set-width" phx-change="set_width" phx-submit="set_width">
+              <input type="hidden" name="uuid" value={@task.uuid} />
+              <input
+                id={"width-#{@task.uuid}-#{@width_resets}"}
+                name="width"
+                type="number"
+                min="1"
+                step="1"
+                value={@task.width}
+                class="input input-xs w-16"
+                title="How many columns this task's card spans"
+                phx-debounce="blur"
+              />
+            </form>
+          </dd>
+
+          <dt>Tags</dt>
+          <dd class="flex flex-wrap items-center gap-1">
+            <span :for={tag <- @task.tags} class="badge gap-0.5 badge-sm badge-neutral">
+              {tag}
+              <.remove
+                label={"Remove the tag " <> tag}
+                phx-click="toggle_tag"
+                phx-value-tag={tag}
+              />
+            </span>
+            <button
+              id="open-tags"
+              type="button"
+              class="btn btn-circle btn-xs"
+              phx-click="open_tags"
+              aria-label="Choose tags"
+            >
+              <.icon name="hero-plus" class="size-3" />
+            </button>
+          </dd>
+        <% end %>
+
+        <dt>In</dt>
+        <dd id="links-in">
+          <.link_rows document={@document} uuid={@task.uuid} side={:before} drawn={@drawn} />
+        </dd>
+        <dt>Out</dt>
+        <dd id="links-out">
+          <.link_rows document={@document} uuid={@task.uuid} side={:after} drawn={@drawn} />
+        </dd>
+      </dl>
+
+      <button
+        :if={@task.details == "" and not @show_details}
+        id="add-permanent-note"
+        type="button"
+        class="btn self-start btn-xs"
+        phx-click="add_permanent_note"
+      >
+        Add permanent note
+      </button>
+      <section :if={@task.details != "" or @show_details} class="space-y-1">
+        <label for={"details-" <> @task.uuid} class="text-sm font-semibold">Permanent note</label>
+        <.text_box
+          id={"details-" <> @task.uuid}
+          uuid={@task.uuid}
+          field="details"
+          value={@task.details}
+          label="Permanent note"
+          focus={@show_details}
+          placeholder="Kept from job to job — how this task gets done"
+          class="min-h-16 font-mono text-xs"
+        />
+      </section>
+
+      <section class="space-y-1">
+        <div class="flex items-center justify-between">
+          <label for={"notes-" <> @task.uuid} class="text-sm font-semibold">Notes</label>
+          <.check id="pinned" checked={@task.pinned} event="set_pinned" uuid={@task.uuid}>
+            list in notes panel
+          </.check>
+        </div>
+        <.text_box
+          id={"notes-" <> @task.uuid}
+          uuid={@task.uuid}
+          field="notes"
+          value={@task.notes}
+          label="Notes"
+          class="min-h-16 font-mono text-xs"
+        />
+      </section>
+    </aside>
+    """
+  end
+
+  defp done_title(%{gate: true}, _standing, _members),
+    do: "A gate clears itself once nothing it waits on is outstanding"
+
+  defp done_title(_task, %{done_by_members: true}, _members),
+    do: "Finished because everything inside this box is. Reopen one of those to reopen this"
+
+  defp done_title(_task, %{done: true}, _members), do: "Reopen this task"
+  defp done_title(_task, _standing, []), do: "Mark this task complete"
+
+  defp done_title(_task, _standing, _members),
+    do: "Mark complete. Closes the box and hides what's inside"
+
+  attr :id, :string, required: true
+  attr :uuid, :string, required: true
+  attr :field, :string, required: true
+  attr :value, :string, required: true
+  attr :label, :string, required: true
+  attr :fresh, :boolean, default: false
+  attr :focus, :boolean, default: false
+  attr :next, :string, default: nil
+  attr :placeholder, :string, default: nil
+  attr :class, :string, default: nil
+
+  # The `TextBox` hook fills it, sizes it and saves it on the way out.
+  defp text_box(assigns) do
+    ~H"""
+    <textarea
+      id={@id}
+      phx-hook="TextBox"
+      phx-update="ignore"
+      data-uuid={@uuid}
+      data-field={@field}
+      data-saved={@value}
+      data-fresh={@fresh}
+      data-focus={@fresh or @focus}
+      data-next={@next}
+      rows="1"
+      spellcheck="false"
+      placeholder={@placeholder}
+      aria-label={@label}
+      class={["textarea w-full resize-none overflow-y-auto", @class]}
+    ></textarea>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :checked, :boolean, required: true
+  attr :event, :string, required: true
+  attr :uuid, :string, required: true
+  slot :inner_block, required: true
+
+  defp check(assigns) do
+    ~H"""
+    <button
+      id={@id}
+      type="button"
+      role="checkbox"
+      aria-checked={to_string(@checked)}
+      phx-click={@event}
+      phx-value-uuid={@uuid}
+      phx-value-on={to_string(!@checked)}
+      class="flex cursor-pointer items-start gap-2 text-left text-xs"
+    >
+      <span class="checkbox checkbox-xs" aria-checked={to_string(@checked)} aria-hidden="true" />
+      <span>{render_slot(@inner_block)}</span>
+    </button>
+    """
+  end
+
+  attr :label, :string, required: true
+  attr :rest, :global
+
+  defp remove(assigns) do
+    ~H"""
+    <button
+      type="button"
+      class="btn btn-circle btn-ghost btn-xs"
+      title={@label}
+      aria-label={@label}
+      {@rest}
+    >
+      <.icon name="hero-x-mark" class="size-3" />
+    </button>
+    """
+  end
+
+  attr :document, :map, required: true
+  attr :uuid, :string, required: true
+  attr :side, :atom, required: true
+  attr :drawn, :any, required: true
+
+  defp link_rows(assigns) do
+    links =
+      Enum.filter(assigns.document.links, fn link ->
+        if assigns.side == :before, do: link.to == assigns.uuid, else: link.from == assigns.uuid
+      end)
+
+    assigns = assign(assigns, links: links)
+
+    ~H"""
+    <p :if={@links == []}>—</p>
+    <ul>
+      <li :for={link <- @links} class="flex items-center justify-between gap-1">
+        <span
+          class={[
+            "min-w-0 break-words",
+            link.temporary && "italic",
+            faint?(link, @side, @drawn) && "text-ink-faint"
+          ]}
+          title={link.temporary && "Temporary link"}
+        >
+          {row_name(@document, link, @side)}
+        </span>
+        <.remove
+          label={"Delete the link " <> if(@side == :before, do: "from ", else: "to ") <> row_name(@document, link, @side)}
+          phx-click="remove_link"
+          phx-value-from={link.from}
+          phx-value-tag={link.from_tag}
+          phx-value-to={link.to}
+        />
+      </li>
+    </ul>
+    """
+  end
+
+  defp faint?(%{from_tag: nil} = link, side, drawn), do: other_end(link, side) not in drawn
+  defp faint?(_link, _side, _drawn), do: false
+
+  defp row_name(document, %{from_tag: tag}, _side) when tag != nil do
+    "tag: #{tag} — #{Edits.count(Edits.tag_count(document, tag), "task")}"
+  end
+
+  defp row_name(document, link, side) do
+    Edits.task(document, other_end(link, side)).description
+  end
+
+  defp other_end(link, :before), do: link.from
+  defp other_end(link, :after), do: link.to
+
+  ## The selected task's buttons
+
+  attr :document, :map, required: true
+  attr :task, :map, required: true
+  attr :here, :boolean, required: true
+  attr :armed, :boolean, required: true
+
+  def task_card(assigns) do
+    ~H"""
+    <div
+      id="task-card"
+      class="absolute bottom-0 left-1/2 z-10 lg:left-[calc((100%-400px)/2)] flex -translate-x-1/2 gap-1 rounded-t-box bg-info p-2 text-white shadow-xl"
+    >
+      <div :if={@here} class="flex flex-col">
+        <.card_button id="add-prerequisite" phx-click="pick" phx-value-kind="before">
+          <.icon name="hero-arrow-left" class="size-4" /> Add Prerequisite
+        </.card_button>
+        <.card_button id="add-dependent" phx-click="pick" phx-value-kind="after">
+          <.icon name="hero-arrow-right" class="size-4" /> Add Dependent
+        </.card_button>
+      </div>
+      <div class="flex flex-col">
+        <.card_button
+          id="temporary"
+          phx-click="set_temporary"
+          phx-value-uuid={@task.uuid}
+          phx-value-on={to_string(!@task.temporary)}
+          aria-pressed={to_string(@task.temporary)}
+          title={
+            if @task.temporary,
+              do: "Belongs to this job only — click to keep it job to job",
+              else: "Kept job to job — click to make it belong to this job only"
+          }
+        >
+          <.icon name="hero-clock" class="size-4" /> Temporary
+        </.card_button>
+        <.card_button
+          id="delete-task"
+          phx-click="delete_clicked"
+          class={@armed && "bg-error hover:bg-error"}
+          title={if @armed, do: delete_label(@document, @task), else: "Delete this task"}
+        >
+          <.icon name="hero-trash" class="size-4" />
+          {if @armed, do: "Click again", else: "Delete"}
+        </.card_button>
+      </div>
+      <p
+        :if={@armed}
+        id="delete-summary"
+        class="absolute bottom-full left-0 mb-2 w-full rounded-box bg-error p-2 text-center text-sm text-error-content"
+      >
+        {delete_label(@document, @task)}
+      </p>
+    </div>
+    """
+  end
+
+  defp delete_label(document, task) do
+    everywhere = if task.temporary, do: "", else: " It goes from the checklist, for every bid."
+    "#{Edits.delete_summary(document, task.uuid)}.#{everywhere}"
+  end
+
+  attr :class, :any, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  defp card_button(assigns) do
+    ~H"""
+    <button
+      type="button"
+      class={[
+        "btn justify-start border-0 btn-ghost font-normal text-white shadow-none btn-sm hover:bg-white/15",
+        "aria-pressed:bg-black/25 aria-pressed:shadow-inner",
+        @class
+      ]}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </button>
+    """
+  end
+
+  ## The selected link
+
+  attr :document, :map, required: true
+  attr :link, :map, required: true
+
+  def link_card(assigns) do
+    ~H"""
+    <div
+      id="link-card"
+      class="absolute right-4 bottom-4 z-10 w-[min(340px,calc(100%-2rem))] space-y-3 rounded-box border border-base-300 bg-base-100 p-4 text-sm shadow-xl"
+    >
+      <button
+        type="button"
+        class="btn absolute top-2 right-2 btn-circle btn-ghost btn-sm"
+        phx-click="deselect"
+        aria-label="Close link details"
+      >
+        <.icon name="hero-x-mark" class="size-4" />
+      </button>
+      <dl class="grid grid-cols-[3rem_1fr] gap-y-1 pr-8">
+        <dt class="text-ink-faint">from</dt>
+        <dd class="font-medium">
+          {if @link.from_tag,
+            do: "every task tagged “#{@link.from_tag}”",
+            else: Edits.task(@document, @link.from).description}
+        </dd>
+        <dt class="text-ink-faint">to</dt>
+        <dd class="font-medium">{Edits.task(@document, @link.to).description}</dd>
+      </dl>
+      <div class="join">
+        <button
+          :for={{label, temporary?} <- [{"Permanent", false}, {"Temporary", true}]}
+          id={"link-" <> String.downcase(label)}
+          type="button"
+          class={["btn join-item btn-xs", @link.temporary == temporary? && "btn-active"]}
+          aria-pressed={to_string(@link.temporary == temporary?)}
+          phx-click="set_link_temporary"
+          phx-value-on={to_string(temporary?)}
+        >
+          {label}
+        </button>
+      </div>
+      <button id="delete-link" type="button" class="btn btn-error btn-sm" phx-click="delete_selected">
+        Delete link
+      </button>
+    </div>
+    """
+  end
+
+  ## Picking a task to link to, or a box
+
+  attr :document, :map, required: true
+  attr :picking, :map, required: true
+  attr :query, :string, required: true
+  attr :hits, :map, required: true
+
+  def link_bar(assigns) do
+    ~H"""
+    <div
+      id="link-bar"
+      class="absolute top-4 left-1/2 z-20 w-[min(560px,calc(100%-2rem))] -translate-x-1/2 space-y-2 rounded-box border border-base-300 bg-base-100 p-3 text-sm shadow-xl"
+    >
+      <p>
+        {prompt(@picking.kind)} <b>{Edits.name(@document, @picking.uuid)}</b>.
+      </p>
+      <form id="link-search" phx-change="search" phx-submit="create_picked" class="flex gap-2">
+        <input
+          id="link-query"
+          name="query"
+          type="text"
+          value={@query}
+          class="input input-sm grow"
+          placeholder={
+            if @picking.kind == :box,
+              do: "Search, or name a new box",
+              else: "Search, or name a new task"
+          }
+          aria-label="Search, or type a new name"
+          autocomplete="off"
+          phx-mounted={JS.focus()}
+        />
+        <button id="create-picked" class="btn btn-sm" disabled={String.trim(@query) == ""}>
+          Create
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" phx-click="escape">Cancel</button>
+      </form>
+      <ul :if={String.trim(@query) != ""} id="link-hits" class="menu w-full p-0">
+        <li :for={hit <- @hits.tasks}>
+          <button
+            id={"hit-" <> hit.uuid}
+            type="button"
+            phx-click="select"
+            phx-value-uuid={hit.uuid}
+          >
+            <span class="min-w-0 grow break-words">{hit.description}</span>
+            <span class="text-xs text-ink-faint">{hit.remark}</span>
+          </button>
+        </li>
+        <li :for={{tag, index} <- Enum.with_index(@hits.tags)}>
+          <button
+            id={"tag-hit-#{index}"}
+            type="button"
+            phx-click="pick_tag"
+            phx-value-tag={tag}
+          >
+            <span class="grow"><b>Tag:</b> {tag}</span>
+            <span class="text-xs text-ink-faint">
+              {Edits.count(Edits.tag_count(@document, tag), "task")}
+            </span>
+          </button>
+        </li>
+        <li :if={@hits.tasks == [] and @hits.tags == []} class="p-2 text-ink-faint">
+          Nothing that fits matches. Create makes a new {if @picking.kind == :box,
+            do: "box",
+            else: "task"}.
+        </li>
+        <li :if={@hits.more > 0} class="p-2 text-ink-faint">
+          {@hits.more} more match. Keep typing to narrow it down.
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  defp prompt(:before), do: "Click or name what comes before"
+  defp prompt(:after), do: "Click or name what comes after"
+  defp prompt(:box), do: "Click or name the box to hold"
+
+  ## Tags
+
+  attr :task, :map, required: true
+  attr :tags, :list, required: true
+
+  def tag_picker(assigns) do
+    ~H"""
+    <div id="tag-picker" class="modal-open modal" role="dialog" aria-modal="true" aria-label="Tags">
+      <div class="modal-box max-w-sm space-y-4">
+        <h2 class="font-semibold">Tags on “{@task.description}”</h2>
+        <div class="flex flex-wrap gap-2">
+          <button
+            :for={{tag, index} <- Enum.with_index(@tags)}
+            id={"tag-#{index}"}
+            type="button"
+            class={["btn btn-xs", tag in @task.tags && "btn-primary"]}
+            aria-pressed={to_string(tag in @task.tags)}
+            phx-click="toggle_tag"
+            phx-value-tag={tag}
+          >
+            {tag}
+          </button>
+        </div>
+        <form id="new-tag" phx-submit="add_tag" class="flex gap-2">
+          <input
+            id={"new-tag-name-#{length(@task.tags)}"}
+            name="tag"
+            type="text"
+            class="input input-sm grow"
+            placeholder="new tag…"
+            aria-label="New tag"
+            autocomplete="off"
+            phx-mounted={JS.focus()}
+          />
+          <button class="btn btn-sm">Add</button>
+        </form>
+        <div class="modal-action">
+          <button id="close-tags" type="button" class="btn btn-sm" phx-click="close_tags">
+            Close
+          </button>
+        </div>
+      </div>
+      <div class="modal-backdrop" phx-click="close_tags"></div>
+    </div>
+    """
+  end
+
+  @doc "The red frame around the window while new work joins the checklist."
+  def permanent_frame(assigns) do
+    ~H"""
+    <div
+      id="permanent-frame"
+      class="pointer-events-none fixed inset-0 z-50 border-[6px] border-error shadow-[inset_0_0_48px_8px_color-mix(in_oklch,var(--color-error),transparent_40%)]"
+    >
+    </div>
+    """
+  end
+end
