@@ -18,7 +18,8 @@ defmodule TapirWeb.Router do
     pipe_through :browser
 
     live "/", BidsLive
-    live "/bids/:name", BidLive
+    live "/bids/:name", BidLive, :board
+    live "/bids/:name/list", BidLive, :list
   end
 
   # Other scopes may use custom stacks.

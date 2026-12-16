@@ -31,10 +31,15 @@ defmodule Tapir.Board.ChecklistItems do
     |> Enum.join("\n")
   end
 
-  defp item(line) do
-    case Regex.run(~r/^ *- \[([ xX])\] ?([^\r\n]*)\z/u, line, capture: :all_but_first) do
-      [mark, text] -> {mark, String.trim(text)}
+  @doc "An item line's indent, mark and text, or nil for any other line."
+  def parse(line) do
+    case Regex.run(~r/^( *)- \[([ xX])\] ?([^\r\n]*)\z/u, line, capture: :all_but_first) do
+      [indent, mark, text] -> {indent, mark, text}
       nil -> nil
     end
+  end
+
+  defp item(line) do
+    with {_indent, mark, text} <- parse(line), do: {mark, String.trim(text)}
   end
 end

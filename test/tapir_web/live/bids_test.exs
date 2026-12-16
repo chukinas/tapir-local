@@ -42,7 +42,7 @@ defmodule TapirWeb.BidsTest do
     {:ok, home, _html} = live(conn, ~p"/")
     assert has_element?(home, "#bids a", "B26-0001 #2 Navy Yard")
 
-    {:ok, page, _html} = live(conn, ~p"/bids/#{"B26-0001 #2 Navy Yard"}")
+    {:ok, page, _html} = live(conn, ~p"/bids/#{"B26-0001 #2 Navy Yard"}/list")
     assert has_element?(page, "#box-box", "Read specs")
     assert has_element?(page, "#ungrouped", "Send RFQ")
   end
@@ -68,7 +68,7 @@ defmodule TapirWeb.BidsTest do
 
   test "ticking a task saves it", %{conn: conn, storage: storage} do
     {:ok, _} = Board.new_from_checklist("Bid")
-    {:ok, view, _html} = live(conn, ~p"/bids/Bid")
+    {:ok, view, _html} = live(conn, ~p"/bids/Bid/list")
     assert has_element?(view, "#progress", "0 of 2 done")
 
     view |> element("#tick-a") |> render_click()
@@ -84,8 +84,8 @@ defmodule TapirWeb.BidsTest do
 
   test "two pages on one bid keep each other's ticks", %{conn: conn, storage: storage} do
     {:ok, _} = Board.new_from_checklist("Bid")
-    {:ok, first, _html} = live(conn, ~p"/bids/Bid")
-    {:ok, second, _html} = live(conn, ~p"/bids/Bid")
+    {:ok, first, _html} = live(conn, ~p"/bids/Bid/list")
+    {:ok, second, _html} = live(conn, ~p"/bids/Bid/list")
 
     first |> element("#tick-a") |> render_click()
     second |> element("#tick-b") |> render_click()
@@ -96,7 +96,7 @@ defmodule TapirWeb.BidsTest do
 
   test "a failed save leaves the task open", %{conn: conn, storage: storage} do
     {:ok, _} = Board.new_from_checklist("Bid")
-    {:ok, view, _html} = live(conn, ~p"/bids/Bid")
+    {:ok, view, _html} = live(conn, ~p"/bids/Bid/list")
     File.rm!(Path.join(storage.bids_directory, "Bid.json"))
 
     assert view |> element("#tick-a") |> render_click() =~ "moved or deleted"
@@ -118,9 +118,37 @@ defmodule TapirWeb.BidsTest do
       Jason.encode!(%{nodes: [%{uuid: "b", snoozeUntil: "2099-01-01"}], edges: []})
     )
 
-    {:ok, view, _html} = live(conn, ~p"/bids/Bid")
+    {:ok, view, _html} = live(conn, ~p"/bids/Bid/list")
     assert has_element?(view, "#tick-b", "Snoozed until 2099-01-01")
     view |> element("#tick-b") |> render_click()
     assert bid(storage, "Bid")["nodes"] == [%{"uuid" => "b", "done" => true}]
+  end
+
+  test "the board hides a finished task until asked to show it", %{conn: conn, storage: storage} do
+    {:ok, _} = Board.new_from_checklist("Bid")
+    {:ok, view, _html} = live(conn, ~p"/bids/Bid")
+    assert has_element?(view, "#next-up-band")
+    assert has_element?(view, "#node-box-header", "Review")
+    refute has_element?(view, "#toggle-done")
+
+    view |> element("#tick-a") |> render_click()
+    refute has_element?(view, "#node-a")
+    refute has_element?(view, "#node-box")
+    assert has_element?(view, "#progress", "1 of 2 done")
+    assert bid(storage, "Bid")["nodes"] == [%{"uuid" => "a", "done" => true}]
+
+    view |> element("#toggle-done", "Completed tasks hidden") |> render_click()
+    assert has_element?(view, "#node-a #tick-a[aria-checked=true]")
+    assert has_element?(view, "#tick-box[aria-checked=true]:not([phx-click])")
+  end
+
+  test "switches between the board and the list", %{conn: conn} do
+    {:ok, _} = Board.new_from_checklist("Bid")
+    {:ok, view, _html} = live(conn, ~p"/bids/Bid")
+    view |> element("#switch-view", "List") |> render_click()
+    assert_patch(view, ~p"/bids/Bid/list")
+    refute has_element?(view, "#board")
+    view |> element("#switch-view", "Board") |> render_click()
+    assert has_element?(view, "#board #node-b", "Send RFQ")
   end
 end

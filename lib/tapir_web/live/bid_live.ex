@@ -1,17 +1,18 @@
 defmodule TapirWeb.BidLive do
-  @moduledoc "One bid: its tasks as a list, ticked off one by one."
+  @moduledoc "One bid: its tasks on the board, or as a plain list, ticked off one by one."
   use TapirWeb, :live_view
 
+  import TapirWeb.BoardComponents
   import TapirWeb.BoardMessages
 
   alias Tapir.Board
-  alias Tapir.Board.TaskList
+  alias Tapir.Board.{Layout, TaskList, View}
 
   @impl true
   def mount(%{"name" => name}, _session, socket) do
     case Board.open_bid(name) do
       {:ok, board} ->
-        {:ok, socket |> assign(page_title: name) |> assign_board(board)}
+        {:ok, assign(socket, page_title: name, board: board, hide_done: true, hide_snoozed: true)}
 
       {:error, reason} ->
         {:ok,
@@ -22,36 +23,118 @@ defmodule TapirWeb.BidLive do
   end
 
   @impl true
+  def handle_params(_params, _uri, socket), do: {:noreply, show_bid(socket)}
+
+  @impl true
+  def handle_event("toggle_done", _params, socket) do
+    {:noreply, socket |> update(:hide_done, &not/1) |> show_bid()}
+  end
+
+  def handle_event("toggle_snoozed", _params, socket) do
+    {:noreply, socket |> update(:hide_snoozed, &not/1) |> show_bid()}
+  end
+
   def handle_event("set_done", %{"uuid" => uuid, "done" => done}, socket) do
     case Board.set_done(socket.assigns.board, uuid, done == "true") do
-      {:ok, board} -> {:noreply, socket |> clear_flash() |> assign_board(board)}
+      {:ok, board} -> {:noreply, socket |> clear_flash() |> assign(board: board) |> show_bid()}
       {:error, reason} -> {:noreply, put_flash(socket, :error, message(reason))}
     end
   end
 
-  defp assign_board(socket, board) do
-    sections = TaskList.sections(board.document)
+  defp show_bid(socket) do
+    %{board: %{document: document}, hide_done: hide_done, hide_snoozed: hide_snoozed} =
+      socket.assigns
+
+    view = View.new(document, hide_done: hide_done, hide_snoozed: hide_snoozed)
+    sections = TaskList.sections(document)
     {done, total} = TaskList.progress(sections)
-    assign(socket, board: board, sections: sections, done: done, total: total)
+
+    assign(socket,
+      sections: sections,
+      done: done,
+      total: total,
+      finished_count: view.finished_count,
+      snoozed_count: view.snoozed_count,
+      board_layout: if(socket.assigns.live_action == :board, do: Layout.new(view))
+    )
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="space-y-2">
-        <.link navigate={~p"/"} class="link link-hover text-sm">← All bids</.link>
-        <h1 class="text-2xl font-semibold break-words">{@board.bid_name}</h1>
-        <div :if={@total > 0} class="flex items-center gap-3">
-          <progress class="progress progress-success" value={@done} max={@total} aria-hidden="true" />
-          <span id="progress" class="text-sm whitespace-nowrap">{@done} of {@total} done</span>
+    <Layouts.app flash={@flash} full_window={@live_action == :board}>
+      <:bar>
+        <h1 class="min-w-0 truncate font-semibold" title={@board.bid_name}>{@board.bid_name}</h1>
+        <span :if={@total > 0} id="progress" class="text-sm whitespace-nowrap">
+          {@done} of {@total} done
+        </span>
+        <span
+          :if={@board_layout && @board_layout.loop?}
+          id="loop-warning"
+          class="badge badge-sm badge-error"
+          title="Some links run in a circle, so the tasks on it can't be put in order"
+        >
+          contains a loop
+        </span>
+        <div class="ml-auto flex flex-wrap items-center gap-1">
+          <%= if @live_action == :board do %>
+            <.bar_button
+              id="fit-next-up"
+              phx-click={JS.dispatch("board:fit-next-up", to: "#board")}
+              disabled={@board_layout.band == nil}
+              title={
+                if(@board_layout.band,
+                  do: "Fit the Next Up Band to view",
+                  else: "Nothing is outstanding — no Next Up Band to fit to"
+                )
+              }
+            >
+              Fit Next Up
+            </.bar_button>
+            <.bar_button
+              :if={@finished_count > 0}
+              id="toggle-done"
+              phx-click="toggle_done"
+              aria-pressed={to_string(!@hide_done)}
+            >
+              Completed tasks {if @hide_done, do: "hidden", else: "shown"}
+            </.bar_button>
+            <.bar_button
+              :if={@snoozed_count > 0}
+              id="toggle-snoozed"
+              phx-click="toggle_snoozed"
+              aria-pressed={to_string(!@hide_snoozed)}
+            >
+              Snoozed tasks {if @hide_snoozed, do: "hidden", else: "shown"}
+            </.bar_button>
+          <% end %>
+          <.link
+            patch={
+              if(@live_action == :board,
+                do: ~p"/bids/#{@board.bid_name}/list",
+                else: ~p"/bids/#{@board.bid_name}"
+              )
+            }
+            id="switch-view"
+            class={bar_button_class()}
+          >
+            {if @live_action == :board, do: "List", else: "Board"}
+          </.link>
         </div>
-      </div>
+      </:bar>
 
-      <p :if={@total == 0} id="no-tasks" class="opacity-70">This bid has no tasks yet.</p>
+      <p
+        :if={@total == 0}
+        id="no-tasks"
+        class={["opacity-70", @live_action == :board && "p-8 text-center"]}
+      >
+        This bid has no tasks yet.
+      </p>
+
+      <.board :if={@live_action == :board and @board_layout.nodes != []} layout={@board_layout} />
 
       <section
-        :for={section <- @sections}
+        :for={section <- if(@live_action == :list, do: @sections, else: [])}
         :key={section.id}
         id={section.id}
         class="card bg-base-100 shadow-sm"
@@ -81,6 +164,20 @@ defmodule TapirWeb.BidLive do
       </section>
     </Layouts.app>
     """
+  end
+
+  attr :rest, :global, include: ~w(disabled)
+  slot :inner_block, required: true
+
+  defp bar_button(assigns) do
+    ~H"""
+    <button type="button" class={bar_button_class()} {@rest}>{render_slot(@inner_block)}</button>
+    """
+  end
+
+  defp bar_button_class do
+    "btn btn-sm btn-ghost border-0 font-normal text-white shadow-none hover:bg-white/15 " <>
+      "aria-pressed:bg-primary disabled:text-white/40"
   end
 
   attr :uuid, :string, required: true

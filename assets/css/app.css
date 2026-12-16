@@ -18,6 +18,26 @@
   themes: autumn --default;
 }
 
+@theme {
+  --font-sans: Archivo, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+
+/* The board's colours: its neutrals are mixed from the daisyUI theme, and its
+   signal colours are its own. */
+@theme inline {
+  --color-ink-soft: color-mix(in oklab, var(--color-base-content) 75%, var(--color-base-100));
+  --color-ink-faint: color-mix(in oklab, var(--color-base-content) 55%, var(--color-base-100));
+  --color-line-strong: color-mix(in oklab, var(--color-base-content) 35%, var(--color-base-300));
+  --color-card: color-mix(in oklab, var(--color-base-100) 45%, white);
+  --color-box: color-mix(in srgb, var(--color-base-content) 5%, var(--color-base-100));
+  --color-gate: color-mix(in srgb, var(--color-primary) 30%, var(--color-card));
+  --color-finished: #6d7d8c;
+  --color-signal: #b1552a;
+  --color-signal-ink: #8e4320;
+  --color-signal-box: color-mix(in srgb, #b1552a 7%, var(--color-base-100));
+}
+
 /* Add variants based on LiveView classes */
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);

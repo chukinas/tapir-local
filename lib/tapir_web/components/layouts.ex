@@ -31,19 +31,30 @@ defmodule TapirWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :full_window, :boolean, default: false, doc: "fill the window below the bar"
+
+  slot :bar, doc: "what the bar holds after the logo"
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header class="navbar min-h-0 bg-info px-4 py-2 text-white shadow-md sm:px-6">
-      <.link navigate={~p"/"} class="flex items-center gap-2 text-lg font-semibold">
-        <img src={~p"/images/logo.svg"} alt="" class="size-8" /> tapir
-      </.link>
-    </header>
+    <div class={@full_window && "flex h-dvh flex-col"}>
+      <header class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 bg-info px-4 py-1.5 text-white shadow-md">
+        <.link navigate={~p"/"} class="flex items-center gap-2 text-lg font-semibold">
+          <img src={~p"/images/logo.svg"} alt="" class="size-8" /> tapir
+        </.link>
+        {render_slot(@bar)}
+      </header>
 
-    <main class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-      {render_slot(@inner_block)}
-    </main>
+      <main class={
+        if(@full_window,
+          do: "relative min-h-0 grow",
+          else: "mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6"
+        )
+      }>
+        {render_slot(@inner_block)}
+      </main>
+    </div>
 
     <.flash_group flash={@flash} />
     """

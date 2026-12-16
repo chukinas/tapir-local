@@ -4,7 +4,7 @@ defmodule Tapir.Board.Document do
   `docs/requirements.md`, and written back to JSON.
   """
 
-  alias Tapir.Board.{InvalidFileError, Json, Link, Task}
+  alias Tapir.Board.{InvalidFileError, Json, Link, Ranks, Task}
 
   defstruct tasks: [],
             templates: [],
@@ -264,35 +264,11 @@ defmodule Tapir.Board.Document do
     end)
   end
 
-  # A group's ranks pass to the tasks it holds: a member takes on its group's
-  # own pairs, and a pair naming a group names its members too.
   defp check_rank_loops!(tasks) do
-    by_uuid = Map.new(tasks, &{&1.uuid, &1})
-    members = Enum.group_by(tasks, & &1.group, & &1.uuid)
+    above = Ranks.above(tasks)
 
-    above =
-      Map.new(tasks, fn task ->
-        group_ranks = if task.group, do: by_uuid[task.group].outranked_by, else: []
-
-        uppers =
-          Enum.flat_map(task.outranked_by ++ group_ranks, &[&1 | Map.get(members, &1, [])])
-
-        {task.uuid, uppers}
-      end)
-
-    for task <- tasks, reaches?(above[task.uuid], task.uuid, above, MapSet.new()) do
+    for task <- tasks, task.uuid in above[task.uuid] do
       invalid!("Task #{task.uuid} is ranked above itself through a loop of ranks.")
-    end
-  end
-
-  defp reaches?([], _target, _above, _seen), do: false
-  defp reaches?([target | _], target, _above, _seen), do: true
-
-  defp reaches?([uuid | rest], target, above, seen) do
-    if uuid in seen do
-      reaches?(rest, target, above, seen)
-    else
-      reaches?(above[uuid] ++ rest, target, above, MapSet.put(seen, uuid))
     end
   end
 

@@ -135,10 +135,37 @@ link to the home page, and uses daisyUI's `autumn` theme.
 - Below it, every bid is listed by name with the date and time it last
   changed, newest first. Clicking one opens its page.
 
-**A bid's page**, `/bids/<name>`, lists its tasks to tick off.
+**A bid's page**, `/bids/<name>`, draws its tasks on the board and fills the
+window below the bar.
 
-- The top shows a link back to **All bids**, the bid's name, and a progress
-  bar reading how many of its tasks are done. Boxes and gates aren't counted.
+- The bar holds the bid's name and how many of its tasks are done, such as "2
+  of 129 done". Boxes and gates aren't counted. While links run in a circle,
+  it also carries a red **contains a loop** badge.
+- The server works out the board: which tasks show, how gates and boxes stand
+  (section 4), and where everything goes (section 5). Text is wrapped from a
+  table of the fonts' character widths, `priv/fonts/archivo_medium_widths.json`.
+- The board draws task cards, boxes, temporary groups, gates, links and the
+  Next Up Band as section 5 describes, with ranking always applied.
+- A card, and a box's heading, has a tick box. A box completed by its contents
+  shows a derived tick that can't be clicked.
+- **Completed tasks hidden / shown** appears while the bid holds finished
+  work, and **Snoozed tasks hidden / shown** while it holds snoozed work. Both
+  kinds are hidden when the page opens.
+- The mouse wheel zooms around the pointer. Dragging empty board with the left
+  button, or anything with the middle button, pans.
+- The whole board is fitted to the window when the page opens and when the
+  window is resized.
+- **Fit Next Up** frames the Next Up Band and stays on, following the band
+  after every change, until you pan or zoom (section 9). It is disabled while
+  nothing is outstanding.
+- **GIVEN** Fit Next Up is off, **WHEN** a task is ticked or unticked, **THEN**
+  that task keeps its place on screen while the board rearranges around it. If
+  it left the board, its box keeps its place; failing that, whatever was
+  nearest the middle of the view does.
+
+**The list**, `/bids/<name>/list`, shows the same bid as a plain list. **List**
+and **Board**, at the right of the bar, switch between the two.
+
 - The tasks sit in sections: one per temporary group, in name order; one per
   box, in file order; then **Ungrouped**. A task in a temporary group is
   listed there rather than under its box. Tasks keep their file order.
@@ -146,7 +173,10 @@ link to the home page, and uses daisyUI's `autumn` theme.
   through and faded. A snoozed one carries a badge with its wake date.
 - A box's heading has a tick box of its own. A box completed by its contents
   shows a derived tick that can't be clicked.
-- **GIVEN** a bid's page is open, **WHEN** a task is clicked, **THEN** it is
+
+**On both**, a tick works the same way.
+
+- **GIVEN** a bid is open, **WHEN** a task's tick box is clicked, **THEN** it is
   ticked or unticked and saved to the bid file at once. The tick box shows
   what is saved.
 - **GIVEN** something else changed the bid or the checklist since the page
