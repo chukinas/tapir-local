@@ -30,9 +30,7 @@ defmodule TapirWeb.EditingTest do
 
   defp checklist(storage), do: storage.checklist_path |> File.read!() |> Jason.decode!()
 
-  defp bid(storage) do
-    storage.bids_directory |> Path.join("Bid.json") |> File.read!() |> Jason.decode!()
-  end
+  defp bid(storage), do: Tapir.BidFile.read(storage, "Bid")
 
   defp click(view, selector), do: view |> element(selector) |> render_click()
 

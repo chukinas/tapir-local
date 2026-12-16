@@ -21,7 +21,7 @@ defmodule Tapir.BoardTest do
 
   defp write_json(path, value), do: File.write!(path, Jason.encode!(value))
   defp read_json(path), do: path |> File.read!() |> Jason.decode!()
-  defp bid_path(storage, name), do: Path.join(storage.bids_directory, name <> ".json")
+  defp bid_path(storage, name), do: Path.join(storage.bids_directory, name <> ".jsonl")
 
   defp change(board, uuid, fields) do
     update_in(board.document.tasks, fn tasks ->
@@ -41,7 +41,7 @@ defmodule Tapir.BoardTest do
     refute Board.job_pending?(board)
     {:ok, _board} = board |> change("b", notes: "call GC") |> Board.save()
 
-    assert read_json(bid_path(storage, "B26-0001 Navy Yard"))["nodes"] ==
+    assert Tapir.BidFile.read(storage, "B26-0001 Navy Yard")["nodes"] ==
              [%{"uuid" => "a", "done" => true}, %{"uuid" => "b", "notes" => "call GC"}]
 
     assert File.read!(storage.checklist_path) == checklist
@@ -49,6 +49,19 @@ defmodule Tapir.BoardTest do
 
     {:ok, reopened} = Board.open_bid("B26-0001 Navy Yard", storage)
     assert [%{done: true}, %{notes: "call GC"}] = reopened.document.tasks
+  end
+
+  test "a job saved as a new bid begins with what was done", %{storage: storage, board: board} do
+    board = change(board, "a", done: true)
+    tasks = board.document.tasks ++ [%Task{uuid: "t", description: "New", temporary: true}]
+    {:ok, _} = Board.save_as(put_in(board.document.tasks, tasks), "Bid")
+
+    assert [
+             %{"event" => "started"},
+             %{"event" => "added", "task" => "t"},
+             %{"event" => "completed", "task" => "a"}
+           ] =
+             Tapir.BidFile.events(storage, "Bid")
   end
 
   test "checklist changes save with no bid open", %{storage: storage, board: board} do
@@ -64,7 +77,7 @@ defmodule Tapir.BoardTest do
     board = put_in(board.document.tasks, [%Task{uuid: "n", description: "New"}])
     {:ok, _} = Board.save(board)
 
-    assert read_json(bid_path(storage, "Scratch")) == %{
+    assert Tapir.BidFile.read(storage, "Scratch") == %{
              "fromScratch" => true,
              "nodes" => [%{"uuid" => "n", "description" => "New"}],
              "edges" => []
@@ -102,8 +115,21 @@ defmodule Tapir.BoardTest do
     assert Board.open_bid("Missing", storage) == {:error, :enoent}
 
     File.mkdir_p!(storage.bids_directory)
-    File.write!(bid_path(storage, "Broken"), "{")
-    assert {:error, "The bid file is not valid JSON" <> _} = Board.open_bid("Broken", storage)
+
+    for {text, message} <- [
+          {"", "The bid file doesn't begin with a “started” event."},
+          {~s({"event":"completed","task":"a"}\n),
+           "The bid file doesn't begin with a “started” event."},
+          {~s({"event":"started","from":"checklist"}\n{),
+           "Line 2 of the bid file isn't an event."},
+          {~s({"event":"started","from":"checklist"}\n\n{"event":"vanished","task":"a"}),
+           "Line 3 of the bid file has a “vanished” event that can't be read."},
+          {~s({"event":"started","from":"checklist"}\n{"event":"completed"}),
+           "Line 2 of the bid file has a “completed” event that can't be read."}
+        ] do
+      File.write!(bid_path(storage, "Broken"), text)
+      assert Board.open_bid("Broken", storage) == {:error, message}
+    end
   end
 
   test "CRLF line endings alone don't cause a write", %{storage: storage} do

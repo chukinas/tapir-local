@@ -2,8 +2,10 @@ defmodule Tapir.Board.Storage do
   @moduledoc """
   The checklist file and the folder of bid files on disk.
 
-  A bid's name is its file name without `.json`.
+  A bid's name is its file name without `.jsonl`.
   """
+
+  @extension ".jsonl"
 
   @enforce_keys [:checklist_path, :bids_directory]
   defstruct [:checklist_path, :bids_directory]
@@ -15,8 +17,8 @@ defmodule Tapir.Board.Storage do
     with {:ok, files} <- File.ls(directory) do
       bids =
         for file <- files,
-            Path.extname(file) == ".json",
-            name = Path.basename(file, ".json"),
+            Path.extname(file) == @extension,
+            name = Path.basename(file, @extension),
             valid_name?(name),
             {:ok, %{type: :regular, mtime: changed_at}} <- [
               File.stat(Path.join(directory, file), time: :posix)
@@ -37,7 +39,7 @@ defmodule Tapir.Board.Storage do
   """
   def bid_path(%__MODULE__{bids_directory: directory}, name) do
     if valid_name?(name),
-      do: {:ok, Path.join(directory, name <> ".json")},
+      do: {:ok, Path.join(directory, name <> @extension)},
       else: {:error, :invalid_name}
   end
 
@@ -56,7 +58,7 @@ defmodule Tapir.Board.Storage do
     with {:ok, path} <- bid_path(storage, name),
          :ok <- File.mkdir_p(directory),
          {:ok, files} <- File.ls(directory),
-         false <- String.downcase(name <> ".json") in Enum.map(files, &String.downcase/1),
+         false <- String.downcase(name <> @extension) in Enum.map(files, &String.downcase/1),
          :ok <- File.write(path, text, [:exclusive, :sync]) do
       :ok
     else
@@ -73,6 +75,11 @@ defmodule Tapir.Board.Storage do
       {:ok, _other} -> {:error, :changed_on_disk}
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  @doc "Adds to the end of a file, which must be there."
+  def append(path, text) do
+    with {:ok, _} <- File.stat(path), do: File.write(path, text, [:append, :sync])
   end
 
   @doc "Replaces a file in one step, so a crash leaves the old text or the new, never half."

@@ -94,16 +94,21 @@ scratch").
 
 ### Files in the Phoenix project
 
-The Phoenix project (section 1) reads and writes the same two files by the
-rules in this section, through the `Tapir.Board` module. Its server does the
-reading and writing, on the disk of the PC it runs on.
+The Phoenix project (section 1) keeps a job as a list of events, and the
+checklist as it stands. Its server does the reading and writing, on the disk
+of the PC it runs on, through the `Tapir.Board` module.
 
 - The checklist file is `bid_checklist.json` in the repo, the same file the
-  browser app links.
+  browser app links, read and written by the rules in this section.
 - Bid files sit in `data/bids/`, which git ignores. A bid's name is its file
-  name without `.json`. A name Windows can't store as a file name is refused.
-- A save writes only the files whose part of the board changed, and replaces
-  each one in a single step. Keys keep the order they have in the file.
+  name without `.jsonl`. A name Windows can't store as a file name is refused.
+- A bid file holds everything that belongs to that job alone, as what
+  happened: see "Bid events" below. A save adds lines to its end and leaves
+  every line before them as it is.
+- Opening a bid plays its events in order, and joins what they lead to with
+  the checklist by the rules on load. A from-scratch bid stands alone.
+- A save of the checklist file replaces it in a single step, and only when its
+  part of the board changed. Keys keep the order they have in the file.
 - **GIVEN** a board is open, **WHEN** something else changes one of its files
   and a save would write to that file, **THEN** the save is refused and both
   files stay as they are.
@@ -112,10 +117,83 @@ reading and writing, on the disk of the PC it runs on.
   it is.
 - **GIVEN** a checklist task sits in a temporary box, **WHEN** the board is
   saved, **THEN** the checklist file keeps the task's permanent box and the
-  bid file holds the temporary one.
-- **GIVEN** a bid file puts a checklist task in a box that isn't there,
-  **WHEN** the bid is opened, **THEN** the task sits in its permanent box.
+  bid holds the temporary one.
+- **GIVEN** a bid puts a checklist task in a box that isn't there, **WHEN** the
+  bid is opened, **THEN** the task sits in its permanent box.
+- **GIVEN** a bid holds progress on a task the checklist has since deleted,
+  **WHEN** the bid is opened, **THEN** that progress is passed over. It counts
+  again if the task comes back.
+- **GIVEN** a bid snoozes or ranks a task the checklist has since made a gate,
+  **WHEN** the bid is opened, **THEN** the snooze and the ranks are passed
+  over.
 - Dates are local to the `TZ` time zone set in `compose.yaml`, US Eastern.
+
+### Bid events
+
+A bid file is a text file with one event per line, oldest first, each a JSON
+object:
+
+```
+{"id":1,"at":"2026-12-16T13:05:02-05:00","event":"started","from":"checklist"}
+{"id":2,"at":"2026-12-16T13:05:10-05:00","event":"completed","task":"b40c4f34-…"}
+{"id":3,"at":"2026-12-16T13:06:41-05:00","event":"snoozed-until","task":"bac0a605-…","date":"2026-12-18"}
+```
+
+- `id` numbers the events from 1. `at` is the local time, with its distance
+  from UTC. `task` is a task's `uuid`.
+- An event says what happened to the job, in the past tense.
+- One change can add several events, which share their `at`.
+- A change to the checklist alone, and a change that leaves everything as it
+  was, add none.
+- **GIVEN** an edit is undone, **WHEN** the board saves, **THEN** the opposite
+  events are added: `reopened` after `completed`, and `added`, with the task
+  whole, after `deleted`.
+- A snooze running out adds no event: its date is in `snoozed-until`.
+- **GIVEN** a line can't be read, or names an event not listed here, **WHEN**
+  the bid is opened, **THEN** it stays closed and a message names the line.
+
+| Event                            | Holds                                   | What happened                                                                                                                      |
+| -------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `started`                        | `from`                                  | The bid began, from the `checklist` or from `scratch`. Always the first event, and only the first                                  |
+| `added`                          | `task`, `fields`, `before`              | A task of this job's own was added, with its node fields. `before` names the task it goes ahead of; without it, the task goes last |
+| `deleted`                        | `task`                                  | The task went, with its links                                                                                                      |
+| `made-temporary`                 | `task`, `fields`, `before`              | A checklist task became this job's own                                                                                             |
+| `made-permanent`                 | `task`                                  | A task of this job's own joined the checklist                                                                                      |
+| `completed`                      | `task`                                  | The task was ticked, which ends its snooze                                                                                         |
+| `reopened`                       | `task`                                  | The task was unticked                                                                                                              |
+| `snoozed-until`                  | `task`, `date`                          | The task was snoozed until the start of that date                                                                                  |
+| `woken`                          | `task`                                  | Its snooze was ended early                                                                                                         |
+| `note-changed`                   | `task`, `text`                          | Its per-job note became `text`, or null for none                                                                                   |
+| `item-ticked`                    | `task`, `item`                          | A checklist item in a checklist task's permanent note was ticked. `item` is its text                                               |
+| `item-unticked`                  | `task`, `item`                          | Such an item was unticked                                                                                                          |
+| `moved-into`                     | `task`, `box`                           | The task was put in a box                                                                                                          |
+| `moved-out`                      | `task`                                  | It was taken out. A checklist task goes back to its permanent box                                                                  |
+| `parked-in`                      | `task`, `group`                         | The task was parked in the named temporary group                                                                                   |
+| `unparked`                       | `task`                                  | It was taken out of its temporary group                                                                                            |
+| `temporary-group-column-changed` | `group`, `column`                       | The group's column became `before`, `next` or `after`, or null for Auto                                                            |
+| `ranked-below`                   | `task`, `above`                         | The task was ranked directly below the task `above`                                                                                |
+| `unranked-below`                 | `task`, `above`                         | That rank was removed                                                                                                              |
+| `linked`                         | `from` or `from-tag`, `to`, `temporary` | A link was made                                                                                                                    |
+| `unlinked`                       | `from` or `from-tag`, `to`              | It was deleted                                                                                                                     |
+| `link-made-temporary`            | `from` or `from-tag`, `to`              | The link became this job's own                                                                                                     |
+| `link-made-permanent`            | `from` or `from-tag`, `to`              | It joined the checklist                                                                                                            |
+
+These happen only to a task of the job's own. On a checklist task they change
+the checklist file.
+
+| Event                    | Holds                 | What happened                                                                                   |
+| ------------------------ | --------------------- | ----------------------------------------------------------------------------------------------- |
+| `renamed`                | `task`, `description` | Its description changed                                                                         |
+| `permanent-note-changed` | `task`, `text`        | Its permanent note became `text`, or null for none. A tick in that note is a change to its text |
+| `note-listed`            | `task`                | Its note was listed in the Notes panel                                                          |
+| `note-unlisted`          | `task`                | It was taken off that list                                                                      |
+| `tagged`                 | `task`, `tag`         | A tag was added                                                                                 |
+| `untagged`               | `task`, `tag`         | A tag was taken off                                                                             |
+| `width-changed`          | `task`, `columns`     | Its width changed, null standing for 1                                                          |
+| `turned-into-gate`       | `task`                | It became a gate, letting go of what a gate can't hold                                          |
+| `turned-into-task`       | `task`                | It became a task                                                                                |
+| `hidden-when-cleared`    | `task`                | **Hide when cleared** was ticked on a gate                                                      |
+| `shown-when-cleared`     | `task`                | It was unticked                                                                                 |
 
 ### Pages in the Phoenix project
 
@@ -202,7 +280,8 @@ describes, with the differences given here.
 - **Permanent mode** in the bar turns red while on, with a red frame around
   the window. While it is off, new tasks and links are temporary.
 - **Undo** in the bar, or Ctrl+Z outside a text box, takes back the latest
-  change, up to 40 of them since the page opened. Ticks count as changes.
+  change, up to 40 of them since the page opened. Ticks count as changes. It
+  adds the opposite events to the bid file (section 3, "Bid events").
 - **GIVEN** something else changed the bid or the checklist since the page
   read it, **WHEN** an edit is made, **THEN** the edit is made to the files as
   they are, and Undo reaches back to that point only.

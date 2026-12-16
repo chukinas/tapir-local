@@ -86,6 +86,17 @@ defmodule Tapir.Board.FilesTest do
     assert task(join(checklist, bid.("2026-12-16")), "a").snooze_until == nil
   end
 
+  test "a task the checklist has made a gate lets go of its snooze and ranks" do
+    bid =
+      board([
+        %{uuid: "t", projectSpecific: true},
+        %{uuid: "a", snoozeUntil: "2027-01-01", outrankedBy: ["t"]}
+      ])
+
+    assert %{gate: true, snooze_until: nil, outranked_by: []} =
+             task(join(board([%{uuid: "a", gate: true}]), bid), "a")
+  end
+
   test "refuses files that break a rule" do
     gate = %{uuid: "g", gate: true}
     template = %{uuid: "t", template: true}
@@ -110,9 +121,12 @@ defmodule Tapir.Board.FilesTest do
       assert_raise InvalidFileError, message, fn -> join(board(nodes)) end
     end
 
-    # snoozes are only read from the bid file
+    # snoozes are only read from the bid
     assert_raise InvalidFileError, "Gate g can't be snoozed.", fn ->
-      join(board([gate]), board([%{uuid: "g", snoozeUntil: "2027-01-01"}]))
+      join(
+        board([]),
+        board([Map.merge(gate, %{projectSpecific: true, snoozeUntil: "2027-01-01"})])
+      )
     end
 
     assert_raise InvalidFileError, "edges[0] is not an object.", fn -> join(board([], [1])) end

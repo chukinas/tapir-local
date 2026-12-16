@@ -32,7 +32,7 @@ defmodule Tapir.Board.EditsTest do
   end
 
   defp checklist(storage), do: read(storage.checklist_path)
-  defp bid(storage), do: read(Path.join(storage.bids_directory, "Bid.json"))
+  defp bid(storage), do: Tapir.BidFile.read(storage, "Bid")
   defp read(path), do: path |> File.read!() |> Jason.decode!()
   defp node(file, uuid), do: Enum.find(file["nodes"], &(&1["uuid"] == uuid))
   defp links(board), do: Enum.map(board.document.links, &{&1.from || &1.from_tag, &1.to})

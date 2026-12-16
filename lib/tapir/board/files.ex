@@ -1,9 +1,10 @@
 defmodule Tapir.Board.Files do
   @moduledoc """
-  Joins the checklist file and a bid file into one board, and splits a board
-  back into the two. See "The data files" in `docs/requirements.md`.
+  Joins the checklist and a bid into one board, and splits a board back into
+  the two. See "The data files" in `docs/requirements.md`. A bid here is what
+  its events lead to (see `Tapir.Board.Events`).
 
-  A from-scratch bid file holds its whole board alone.
+  A from-scratch bid holds its whole board alone.
   """
 
   alias Tapir.Board.{ChecklistItems, Document, InvalidFileError, Json}
@@ -120,6 +121,9 @@ defmodule Tapir.Board.Files do
   end
 
   defp join_job_fields(node, entry) do
+    # The checklist may have made a gate of it since: a gate is never snoozed.
+    entry = if Json.get(node, "gate") == true, do: Json.delete(entry, "snoozeUntil"), else: entry
+
     for key <- @job_fields, Json.has_key?(entry, key), reduce: node do
       node -> Json.put(node, key, Json.get(entry, key))
     end
@@ -136,7 +140,8 @@ defmodule Tapir.Board.Files do
   end
 
   defp join_ranks(node, entry, checklist) do
-    with ranks when is_list(ranks) <- Json.get(entry, "outrankedBy"),
+    with false <- Json.get(node, "gate") == true,
+         ranks when is_list(ranks) <- Json.get(entry, "outrankedBy"),
          [_ | _] = temporary <- Enum.reject(ranks, &is_map_key(checklist, &1)) do
       permanent = Json.get(node, "outrankedBy")
       Json.put(node, "outrankedBy", if(is_list(permanent), do: permanent, else: []) ++ temporary)

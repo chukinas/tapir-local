@@ -28,9 +28,7 @@ defmodule TapirWeb.BidsTest do
     view |> element("#new-bid") |> render_submit(%{name: name, start_from: start_from})
   end
 
-  defp bid(storage, name) do
-    storage.bids_directory |> Path.join(name <> ".json") |> File.read!() |> Jason.decode!()
-  end
+  defp bid(storage, name), do: Tapir.BidFile.read(storage, name)
 
   test "starts a bid from the checklist and lists it", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
@@ -97,7 +95,7 @@ defmodule TapirWeb.BidsTest do
   test "a failed save leaves the task open", %{conn: conn, storage: storage} do
     {:ok, _} = Board.new_from_checklist("Bid")
     {:ok, view, _html} = live(conn, ~p"/bids/Bid/list")
-    File.rm!(Path.join(storage.bids_directory, "Bid.json"))
+    File.rm!(Path.join(storage.bids_directory, "Bid.jsonl"))
 
     assert view |> element("#tick-a") |> render_click() =~ "moved or deleted"
     assert has_element?(view, "#tick-a[aria-checked=false]")
@@ -114,8 +112,9 @@ defmodule TapirWeb.BidsTest do
     {:ok, _} = Board.new_from_checklist("Bid")
 
     File.write!(
-      Path.join(storage.bids_directory, "Bid.json"),
-      Jason.encode!(%{nodes: [%{uuid: "b", snoozeUntil: "2099-01-01"}], edges: []})
+      Path.join(storage.bids_directory, "Bid.jsonl"),
+      ~s({"event":"snoozed-until","task":"b","date":"2099-01-01"}\n),
+      [:append]
     )
 
     {:ok, view, _html} = live(conn, ~p"/bids/Bid/list")
