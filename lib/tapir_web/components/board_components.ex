@@ -10,10 +10,14 @@ defmodule TapirWeb.BoardComponents do
 
   import Tapir.Board.Layout, only: [n: 1]
 
+  alias Tapir.Board.Search
+
   attr :layout, :map, required: true
   attr :selected, :string, default: nil, doc: "the selected task's uuid"
   attr :selected_link, :any, default: nil, doc: "the selected link's `{from, from_tag, to}`"
   attr :problems, :map, default: %{}, doc: "why each task can't be picked, while picking"
+  attr :search, :string, default: nil, doc: "the words being searched for"
+  attr :hits, :list, default: [], doc: "the ids of the nodes holding them"
 
   def board(assigns) do
     nodes = Enum.group_by(assigns.layout.nodes, & &1.kind)
@@ -83,6 +87,7 @@ defmodule TapirWeb.BoardComponents do
             :for={gate <- @gates}
             :key={gate.id}
             node={gate}
+            search={gate.id in @hits && @search}
             selected={gate.id == @selected}
             problem={gate.id != @selected && @problems[gate.id]}
           />
@@ -108,7 +113,12 @@ defmodule TapirWeb.BoardComponents do
             link={link}
             selected={selected_link?(link, @selected_link)}
           />
-          <.box_header :for={box <- @boxes} :key={box.id} node={box} />
+          <.box_header
+            :for={box <- @boxes}
+            :key={box.id}
+            node={box}
+            search={box.id in @hits && @search}
+          />
         </g>
       </svg>
       <div class="pointer-events-none absolute inset-0 overflow-hidden">
@@ -117,6 +127,7 @@ defmodule TapirWeb.BoardComponents do
             :for={card <- @cards}
             :key={card.id}
             node={card}
+            search={card.id in @hits && @search}
             selected={card.id == @selected}
             problem={card.id != @selected && @problems[card.id]}
           />
@@ -203,6 +214,9 @@ defmodule TapirWeb.BoardComponents do
   end
 
   # A box's title is drawn over every link and box.
+  attr :node, :map, required: true
+  attr :search, :any, default: nil, doc: "words to mark, if it holds them"
+
   defp box_header(assigns) do
     ~H"""
     <g
@@ -262,13 +276,14 @@ defmodule TapirWeb.BoardComponents do
           y={if(index == 0, do: "26")}
           dy={if(index > 0, do: "1.2857em")}
         >
-          {line}
+          {marked(line, @search, "tspan")}
         </tspan>
       </text>
       <.header_note
         lines={@node.text.details}
         top={@node.header.details_top}
         node={@node}
+        search={@search}
         field="details"
       />
       <line
@@ -283,6 +298,7 @@ defmodule TapirWeb.BoardComponents do
         lines={@node.text.notes}
         top={@node.header.notes_top}
         node={@node}
+        search={@search}
         field="notes"
         faint
       />
@@ -295,6 +311,7 @@ defmodule TapirWeb.BoardComponents do
   attr :node, :map, required: true
   attr :field, :string, required: true
   attr :faint, :boolean, default: false
+  attr :search, :any, default: nil, doc: "words to mark, if it holds them"
 
   defp header_note(assigns) do
     ~H"""
@@ -311,7 +328,7 @@ defmodule TapirWeb.BoardComponents do
             true -> "fill-base-content"
           end
         ]}
-      >{line.text}</text>
+      >{marked(line.text, @search, "tspan")}</text>
       <g
         :if={line.box}
         transform={"translate(#{n(23 + line.box.left)} #{@top - 7 + index * 13})"}
@@ -341,6 +358,7 @@ defmodule TapirWeb.BoardComponents do
   attr :node, :map, required: true
   attr :selected, :boolean, required: true
   attr :problem, :any, required: true
+  attr :search, :any, default: nil, doc: "words to mark, if it holds them"
 
   defp gate(assigns) do
     ~H"""
@@ -381,7 +399,7 @@ defmodule TapirWeb.BoardComponents do
           x={n(@node.w / 2)}
           dy={if(index == 0, do: first_line_offset(@node.text.title), else: "1.2857em")}
         >
-          {line}
+          {marked(line, @search, "tspan")}
         </tspan>
       </text>
     </g>
@@ -393,6 +411,7 @@ defmodule TapirWeb.BoardComponents do
   attr :node, :map, required: true
   attr :selected, :boolean, required: true
   attr :problem, :any, required: true
+  attr :search, :any, default: nil, doc: "words to mark, if it holds them"
 
   defp card(assigns) do
     ~H"""
@@ -440,18 +459,20 @@ defmodule TapirWeb.BoardComponents do
             "text-[14px] leading-[18px] font-medium",
             @node.done && "line-through"
           ]}>
-            <div :for={line <- @node.text.title} class="whitespace-pre">{line}</div>
+            <div :for={line <- @node.text.title} class="whitespace-pre" phx-no-format>{marked(line, @search, "mark")}</div>
           </div>
         </div>
         <.card_note
           :if={@node.text.details != []}
           node={@node}
+          search={@search}
           field="details"
           lines={@node.text.details}
         />
         <.card_note
           :if={@node.text.notes != []}
           node={@node}
+          search={@search}
           field="notes"
           lines={@node.text.notes}
           class={["opacity-70", @node.text.details != [] && "border-t border-base-300 pt-2"]}
@@ -465,6 +486,7 @@ defmodule TapirWeb.BoardComponents do
   attr :field, :string, required: true
   attr :lines, :list, required: true
   attr :class, :any, default: nil
+  attr :search, :any, default: nil, doc: "words to mark, if it holds them"
 
   defp card_note(assigns) do
     ~H"""
@@ -483,10 +505,29 @@ defmodule TapirWeb.BoardComponents do
           class="checkbox absolute top-px size-[11px] rounded-sm p-px"
           style={"left:#{n(line.box.left)}px"}
           aria-checked={to_string(line.box.ticked)}
-        /><span class="whitespace-pre">{line.text}</span>
+        /><span class="whitespace-pre">{marked(line.text, @search, "mark")}</span>
       </div>
     </div>
     """
+  end
+
+  # The line, with the words searched for marked in it: on a card by a
+  # background, in the drawing, which has none, by a thick stroke behind them.
+  defp marked(text, search, _tag) when search in [nil, false, ""], do: text
+
+  defp marked(text, search, tag) do
+    class =
+      if tag == "mark",
+        do: "rounded-sm bg-warning text-warning-content",
+        else: "stroke-warning stroke-[5px] [stroke-linejoin:round] [paint-order:stroke]"
+
+    pieces =
+      for {piece, match?} <- Search.pieces(text, search) do
+        {:safe, piece} = Phoenix.HTML.html_escape(piece)
+        if match?, do: [~s(<#{tag} class="#{class}">), piece, "</#{tag}>"], else: piece
+      end
+
+    {:safe, pieces}
   end
 
   # What the hook reads to frame the board and hold a card still.

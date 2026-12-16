@@ -6,7 +6,7 @@ the rules for each feature.
 
 ## 1. Features for daily bidding
 
-- [ ] **Search** (section 6, "Search"): the `/` key, hit count, next and
+- [x] **Search** (section 6, "Search"): the `/` key, hit count, next and
       previous, highlighted matches.
 - [ ] **Snoozing** (section 6, "Snoozing"): snooze for a number of days, wake
       now, tasks returning at midnight while the page is open, and **Show it**

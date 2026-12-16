@@ -168,6 +168,22 @@ export const TextBox = {
   },
 }
 
+// The board's search box: Enter steps through the matches, Escape closes it.
+export const SearchBox = {
+  mounted() {
+    this.el.addEventListener("keydown", (event) => {
+      if (event.isComposing) return
+      if (event.key === "Enter") {
+        event.preventDefault()
+        this.pushEvent("step_search", {direction: event.shiftKey ? -1 : 1, search: this.el.value})
+      } else if (event.key === "Escape") {
+        event.stopPropagation()
+        this.pushEvent("close_search", {})
+      }
+    })
+  },
+}
+
 // The page's own keys, which act while the cursor is outside every text field.
 export const BidKeys = {
   mounted() {
@@ -180,7 +196,12 @@ export const BidKeys = {
         return this.pushEvent("undo", {})
       }
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
-      if (event.key === "Delete") this.pushEvent("delete_selected", {})
+      if (event.key === "/") {
+        event.preventDefault()
+        const box = document.getElementById("search-query")
+        if (box) box.select()
+        else this.pushEvent("open_search", {})
+      } else if (event.key === "Delete") this.pushEvent("delete_selected", {})
       else if (event.key.toLowerCase() === "n") {
         event.preventDefault()
         this.pushEvent("add_task", {})

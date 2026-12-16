@@ -205,8 +205,27 @@ describes, with the differences given here.
 - **GIVEN** something else changed the bid or the checklist since the page
   read it, **WHEN** an edit is made, **THEN** the edit is made to the files as
   they are, and Undo reaches back to that point only.
-- The keys are N, Delete, Escape and Ctrl+Z, and in the text boxes those
+- The keys are N, /, Delete, Escape and Ctrl+Z, and in the text boxes those
   listed under "Keyboard shortcuts" (section 9).
+
+**Searching the board.** **Search** in the bar, or `/`, drops the Search Card
+from under the bar at the top left, with the cursor in its box. It works as
+section 6, "Search", describes, with these particulars.
+
+- It looks through what is on the board: the names, permanent notes and notes
+  of tasks, boxes and gates, and the names of temporary groups. Capitals make
+  no difference.
+- The box shows how many it found, such as "3 found", or "none". After a
+  step it shows which one you are at, such as "2 of 3".
+- Next and Previous bring a match to the middle of the board, left to right
+  and then top to bottom, and go round at the ends. Stepping turns Fit Next Up
+  off.
+- **GIVEN** the match last stepped to has left the board, by being ticked for
+  instance, **WHEN** Next is clicked, **THEN** the one after it comes up.
+- **GIVEN** the Search Card is up, **WHEN** the link bar opens, **THEN** the
+  card waits out of sight, with its matches still marked, until the link bar
+  closes.
+- Switching to the list ends the search.
 
 **The list**, `/bids/<name>/list`, shows the same bid as a plain list. **List**
 and **Board**, at the right of the bar, switch between the two.

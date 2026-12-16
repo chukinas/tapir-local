@@ -8,6 +8,100 @@ defmodule TapirWeb.EditComponents do
 
   alias Tapir.Board.Edits
 
+  ## Searching the board
+
+  attr :search, :string, required: true
+  attr :hits, :list, required: true
+  attr :at, :any, required: true, doc: "the hit last stepped to, as `{index, id}`"
+  attr :hidden, :boolean, required: true
+
+  def search_card(assigns) do
+    ~H"""
+    <div
+      id="search-card"
+      role="search"
+      class={[
+        "absolute top-0 left-4 z-20 w-[min(380px,calc(100%-2rem))] items-center gap-1 rounded-b-box bg-info p-2 text-white shadow-xl",
+        if(@hidden, do: "hidden", else: "flex")
+      ]}
+    >
+      <form id="board-search" phx-change="search_board" class="min-w-0 grow">
+        <label class={[
+          "input input-sm w-full text-base-content",
+          @search != "" && "border-signal outline-signal"
+        ]}>
+          <input
+            id="search-query"
+            name="search"
+            type="text"
+            value={@search}
+            placeholder="Search names and notes"
+            aria-label="Search names and notes"
+            autocomplete="off"
+            phx-hook="SearchBox"
+            phx-debounce="100"
+            phx-mounted={JS.focus()}
+          />
+          <span
+            id="search-count"
+            role="status"
+            class={["whitespace-nowrap", if(@hits == [], do: "text-error", else: "text-ink-soft")]}
+          >
+            {count_hits(@search, @hits, @at)}
+          </span>
+        </label>
+      </form>
+      <.card_button
+        id="previous-hit"
+        phx-click={step_search(-1)}
+        disabled={@hits == []}
+        aria-label="Previous match"
+        title="Previous match (Shift+Enter)"
+      >
+        <.icon name="hero-chevron-up" class="size-4" />
+      </.card_button>
+      <.card_button
+        id="next-hit"
+        phx-click={step_search(1)}
+        disabled={@hits == []}
+        aria-label="Next match"
+        title="Next match (Enter)"
+      >
+        <.icon name="hero-chevron-down" class="size-4" />
+      </.card_button>
+      <.card_button
+        id="close-search"
+        phx-click="close_search"
+        aria-label="Close search"
+        title="Close search (Esc)"
+      >
+        <.icon name="hero-x-mark" class="size-4" />
+      </.card_button>
+    </div>
+    """
+  end
+
+  # The cursor stays in the search box, so its keys still work.
+  defp step_search(direction) do
+    "step_search" |> JS.push(value: %{direction: direction}) |> JS.focus(to: "#search-query")
+  end
+
+  defp count_hits(search, hits, at) do
+    cond do
+      String.trim(search) == "" ->
+        ""
+
+      hits == [] ->
+        "none"
+
+      index = at && Enum.find_index(hits, &(&1 == elem(at, 1))) ->
+        "#{index + 1} of #{length(hits)}"
+
+      true ->
+        "#{length(hits)} found"
+    end
+  end
+
   ## The details of a task
 
   attr :document, :map, required: true
@@ -437,7 +531,7 @@ defmodule TapirWeb.EditComponents do
   end
 
   attr :class, :any, default: nil
-  attr :rest, :global
+  attr :rest, :global, include: ~w(disabled)
   slot :inner_block, required: true
 
   defp card_button(assigns) do
@@ -446,7 +540,7 @@ defmodule TapirWeb.EditComponents do
       type="button"
       class={[
         "btn justify-start border-0 btn-ghost font-normal text-white shadow-none btn-sm hover:bg-white/15",
-        "aria-pressed:bg-black/25 aria-pressed:shadow-inner",
+        "aria-pressed:bg-black/25 aria-pressed:shadow-inner disabled:text-white/40",
         @class
       ]}
       {@rest}

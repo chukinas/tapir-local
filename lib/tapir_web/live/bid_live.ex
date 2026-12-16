@@ -10,7 +10,7 @@ defmodule TapirWeb.BidLive do
   import TapirWeb.EditComponents
 
   alias Tapir.Board
-  alias Tapir.Board.{Document, Edits, Layout, Task, TaskList, View}
+  alias Tapir.Board.{Document, Edits, Layout, Search, Task, TaskList, View}
 
   # How many tasks, and how many tags, the link bar offers at once.
   @hits 8
@@ -23,6 +23,7 @@ defmodule TapirWeb.BidLive do
          socket
          |> assign(page_title: name, board: board, hide_done: true, hide_snoozed: true)
          |> assign(permanent: false, status: "", query: "", width_resets: 0)
+         |> assign(search: nil, search_hits: [], search_at: nil)
          |> select_nothing()}
 
       {:error, reason} ->
@@ -52,7 +53,7 @@ defmodule TapirWeb.BidLive do
 
   @impl true
   def handle_params(_params, _uri, socket) do
-    {:noreply, socket |> select_nothing() |> show_bid()}
+    {:noreply, socket |> select_nothing() |> assign(search: nil, search_at: nil) |> show_bid()}
   end
 
   ## Views
@@ -75,6 +76,41 @@ defmodule TapirWeb.BidLive do
         else: "Temporary mode: new tasks and links belong to this job only."
 
     {:noreply, assign(socket, permanent: permanent?, status: status)}
+  end
+
+  ## Searching the board
+
+  # `search` is the text in the search card, or nil while the card is away.
+  def handle_event("open_search", _params, socket) do
+    open? = socket.assigns.live_action == :board and socket.assigns.picking == nil
+    {:noreply, if(open?, do: update(socket, :search, &(&1 || "")), else: socket)}
+  end
+
+  def handle_event("close_search", _params, socket), do: {:noreply, close_search(socket)}
+
+  def handle_event("search_board", %{"search" => search}, %{assigns: %{search: open}} = socket)
+      when open != nil do
+    {:noreply, socket |> assign(search: search, search_at: nil) |> assign_search_hits()}
+  end
+
+  # A last keystroke can arrive after the card has closed.
+  def handle_event("search_board", _params, socket), do: {:noreply, socket}
+
+  # The box sends its own text, which may be ahead of the last one sent.
+  def handle_event("step_search", %{"direction" => direction} = params, socket)
+      when direction in [1, -1] do
+    %{search: search, search_at: at} = socket.assigns
+    typed = params["search"] || search
+    at = if typed == search, do: at
+    socket = socket |> assign(search: typed) |> assign_search_hits()
+
+    case Search.step(socket.assigns.search_hits, at, direction) do
+      nil ->
+        {:noreply, assign(socket, search_at: nil)}
+
+      {_index, uuid} = at ->
+        {:noreply, socket |> assign(search_at: at) |> push_event("centre", %{uuid: uuid})}
+    end
   end
 
   ## Selecting
@@ -113,7 +149,7 @@ defmodule TapirWeb.BidLive do
         {:noreply, socket |> select_nothing() |> undo("")}
 
       %{selected: nil, selected_link: nil} ->
-        {:noreply, socket}
+        {:noreply, close_search(socket)}
 
       _ ->
         {:noreply, socket |> select_nothing() |> show_bid()}
@@ -392,6 +428,12 @@ defmodule TapirWeb.BidLive do
 
   ## Helpers
 
+  defp close_search(socket), do: assign(socket, search: nil, search_hits: [], search_at: nil)
+
+  defp assign_search_hits(%{assigns: %{board_layout: layout, search: search}} = socket) do
+    assign(socket, search_hits: if(layout, do: Search.hits(layout.nodes, search), else: []))
+  end
+
   # Makes a change, saves it and draws the board again. `then` runs on success.
   defp edit(socket, change, then \\ & &1) do
     case Board.edit(socket.assigns.board, change) do
@@ -455,6 +497,7 @@ defmodule TapirWeb.BidLive do
       board_layout: if(socket.assigns.live_action == :board, do: Layout.new(view))
     )
     |> assign_problems()
+    |> assign_search_hits()
   end
 
   # An undo, or another page, may have taken away what was selected.
@@ -561,6 +604,15 @@ defmodule TapirWeb.BidLive do
           </.bar_button>
           <%= if @live_action == :board do %>
             <.bar_button
+              id="open-search"
+              phx-click={JS.push("open_search") |> JS.focus(to: "#search-query")}
+              aria-pressed={to_string(@search != nil)}
+              disabled={@picking != nil}
+              title="Search names and notes (/)"
+            >
+              Search
+            </.bar_button>
+            <.bar_button
               id="permanent-mode"
               phx-click="toggle_permanent"
               aria-pressed={to_string(@permanent)}
@@ -636,6 +688,15 @@ defmodule TapirWeb.BidLive do
           selected={@selected || (@picking && @picking.uuid)}
           selected_link={@selected_link}
           problems={@problems}
+          search={@search}
+          hits={@search_hits}
+        />
+        <.search_card
+          :if={@search}
+          search={@search}
+          hits={@search_hits}
+          at={@search_at}
+          hidden={@picking != nil}
         />
         <button
           :if={!@task and !@picking}

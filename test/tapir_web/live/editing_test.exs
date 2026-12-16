@@ -156,4 +156,46 @@ defmodule TapirWeb.EditingTest do
     view |> element("#set-width") |> render_change(%{width: "2"})
     assert has_element?(view, "#set-width input[name=width][value='2']")
   end
+
+  test "searches the board and steps through what it finds", %{view: view} do
+    click(view, "#open-search")
+    view |> element("#board-search") |> render_change(%{search: "s"})
+    assert has_element?(view, "#search-count", "3 found")
+    view |> element("#board-search") |> render_change(%{search: "VENDORS"})
+    assert has_element?(view, "#search-count", "1 found")
+    assert has_element?(view, "#node-b mark", "vendors")
+    refute has_element?(view, "#node-c mark")
+
+    view |> element("#search-query") |> render_hook("step_search", %{direction: 1, search: "s"})
+    assert has_element?(view, "#search-count", "1 of 3")
+    assert_push_event(view, "centre", %{uuid: _})
+
+    click(view, "#previous-hit")
+    assert has_element?(view, "#search-count", "3 of 3")
+
+    view |> element("#board-search") |> render_change(%{search: "nowhere"})
+    assert has_element?(view, "#search-count", "none")
+    assert has_element?(view, "#next-hit[disabled]")
+  end
+
+  test "Escape closes the details before the search", %{view: view} do
+    click(view, "#open-search")
+    view |> element("#board-search") |> render_change(%{search: "submit"})
+    click(view, "#node-c")
+    render_hook(view, "escape")
+    refute has_element?(view, "#details")
+    assert has_element?(view, "#search-card")
+    render_hook(view, "escape")
+    refute has_element?(view, "#search-card")
+    refute has_element?(view, "mark")
+  end
+
+  test "marks text safely", %{view: view} do
+    click(view, "#node-c")
+    set_text(view, "notes", "<b>bold</b> & more")
+    click(view, "#open-search")
+    view |> element("#board-search") |> render_change(%{search: "<b>"})
+    assert has_element?(view, "#node-c mark", "<b>")
+    refute has_element?(view, "#node-c b")
+  end
 end
