@@ -198,4 +198,95 @@ defmodule TapirWeb.EditingTest do
     assert has_element?(view, "#node-c mark", "<b>")
     refute has_element?(view, "#node-c b")
   end
+
+  describe "snoozing" do
+    setup do
+      Application.put_env(:tapir, :today, ~D[2026-12-30])
+      on_exit(fn -> Application.delete_env(:tapir, :today) end)
+    end
+
+    defp snooze(view, uuid, days) do
+      click(view, "#node-#{uuid}")
+      click(view, "#open-snooze")
+      view |> element("#snooze-form") |> render_submit(%{days: days})
+    end
+
+    test "takes a task off the board until its date", %{view: view, storage: storage} do
+      snooze(view, "b", "3")
+      refute has_element?(view, "#node-b")
+      refute has_element?(view, "#details")
+      assert bid(storage)["nodes"] == [%{"uuid" => "b", "snoozeUntil" => "2027-01-02"}]
+
+      click(view, "#undo")
+      assert has_element?(view, "#node-b")
+      assert bid(storage)["nodes"] == []
+    end
+
+    test "wakes a task on the click", %{view: view, storage: storage} do
+      snooze(view, "b", "1")
+      click(view, "#toggle-snoozed")
+      click(view, "#node-b")
+      assert has_element?(view, "#open-snooze[aria-pressed=true]", "Snoozed")
+      click(view, "#open-snooze")
+      assert has_element?(view, "#snoozed-until", "Thu 31 Dec")
+      click(view, "#end-snooze")
+      refute has_element?(view, "#snooze-row")
+      assert bid(storage)["nodes"] == []
+    end
+
+    test "takes a box's tasks with it", %{view: view} do
+      click(view, "#node-box")
+      click(view, "#open-snooze")
+      view |> element("#snooze-form") |> render_submit(%{days: "2"})
+      refute has_element?(view, "#node-a")
+    end
+
+    test "refuses a count that isn't a number of days", %{view: view, storage: storage} do
+      for days <- ["0", "-1", "1.5", "", "soon"], do: snooze_count_refused(view, days)
+      assert bid(storage)["nodes"] == []
+    end
+
+    defp snooze_count_refused(view, days) do
+      unless has_element?(view, "#snooze-row") do
+        click(view, "#node-b")
+        click(view, "#open-snooze")
+      end
+
+      view |> element("#snooze-form") |> render_submit(%{days: days})
+      assert has_element?(view, "#snooze-row")
+    end
+
+    test "Escape brings the buttons back first", %{view: view} do
+      click(view, "#node-b")
+      click(view, "#open-snooze")
+      refute has_element?(view, "#delete-task")
+      render_hook(view, "escape")
+      assert has_element?(view, "#delete-task")
+      render_hook(view, "escape")
+      refute has_element?(view, "#details")
+    end
+
+    test "gates can't be snoozed", %{view: view} do
+      click(view, "#node-c")
+      click(view, "#type-gate")
+      refute has_element?(view, "#open-snooze")
+    end
+
+    test "midnight brings tasks back, and Undo can't send them away", %{view: view} do
+      snooze(view, "b", "1")
+      click(view, "#node-c")
+      click(view, "#temporary")
+
+      send(view.pid, :wake)
+      refute has_element?(view, "#node-b")
+
+      Application.put_env(:tapir, :today, ~D[2026-12-31])
+      send(view.pid, :wake)
+      assert has_element?(view, "#node-b")
+      assert render(view) =~ "1 snoozed task woke up."
+
+      click(view, "#undo")
+      assert has_element?(view, "#node-b")
+    end
+  end
 end

@@ -179,7 +179,8 @@ describes, with the differences given here.
 - **GIVEN** a checklist task sits in a temporary box, **WHEN** it is taken out
   or the box is deleted, **THEN** it goes back to its permanent box.
 - **The buttons** are **Add Prerequisite**, **Add Dependent**, **Temporary**
-  and **Delete**, for a task, a box and a gate alike.
+  and **Delete**, for a task, a box and a gate alike, and **Snooze** for a
+  task and a box.
 - **GIVEN** **Add Prerequisite**, **Add Dependent** or **Put in a box…** is
   clicked, **WHEN** the link bar opens, **THEN** whatever can't be picked is
   dimmed, and its tooltip says why. Clicking a task on the board or in the
@@ -207,6 +208,23 @@ describes, with the differences given here.
   they are, and Undo reaches back to that point only.
 - The keys are N, /, Delete, Escape and Ctrl+Z, and in the text boxes those
   listed under "Keyboard shortcuts" (section 9).
+
+**Snoozing.** **Snooze** swaps the task's buttons for the snooze row, which
+works as section 6, "Snoozing", describes, with these particulars.
+
+- The day count takes 1 to 9999. **GIVEN** anything else is typed, **WHEN**
+  **Snooze** is clicked, **THEN** the browser says what the count takes and
+  the row stays open.
+- A wake date reads as "Thu 15 Oct", with its year when that isn't this one.
+- **GIVEN** snoozed tasks are hidden, **WHEN** a task is snoozed, **THEN** it
+  leaves the board and its details close. Its box keeps its place on screen.
+- **GIVEN** a hidden snoozed task, or a task in a snoozed box, is selected,
+  **WHEN** its details open, **THEN** they hold its wake date and **Show it**.
+- **GIVEN** a bid's page is open, on the board or the list, **WHEN** midnight
+  passes, **THEN** what was snoozed until that date comes back within half a
+  minute, and a message says how many tasks woke up. Midnight is New York's,
+  as set in `compose.yaml`.
+- Waking up at midnight is not an Undo step.
 
 **Searching the board.** **Search** in the bar, or `/`, drops the Search Card
 from under the bar at the top left, with the cursor in its box. It works as

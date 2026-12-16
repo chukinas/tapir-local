@@ -45,6 +45,7 @@ export const Board = {
 
   beforeUpdate() {
     this.before = this.nodes()
+    this.selectedBefore = this.el.dataset.selected
   },
 
   updated() {
@@ -142,7 +143,7 @@ export const Board = {
   holdStill() {
     const {before, view} = this
     const after = this.nodes()
-    const {selected} = this.el.dataset
+    const selected = this.el.dataset.selected ?? this.selectedBefore
     const candidates = [this.held, before.get(this.held)?.box, selected, before.get(selected)?.box]
     let id = candidates.find((id) => before.has(id) && after.has(id))
 

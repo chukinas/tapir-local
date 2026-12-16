@@ -87,6 +87,17 @@ defmodule Tapir.Board.Edits do
     update(document, uuid, &if(&1.gate, do: &1, else: %{&1 | width: width}))
   end
 
+  @longest_snooze 9999
+  def longest_snooze, do: @longest_snooze
+
+  @doc "Snoozes a task or box until that many midnights from now."
+  def snooze(document, uuid, days) when days in 1..@longest_snooze do
+    until = Document.today() |> Date.add(days) |> Date.to_iso8601()
+    update(document, uuid, &if(&1.gate, do: &1, else: %{&1 | snooze_until: until}))
+  end
+
+  def end_snooze(document, uuid), do: update(document, uuid, &%{&1 | snooze_until: nil})
+
   def add_tag(document, uuid, tag) do
     tag = one_line(tag)
 

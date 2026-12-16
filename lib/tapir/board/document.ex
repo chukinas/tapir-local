@@ -66,7 +66,10 @@ defmodule Tapir.Board.Document do
     }
   end
 
-  defp today, do: NaiveDateTime.local_now() |> NaiveDateTime.to_date()
+  @doc "The local date. Tests can set another as `:today` in the config."
+  def today do
+    Application.get_env(:tapir, :today) || NaiveDateTime.to_date(NaiveDateTime.local_now())
+  end
 
   defp check_nodes!(nodes) do
     nodes
@@ -345,6 +348,15 @@ defmodule Tapir.Board.Document do
       end)
 
     %{document | tasks: tasks}
+  end
+
+  @doc "Ends every snooze that is due by `today`. Returns how many there were too."
+  def wake(%__MODULE__{} = document, today \\ today()) do
+    today = Date.to_iso8601(today)
+    due? = &(&1.snooze_until != nil and &1.snooze_until <= today)
+
+    tasks = Enum.map(document.tasks, &if(due?.(&1), do: %{&1 | snooze_until: nil}, else: &1))
+    {%{document | tasks: tasks}, Enum.count(document.tasks, due?)}
   end
 
   @doc """

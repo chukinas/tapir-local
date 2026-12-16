@@ -147,7 +147,18 @@ defmodule Tapir.Board do
   def undo(%__MODULE__{history: []} = board), do: {:ok, board}
 
   def undo(%__MODULE__{history: [document | history]} = board) do
+    # It may be from before a midnight that ended a snooze.
+    {document, _count} = Document.wake(document)
     save(%{board | document: document, history: history})
+  end
+
+  @doc """
+  Ends the snoozes that are due, and says how many there were. It is no edit:
+  the dates leave the bid file with the next one.
+  """
+  def wake(%__MODULE__{} = board) do
+    {document, count} = Document.wake(board.document)
+    {%{board | document: document}, count}
   end
 
   @doc "Whether the board holds job changes with no bid file to go to."

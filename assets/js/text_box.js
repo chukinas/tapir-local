@@ -184,6 +184,33 @@ export const SearchBox = {
   },
 }
 
+// The snooze row's day count, stepped by its buttons and the arrow keys.
+export const SnoozeCount = {
+  mounted() {
+    const days = this.el.querySelector("input")
+    const unit = this.el.querySelector("[data-unit]")
+    const longest = +this.el.dataset.longest
+    const name = () => { unit.textContent = +days.value === 1 ? "day" : "days" }
+    const step = (by) => {
+      const count = /^\d+$/.test(days.value.trim()) ? +days.value : 0
+      days.value = Math.min(longest, Math.max(1, count + by))
+      name()
+    }
+    days.addEventListener("input", name)
+    days.addEventListener("keydown", (event) => {
+      const by = {ArrowUp: 1, ArrowDown: -1}[event.key]
+      if (!by) return
+      event.preventDefault()
+      step(by)
+    })
+    this.el.querySelectorAll("[data-step]").forEach((button) => {
+      button.addEventListener("click", () => step(+button.dataset.step))
+    })
+    days.focus()
+    days.select()
+  },
+}
+
 // The page's own keys, which act while the cursor is outside every text field.
 export const BidKeys = {
   mounted() {

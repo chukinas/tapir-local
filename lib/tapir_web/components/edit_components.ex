@@ -6,7 +6,7 @@ defmodule TapirWeb.EditComponents do
   """
   use TapirWeb, :html
 
-  alias Tapir.Board.Edits
+  alias Tapir.Board.{Document, Edits}
 
   ## Searching the board
 
@@ -116,7 +116,10 @@ defmodule TapirWeb.EditComponents do
     members = Edits.members(assigns.document, assigns.task.uuid)
     box = assigns.task.group && Edits.task(assigns.document, assigns.task.group)
     here = assigns.task.uuid in assigns.drawn
-    assigns = assign(assigns, members: members, box: box, here: here)
+    snooze_until = assigns.task.snooze_until || (box && box.snooze_until)
+
+    assigns =
+      assign(assigns, members: members, box: box, here: here, snooze_until: snooze_until)
 
     ~H"""
     <aside
@@ -165,7 +168,9 @@ defmodule TapirWeb.EditComponents do
         id="not-drawn"
         class="flex items-center justify-between gap-2 rounded-box bg-base-200 p-2 text-sm"
       >
-        Not on the board — it's hidden.
+        {if @snooze_until,
+          do: "Snoozed until #{wake_day(@snooze_until)}.",
+          else: "Not on the board — it's hidden."}
         <button type="button" class="btn btn-xs" phx-click="show_selected">Show it</button>
       </div>
 
@@ -474,14 +479,17 @@ defmodule TapirWeb.EditComponents do
   attr :task, :map, required: true
   attr :here, :boolean, required: true
   attr :armed, :boolean, required: true
+  attr :snoozing, :boolean, required: true, doc: "whether the snooze row shows"
 
   def task_card(assigns) do
     ~H"""
     <div
       id="task-card"
-      class="absolute bottom-0 left-1/2 z-10 lg:left-[calc((100%-400px)/2)] flex -translate-x-1/2 gap-1 rounded-t-box bg-info p-2 text-white shadow-xl"
+      class="absolute bottom-0 left-1/2 z-10 lg:left-[calc((100%-400px)/2)] flex min-h-28 max-w-full -translate-x-1/2 gap-1 rounded-t-box bg-info p-2 text-white shadow-xl"
+      phx-click-away={@snoozing && "close_snooze"}
     >
-      <div :if={@here} class="flex flex-col">
+      <.snooze_row :if={@snoozing} task={@task} />
+      <div :if={@here and !@snoozing} class="flex flex-col">
         <.card_button id="add-prerequisite" phx-click="pick" phx-value-kind="before">
           <.icon name="hero-arrow-left" class="size-4" /> Add Prerequisite
         </.card_button>
@@ -489,7 +497,7 @@ defmodule TapirWeb.EditComponents do
           <.icon name="hero-arrow-right" class="size-4" /> Add Dependent
         </.card_button>
       </div>
-      <div class="flex flex-col">
+      <div :if={!@snoozing} class="flex flex-col">
         <.card_button
           id="temporary"
           phx-click="set_temporary"
@@ -503,6 +511,19 @@ defmodule TapirWeb.EditComponents do
           }
         >
           <.icon name="hero-clock" class="size-4" /> Temporary
+        </.card_button>
+        <.card_button
+          :if={!@task.gate}
+          id="open-snooze"
+          phx-click="open_snooze"
+          aria-pressed={to_string(@task.snooze_until != nil)}
+          title={
+            if @task.snooze_until,
+              do: "Snoozed until #{wake_day(@task.snooze_until)} — click to change",
+              else: "Set this aside for a number of days"
+          }
+        >
+          <.snooze_icon /> {if @task.snooze_until, do: "Snoozed", else: "Snooze"}
         </.card_button>
         <.card_button
           id="delete-task"
@@ -523,6 +544,100 @@ defmodule TapirWeb.EditComponents do
       </p>
     </div>
     """
+  end
+
+  attr :task, :map, required: true
+
+  defp snooze_row(assigns) do
+    ~H"""
+    <div id="snooze-row" class="flex flex-col justify-center gap-2 text-sm">
+      <form id="snooze-form" phx-submit="snooze" class="flex items-center gap-2">
+        <input type="hidden" name="uuid" value={@task.uuid} />
+        <.card_button
+          id="close-snooze"
+          class="btn-circle justify-center"
+          phx-click="close_snooze"
+          aria-label="Back"
+          title="Back (Esc)"
+        >
+          <.icon name="hero-arrow-left" class="size-4" />
+        </.card_button>
+        <span class="flex items-center gap-1 whitespace-nowrap"><.snooze_icon /> Snooze for</span>
+        <%!-- The hook steps the count, so the page leaves it alone. --%>
+        <div
+          id="snooze-count"
+          phx-hook="SnoozeCount"
+          phx-update="ignore"
+          data-longest={Edits.longest_snooze()}
+          class="flex items-center gap-1"
+        >
+          <button
+            type="button"
+            data-step="-1"
+            aria-label="One day fewer"
+            class="btn btn-circle border-0 bg-white/15 text-white shadow-none btn-sm"
+          >
+            <.icon name="hero-minus" class="size-4" />
+          </button>
+          <input
+            id="snooze-days"
+            name="days"
+            type="text"
+            inputmode="numeric"
+            value="1"
+            required
+            pattern="0*[1-9][0-9]{0,3}"
+            title={"A whole number of days, from 1 to #{Edits.longest_snooze()}"}
+            aria-label="Days"
+            autocomplete="off"
+            class="input input-sm w-14 border-0 bg-black/25 text-center text-white shadow-inner"
+          />
+          <button
+            type="button"
+            data-step="1"
+            aria-label="One day more"
+            class="btn btn-circle border-0 bg-white/15 text-white shadow-none btn-sm"
+          >
+            <.icon name="hero-plus" class="size-4" />
+          </button>
+          <span data-unit class="w-8">day</span>
+        </div>
+        <button
+          id="snooze"
+          type="submit"
+          class="btn border-0 bg-white/15 font-normal text-white shadow-none btn-sm hover:bg-white/25"
+        >
+          Snooze
+        </button>
+      </form>
+      <div :if={@task.snooze_until} class="flex items-center justify-between gap-2 pl-2">
+        <span id="snoozed-until">Snoozed until {wake_day(@task.snooze_until)}</span>
+        <.card_button id="end-snooze" phx-click="end_snooze" phx-value-uuid={@task.uuid}>
+          Wake now
+        </.card_button>
+      </div>
+    </div>
+    """
+  end
+
+  # Three Zs stepping up and to the right, each larger than the last.
+  defp snooze_icon(assigns) do
+    ~H"""
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+      class="size-4 shrink-0 fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round]"
+    >
+      <path d="M 1.5 14 h 3.5 l -3.5 4.5 h 3.5 M 6.5 8 h 4.5 l -4.5 5.5 h 4.5 M 12 1.5 h 6.5 l -6.5 7.5 h 6.5" />
+    </svg>
+    """
+  end
+
+  @doc "A wake date as it reads on screen, such as \"Thu 15 Oct\"."
+  def wake_day(text) do
+    date = Date.from_iso8601!(text)
+    this_year? = date.year == Document.today().year
+    Calendar.strftime(date, if(this_year?, do: "%a %-d %b", else: "%a %-d %b %Y"))
   end
 
   defp delete_label(document, task) do

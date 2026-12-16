@@ -8,7 +8,7 @@ the rules for each feature.
 
 - [x] **Search** (section 6, "Search"): the `/` key, hit count, next and
       previous, highlighted matches.
-- [ ] **Snoozing** (section 6, "Snoozing"): snooze for a number of days, wake
+- [x] **Snoozing** (section 6, "Snoozing"): snooze for a number of days, wake
       now, tasks returning at midnight while the page is open, and **Show it**
       for a hidden task.
 - [ ] **Temporary groups** (section 6, "Temporary groups"): park a task, take

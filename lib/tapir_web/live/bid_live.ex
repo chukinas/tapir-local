@@ -17,6 +17,9 @@ defmodule TapirWeb.BidLive do
 
   @impl true
   def mount(%{"name" => name}, _session, socket) do
+    # Often enough to catch midnight, even one the computer slept through.
+    if connected?(socket), do: :timer.send_interval(30_000, :wake)
+
     case Board.open_bid(name) do
       {:ok, board} ->
         {:ok,
@@ -44,6 +47,7 @@ defmodule TapirWeb.BidLive do
       picking: nil,
       fresh: nil,
       armed: false,
+      snoozing: false,
       tags: nil,
       show_details: false
     )
@@ -142,6 +146,9 @@ defmodule TapirWeb.BidLive do
       %{tags: tags} when tags != nil ->
         {:noreply, assign(socket, tags: nil)}
 
+      %{snoozing: true} ->
+        {:noreply, assign(socket, snoozing: false)}
+
       %{picking: %{uuid: uuid}} ->
         {:noreply, socket |> select(uuid) |> show_bid()}
 
@@ -214,13 +221,47 @@ defmodule TapirWeb.BidLive do
         )
       end)
 
-    # Ticked off on the board, a task takes its details with it.
-    gone? = socket.assigns.selected == uuid and uuid not in socket.assigns.drawn
+    {:noreply, if(is_map_key(params, "keep"), do: socket, else: deselect_hidden(socket, uuid))}
+  end
 
+  ## Snoozing
+
+  # The task's buttons give way to the snooze row, and come back.
+  def handle_event("open_snooze", _params, socket) do
+    {:noreply, assign(socket, snoozing: true, armed: false)}
+  end
+
+  def handle_event("close_snooze", _params, socket),
+    do: {:noreply, assign(socket, snoozing: false)}
+
+  def handle_event("snooze", %{"uuid" => uuid, "days" => days}, socket) do
+    case Integer.parse(String.trim(days)) do
+      {days, ""} when days > 0 ->
+        days = min(days, Edits.longest_snooze())
+
+        {:noreply,
+         socket
+         |> edit(&Edits.snooze(&1, uuid, days), fn socket ->
+           until = wake_day(Edits.task(socket.assigns.board.document, uuid).snooze_until)
+
+           assign(socket,
+             snoozing: false,
+             status: "Snoozed #{name(socket, uuid)} until #{until}. Ctrl+Z to undo."
+           )
+         end)
+         |> deselect_hidden(uuid)}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("end_snooze", %{"uuid" => uuid}, socket) do
     {:noreply,
-     if(gone? and not is_map_key(params, "keep"),
-       do: socket |> select_nothing() |> show_bid(),
-       else: socket
+     edit(
+       socket,
+       &Edits.end_snooze(&1, uuid),
+       &assign(&1, snoozing: false, status: "Woke #{name(&1, uuid)}.")
      )}
   end
 
@@ -426,7 +467,30 @@ defmodule TapirWeb.BidLive do
     end
   end
 
+  # At midnight, what was snoozed until then comes back.
+  @impl true
+  def handle_info(:wake, socket) do
+    case Board.wake(socket.assigns.board) do
+      {_board, 0} ->
+        {:noreply, socket}
+
+      {board, count} ->
+        {:noreply,
+         socket
+         |> assign(board: board)
+         |> put_flash(:info, "#{Edits.count(count, "snoozed task")} woke up.")
+         |> show_bid()}
+    end
+  end
+
   ## Helpers
+
+  # A task just taken off the board takes its details with it.
+  defp deselect_hidden(%{assigns: %{selected: uuid, drawn: drawn}} = socket, uuid) do
+    if uuid in drawn, do: socket, else: socket |> select_nothing() |> show_bid()
+  end
+
+  defp deselect_hidden(socket, _uuid), do: socket
 
   defp close_search(socket), do: assign(socket, search: nil, search_hits: [], search_at: nil)
 
@@ -724,6 +788,7 @@ defmodule TapirWeb.BidLive do
             task={@task}
             here={@task.uuid in @drawn}
             armed={@armed}
+            snoozing={@snoozing}
           />
           <.tag_picker :if={@tags} task={@task} tags={@tags} />
         <% end %>
