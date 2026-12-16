@@ -63,6 +63,11 @@ defmodule Tapir.Board do
     end)
   end
 
+  @doc "Creates a bid holding the checklist fresh, and opens it."
+  def new_from_checklist(name, storage \\ Storage.default()) do
+    with {:ok, board} <- open_checklist(storage), do: save_as(board, name)
+  end
+
   @doc "Creates an empty from-scratch bid and opens it."
   def new_from_scratch(name, storage \\ Storage.default()) do
     with :ok <- Storage.create_bid(storage, name, Json.encode(Files.empty_from_scratch())) do
@@ -100,6 +105,21 @@ defmodule Tapir.Board do
          :ok <- each_ok(writes, fn {_, path, _, new} -> Storage.replace(path, new) end) do
       {:ok, struct!(board, for({field, _, _, new} <- writes, do: {field, new}))}
     end
+  end
+
+  @doc """
+  Marks a task done or open and saves. When something else has changed the
+  files, the change is made to what they hold by then.
+  """
+  def set_done(%__MODULE__{bid_name: name} = board, uuid, done?) when is_binary(name) do
+    with {:error, :changed_on_disk} <- save_done(board, uuid, done?),
+         {:ok, board} <- open_bid(name, board.storage) do
+      save_done(board, uuid, done?)
+    end
+  end
+
+  defp save_done(board, uuid, done?) do
+    save(%{board | document: Document.set_done(board.document, uuid, done?)})
   end
 
   @doc "Whether the board holds job changes with no bid file to go to."

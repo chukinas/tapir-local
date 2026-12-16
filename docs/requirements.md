@@ -26,7 +26,8 @@ saves a file.
 The repo also holds a Phoenix LiveView project, the base for an Elixir
 version of this app. `docker compose up` runs its development server at
 `http://localhost:4000`, reachable from the PC it runs on. It serves the
-Phoenix welcome page, and an open page reloads when the code changes.
+pages in "Pages in the Phoenix project" (section 3), and an open page reloads
+when the code changes.
 
 ---
 
@@ -115,6 +116,46 @@ reading and writing, on the disk of the PC it runs on.
 - **GIVEN** a bid file puts a checklist task in a box that isn't there,
   **WHEN** the bid is opened, **THEN** the task sits in its permanent box.
 - Dates are local to the `TZ` time zone set in `compose.yaml`, US Eastern.
+
+### Pages in the Phoenix project
+
+Every page has a bar across the top holding the logo and **tapir**, which
+link to the home page, and uses daisyUI's `autumn` theme.
+
+**The home page**, `/`, starts and lists bids.
+
+- **Start a bid** takes a name and offers two buttons: **From the checklist**
+  and **From scratch** (section 7). Enter does the same as **From the
+  checklist**.
+- **GIVEN** a name is typed, **WHEN** either button is clicked, **THEN** the
+  bid's file is created and its page opens.
+- **GIVEN** the name is blank, taken or can't be a file name, **WHEN** either
+  button is clicked, **THEN** a message under the name says so, and the name
+  stays in the box.
+- Below it, every bid is listed by name with the date and time it last
+  changed, newest first. Clicking one opens its page.
+
+**A bid's page**, `/bids/<name>`, lists its tasks to tick off.
+
+- The top shows a link back to **All bids**, the bid's name, and a progress
+  bar reading how many of its tasks are done. Boxes and gates aren't counted.
+- The tasks sit in sections: one per temporary group, in name order; one per
+  box, in file order; then **Ungrouped**. A task in a temporary group is
+  listed there rather than under its box. Tasks keep their file order.
+- Each task has a tick box and its description. A finished one is struck
+  through and faded. A snoozed one carries a badge with its wake date.
+- A box's heading has a tick box of its own. A box completed by its contents
+  shows a derived tick that can't be clicked.
+- **GIVEN** a bid's page is open, **WHEN** a task is clicked, **THEN** it is
+  ticked or unticked and saved to the bid file at once. The tick box shows
+  what is saved.
+- **GIVEN** something else changed the bid or the checklist since the page
+  read it, **WHEN** a task is clicked, **THEN** the tick is added to the files
+  as they are, and the page shows both changes.
+- **GIVEN** a save fails, **WHEN** a task is clicked, **THEN** the tick box
+  stays as it was and a message says why.
+- **GIVEN** a bid can't be opened, **WHEN** its page is visited, **THEN** the
+  home page shows with a message saying why.
 
 ### Node fields
 

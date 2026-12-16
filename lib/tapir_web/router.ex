@@ -17,7 +17,8 @@ defmodule TapirWeb.Router do
   scope "/", TapirWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", BidsLive
+    live "/bids/:name", BidLive
   end
 
   # Other scopes may use custom stacks.

@@ -352,6 +352,25 @@ defmodule Tapir.Board.Document do
     tasks |> Enum.map(& &1.temporary_group) |> Enum.reject(&is_nil/1) |> Enum.uniq()
   end
 
+  ## Editing
+
+  @doc "Marks a task done or open. Finishing a snoozed task ends its snooze."
+  def set_done(%__MODULE__{} = document, uuid, done?) do
+    tasks =
+      Enum.map(document.tasks, fn
+        %Task{uuid: ^uuid, gate: false} = task when done? ->
+          %{task | done: true, snooze_until: nil}
+
+        %Task{uuid: ^uuid, gate: false} = task ->
+          %{task | done: false}
+
+        task ->
+          task
+      end)
+
+    %{document | tasks: tasks}
+  end
+
   ## Writing
 
   @doc "The whole board as one JSON object."

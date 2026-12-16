@@ -9,7 +9,7 @@
   raises implementation questions that need my input, ask those first,
   before changing anything. When I ask you to commit, make one commit per
   feature, holding its docs and code together, with the message
-  `[<feature>]`, where `<feature>` is a short name for the feature.
+  `<feature>`, a short name for the feature, without brackets.
 
 - **Iterative changes:** when I ask for a small follow-up tweak to a feature
   already underway (wording, a control's placement, a rename, and the like),
