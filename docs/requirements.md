@@ -257,8 +257,8 @@ describes, with the differences given here.
 - **GIVEN** a checklist task sits in a temporary box, **WHEN** it is taken out
   or the box is deleted, **THEN** it goes back to its permanent box.
 - **The buttons** are **Add Prerequisite**, **Add Dependent**, **Temporary**
-  and **Delete**, for a task, a box and a gate alike, and **Snooze** for a
-  task and a box.
+  and **Delete**, for a task, a box and a gate alike, **Snooze** for a task and
+  a box, and **Temp Group** for a task.
 - **GIVEN** **Add Prerequisite**, **Add Dependent** or **Put in a box…** is
   clicked, **WHEN** the link bar opens, **THEN** whatever can't be picked is
   dimmed, and its tooltip says why. Clicking a task on the board or in the
@@ -304,6 +304,23 @@ works as section 6, "Snoozing", describes, with these particulars.
   minute, and a message says how many tasks woke up. Midnight is New York's,
   as set in `compose.yaml`.
 - Waking up at midnight is not an Undo step.
+
+**Temporary groups.** These work as section 6, "Temporary groups", describes,
+with these particulars.
+
+- **Temp Group** steps through three states: a click opens the Temp Group
+  List, a second adds the field for a new group's name, and a third closes
+  them. With no group in use, the list says how to name one.
+- On a window narrower than 640px, the list stands above the buttons.
+- The task stays selected once it is parked or taken out.
+- A group's **+** adds a task named "New task", with the name selected to be
+  typed over. Escape takes it away again, as with any task just added.
+- Clicking a group's box, anywhere but a task or its **+**, opens its panel on
+  the right with its name, **Column** and **Tasks**, and outlines the box.
+- **GIVEN** a group's panel is open, **WHEN** its last task is taken out or
+  deleted, **THEN** the panel closes.
+- Parking, a rename and a column change are each saved as events in the bid
+  file (section 3, "Bid events").
 
 **Searching the board.** **Search** in the bar, or `/`, drops the Search Card
 from under the bar at the top left, with the cursor in its box. It works as

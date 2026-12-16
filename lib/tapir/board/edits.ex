@@ -421,6 +421,65 @@ defmodule Tapir.Board.Edits do
 
   ## Helpers
 
+  ## Temporary groups
+
+  @doc "The names of the temporary groups in use: Review first, then the rest in order."
+  def temporary_groups(document) do
+    document.tasks
+    |> Enum.map(& &1.temporary_group)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+    |> Enum.sort_by(&{&1 != "Review", String.downcase(&1), &1})
+  end
+
+  def parked(document, name), do: Enum.filter(document.tasks, &(&1.temporary_group == name))
+
+  @doc "Parks a task in the temporary group of that name, or takes it out with nil."
+  def park(document, uuid, name) do
+    name = name && one_line(name)
+
+    cond do
+      name == "" -> document
+      name && members(document, uuid) != [] -> {:error, "A box can't go in a temporary group."}
+      true -> update(document, uuid, &if(&1.gate, do: &1, else: %{&1 | temporary_group: name}))
+    end
+  end
+
+  @doc """
+  Renames a temporary group. Under a name already in use the two become one,
+  in that group's column.
+  """
+  def rename_temporary_group(document, old, new) do
+    new = one_line(new)
+
+    if new in ["", old] do
+      document
+    else
+      column = temporary_group_column(document, old)
+      merges? = parked(document, new) != []
+
+      tasks =
+        for task <- document.tasks do
+          if task.temporary_group == old, do: %{task | temporary_group: new}, else: task
+        end
+
+      document = set_temporary_group_column(%{document | tasks: tasks}, old, nil)
+      if merges?, do: document, else: set_temporary_group_column(document, new, column)
+    end
+  end
+
+  @doc "Where a temporary group sits: `before`, `next` or `after` the band, or nil for Auto."
+  def temporary_group_column(document, name) do
+    document.temporary_group_columns |> List.keyfind(name, 0, {name, nil}) |> elem(1)
+  end
+
+  def set_temporary_group_column(document, name, column)
+      when column in [nil, "before", "next", "after"] do
+    columns = List.keydelete(document.temporary_group_columns, name, 0)
+    columns = if column, do: columns ++ [{name, column}], else: columns
+    %{document | temporary_group_columns: columns}
+  end
+
   defp update(document, uuid, change) do
     tasks = for task <- document.tasks, do: if(task.uuid == uuid, do: change.(task), else: task)
     %{document | tasks: tasks}

@@ -287,4 +287,107 @@ defmodule TapirWeb.EditingTest do
       assert has_element?(view, "#node-b")
     end
   end
+
+  describe "temporary groups" do
+    defp events(storage), do: storage |> Tapir.BidFile.events("Bid") |> tl()
+
+    defp park(view, uuid, group) do
+      click(view, "#node-#{uuid}")
+      click(view, "#temporary-group")
+      click(view, "#temporary-group")
+      view |> element("#new-group") |> render_submit(%{group: group})
+    end
+
+    # Elements go by the group's name in Base64.
+    defp box(name), do: "#temporary-group-" <> Base.url_encode64(name, padding: false)
+
+    test "parks a task and takes it back out", %{view: view, storage: storage} do
+      park(view, "b", " Waiting  on GC ")
+      assert has_element?(view, box("Waiting on GC"))
+      refute has_element?(view, "#temporary-group-list")
+      assert has_element?(view, "#temporary-group[aria-pressed=true][title*='Waiting on GC']")
+
+      click(view, "#node-c")
+      click(view, "#temporary-group")
+      click(view, "#park-0")
+      click(view, "#temporary-group")
+      assert has_element?(view, "#park-0[aria-pressed=true]", "Waiting on GC")
+      click(view, "#park-0")
+
+      assert events(storage) == [
+               %{"event" => "parked-in", "task" => "b", "group" => "Waiting on GC"},
+               %{"event" => "parked-in", "task" => "c", "group" => "Waiting on GC"},
+               %{"event" => "unparked", "task" => "c"}
+             ]
+    end
+
+    test "the button steps through the list, the field and back", %{view: view} do
+      click(view, "#node-b")
+      click(view, "#temporary-group")
+      assert has_element?(view, "#temporary-group-list")
+      refute has_element?(view, "#new-group")
+      click(view, "#temporary-group")
+      view |> element("#new-group") |> render_submit(%{group: "  "})
+      assert has_element?(view, "#new-group")
+      click(view, "#temporary-group")
+      refute has_element?(view, "#temporary-group-list")
+
+      click(view, "#temporary-group")
+      render_hook(view, "escape")
+      refute has_element?(view, "#temporary-group-list")
+      assert has_element?(view, "#details")
+    end
+
+    test "boxes and gates can't be parked", %{view: view} do
+      click(view, "#node-box")
+      refute has_element?(view, "#temporary-group")
+      click(view, "#node-c")
+      click(view, "#type-gate")
+      refute has_element?(view, "#temporary-group")
+    end
+
+    test "adds a task to a group, for this job alone", %{view: view, storage: storage} do
+      park(view, "b", "Review")
+      click(view, "#permanent-mode")
+      click(view, box("Review") <> "-add")
+      assert has_element?(view, "#details [data-fresh]")
+
+      assert %{"event" => "added", "fields" => fields} = List.last(events(storage))
+      assert %{"tempGroup" => "Review", "projectSpecific" => true} = fields
+
+      render_hook(view, "escape")
+      refute has_element?(view, "#details")
+      assert %{"event" => "deleted"} = List.last(events(storage))
+    end
+
+    test "renames a group, moves it and opens its tasks", %{view: view, storage: storage} do
+      park(view, "b", "Review")
+      click(view, box("Review") <> "-header")
+      refute has_element?(view, "#details")
+      click(view, "#column-next")
+      assert has_element?(view, "#column-next[aria-pressed=true]")
+
+      rename = %{uuid: "Review", field: "group-name", value: "Hold"}
+      view |> element("#group-panel [data-field=group-name]") |> render_hook("set_text", rename)
+      assert has_element?(view, "#group-panel [data-saved=Hold]")
+      assert has_element?(view, "#column-next[aria-pressed=true]")
+      assert bid(storage)["tempGroupColumns"] == %{"Hold" => "next"}
+
+      click(view, "#column-auto")
+      refute bid(storage)["tempGroupColumns"]
+
+      click(view, "#group-task-b")
+      refute has_element?(view, "#group-panel")
+      assert has_element?(view, "#details #description-b")
+    end
+
+    test "the panel goes with the group", %{view: view} do
+      park(view, "b", "Review")
+      click(view, box("Review") <> "-header")
+      assert has_element?(view, "#group-panel")
+      click(view, "#undo")
+      refute has_element?(view, "#group-panel")
+      refute has_element?(view, box("Review"))
+    end
+  end
 end

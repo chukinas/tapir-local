@@ -199,10 +199,12 @@ defmodule TapirWeb.BoardComponents do
       rx="11"
       class={[
         if(@selected, do: "stroke-3 stroke-signal", else: "stroke-[1.5]"),
-        !@node.temporary_box && "cursor-pointer",
+        "cursor-pointer",
         (@node.snoozed or @problem) && "opacity-40",
+        @node.temporary_box && "[stroke-dasharray:7_4]",
+        (@node.temporary_box and !@selected) && "stroke-signal/55",
         cond do
-          @node.temporary_box -> "fill-signal-box stroke-signal/55 [stroke-dasharray:7_4]"
+          @node.temporary_box -> "fill-signal-box"
           @node.temporary -> "fill-[url(#temporary-stripes)]"
           true -> "fill-box"
         end,
@@ -224,8 +226,31 @@ defmodule TapirWeb.BoardComponents do
       data-header-of={@node.id}
       transform={"translate(#{n(@node.x)} #{n(@node.y)})"}
       {select_events(@node)}
-      class={[!@node.temporary_box && "cursor-pointer", @node.snoozed && "opacity-40"]}
+      class={["cursor-pointer", @node.snoozed && "opacity-40"]}
     >
+      <g
+        :if={@node.temporary_box}
+        id={dom_id(@node) <> "-add"}
+        transform="translate(14 13)"
+        role="button"
+        aria-label={"Add a task to " <> @node.description}
+        tabindex="0"
+        phx-click="add_to_group"
+        phx-value-group={@node.description}
+        class="group cursor-pointer outline-none"
+      >
+        <title>Add a task to this group</title>
+        <rect
+          width="15"
+          height="15"
+          rx="3.5"
+          class="fill-base-100 stroke-signal stroke-[1.25] group-hover:fill-signal group-focus-visible:stroke-2"
+        />
+        <path
+          d="M 7.5 3.8 v 7.4 M 3.8 7.5 h 7.4"
+          class="stroke-signal stroke-[1.6] [stroke-linecap:round] group-hover:stroke-base-100"
+        />
+      </g>
       <g
         :if={!@node.temporary_box}
         id={"tick-" <> @node.id}
@@ -542,8 +567,10 @@ defmodule TapirWeb.BoardComponents do
     }
   end
 
-  # A temporary group is only drawn: there is no task to select.
-  defp select_events(%{temporary_box: true}), do: %{}
+  # A temporary group is only drawn: it goes by its name.
+  defp select_events(%{temporary_box: true, description: name}),
+    do: %{"phx-click" => "select_group", "phx-value-group" => name}
+
   defp select_events(node), do: %{"phx-click" => "select", "phx-value-uuid" => node.id}
 
   defp item_events(node, field, line) do

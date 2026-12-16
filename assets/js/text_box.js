@@ -30,7 +30,7 @@ export const TextBox = {
   },
 
   isNote() {
-    return this.el.dataset.field !== "description"
+    return !["description", "group-name"].includes(this.el.dataset.field)
   },
 
   size() {
@@ -40,7 +40,7 @@ export const TextBox = {
 
   save() {
     const {uuid, field, saved} = this.el.dataset
-    // A task keeps its old name rather than have none.
+    // A task or group keeps its old name rather than have none.
     if (!this.isNote() && !this.el.value.trim()) this.el.value = saved
     if (this.el.value !== saved) this.pushEvent("set_text", {uuid, field, value: this.el.value})
     else if (this.el.dataset.fresh !== undefined) this.pushEvent("keep_fresh", {})

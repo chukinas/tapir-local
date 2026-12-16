@@ -221,7 +221,7 @@ defmodule Tapir.Board.EventsTest do
       uuid = Enum.random(uuids)
       other = Enum.random(uuids)
 
-      case :rand.uniform(19) do
+      case :rand.uniform(21) do
         1 -> Edits.add_task(document, %Task{uuid: new, description: new, temporary: flag})
         2 -> Edits.set_description(document, uuid, "Name #{new}")
         3 -> Edits.set_notes(document, uuid, Enum.random(["", "note #{new}"]))
@@ -241,6 +241,8 @@ defmodule Tapir.Board.EventsTest do
         17 -> change_a_link(document, flag)
         18 -> Edits.delete(document, uuid)
         19 -> Edits.set_pinned(document, uuid, flag)
+        20 -> Edits.park(document, uuid, Enum.random([nil, "Review", "Hold"]))
+        21 -> Edits.rename_temporary_group(document, "Hold", "Review")
       end
     end
   end

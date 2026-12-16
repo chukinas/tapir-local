@@ -93,7 +93,7 @@ export const Board = {
   // How wide a strip of the board the task details leave in view.
   openWidth() {
     const {width} = this.el.getBoundingClientRect()
-    const covered = document.getElementById("details")?.offsetWidth ?? 0
+    const covered = this.el.parentElement.querySelector("[data-side-panel]")?.offsetWidth ?? 0
     return width - covered > 200 ? width - covered : width
   },
 

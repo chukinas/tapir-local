@@ -37,17 +37,20 @@ defmodule TapirWeb.BidLive do
     end
   end
 
-  # `selected` is a task's uuid, `selected_link` a link's ends. `picking` is
+  # `selected` is a task's uuid, `selected_link` a link's ends and
+  # `selected_group` a temporary group's name. `picking` is
   # under way while the next click names a task's neighbour or its box.
   # `fresh` is the task just added, until it is named.
   defp select_nothing(socket) do
     assign(socket,
       selected: nil,
       selected_link: nil,
+      selected_group: nil,
       picking: nil,
       fresh: nil,
       armed: false,
       snoozing: false,
+      parking: nil,
       tags: nil,
       show_details: false
     )
@@ -136,6 +139,13 @@ defmodule TapirWeb.BidLive do
 
   def handle_event("select_link", _params, socket), do: {:noreply, socket}
 
+  def handle_event("select_group", %{"group" => name}, %{assigns: %{picking: nil}} = socket) do
+    name = if socket.assigns.selected_group != name, do: name
+    {:noreply, socket |> select_nothing() |> assign(selected_group: name) |> show_bid()}
+  end
+
+  def handle_event("select_group", _params, socket), do: {:noreply, socket}
+
   def handle_event("deselect", _params, socket) do
     {:noreply, socket |> select_nothing() |> show_bid()}
   end
@@ -149,13 +159,16 @@ defmodule TapirWeb.BidLive do
       %{snoozing: true} ->
         {:noreply, assign(socket, snoozing: false)}
 
+      %{parking: parking} when parking != nil ->
+        {:noreply, assign(socket, parking: nil)}
+
       %{picking: %{uuid: uuid}} ->
         {:noreply, socket |> select(uuid) |> show_bid()}
 
       %{fresh: fresh} when fresh != nil ->
         {:noreply, socket |> select_nothing() |> undo("")}
 
-      %{selected: nil, selected_link: nil} ->
+      %{selected: nil, selected_link: nil, selected_group: nil} ->
         {:noreply, close_search(socket)}
 
       _ ->
@@ -208,6 +221,65 @@ defmodule TapirWeb.BidLive do
 
   # Until its name is saved, Escape takes a new task away again.
   def handle_event("keep_fresh", _params, socket), do: {:noreply, assign(socket, fresh: nil)}
+
+  ## Temporary groups
+
+  # The button opens the list of groups, then the field for a new one, then
+  # closes both.
+  def handle_event("step_parking", _params, socket) do
+    next = %{nil => :list, :list => :new, :new => nil}
+    {:noreply, socket |> update(:parking, &next[&1]) |> assign(armed: false)}
+  end
+
+  # The group it is in already takes it back out.
+  def handle_event("park", %{"uuid" => uuid, "group" => group}, socket) do
+    task = Edits.task(socket.assigns.board.document, uuid)
+    group = if task && task.temporary_group != group, do: group
+    {:noreply, park(socket, uuid, group)}
+  end
+
+  def handle_event("park_in_new", %{"uuid" => uuid, "group" => group}, socket) do
+    if String.trim(group) == "",
+      do: {:noreply, socket},
+      else: {:noreply, park(socket, uuid, group)}
+  end
+
+  def handle_event("add_to_group", %{"group" => group}, %{assigns: %{picking: nil}} = socket) do
+    task = %Task{
+      uuid: Edits.new_uuid(),
+      description: "New task",
+      temporary: true,
+      temporary_group: group
+    }
+
+    {:noreply,
+     edit(socket, &Edits.add_task(&1, task), fn socket ->
+       socket
+       |> select(task.uuid)
+       |> assign(fresh: task.uuid, status: "Task added to #{group}. Type its name.")
+       |> push_event("centre", %{uuid: task.uuid})
+     end)}
+  end
+
+  def handle_event("add_to_group", _params, socket), do: {:noreply, socket}
+
+  def handle_event("set_group_column", %{"group" => group} = params, socket) do
+    column = if params["column"] in ["before", "next", "after"], do: params["column"]
+    {:noreply, edit(socket, &Edits.set_temporary_group_column(&1, group, column))}
+  end
+
+  # The name box sends the group's old name as its uuid.
+  def handle_event("set_text", %{"field" => "group-name", "uuid" => old, "value" => new}, socket) do
+    new = new |> String.split() |> Enum.join(" ")
+
+    {:noreply,
+     edit(socket, &Edits.rename_temporary_group(&1, old, new), fn socket ->
+       # leaving the box by clicking elsewhere may have closed the panel
+       if socket.assigns.selected_group == old,
+         do: assign(socket, selected_group: new, status: "Renamed the group."),
+         else: socket
+     end)}
+  end
 
   ## Editing the selected task
 
@@ -485,6 +557,17 @@ defmodule TapirWeb.BidLive do
 
   ## Helpers
 
+  defp park(socket, uuid, group) do
+    edit(socket, &Edits.park(&1, uuid, group), fn socket ->
+      status =
+        if group,
+          do: "Parked #{name(socket, uuid)} in #{group}.",
+          else: "Took #{name(socket, uuid)} out of its group."
+
+      assign(socket, parking: nil, status: status)
+    end)
+  end
+
   # A task just taken off the board takes its details with it.
   defp deselect_hidden(%{assigns: %{selected: uuid, drawn: drawn}} = socket, uuid) do
     if uuid in drawn, do: socket, else: socket |> select_nothing() |> show_bid()
@@ -566,11 +649,14 @@ defmodule TapirWeb.BidLive do
 
   # An undo, or another page, may have taken away what was selected.
   defp drop_what_is_gone(socket, document) do
-    %{selected: selected, selected_link: ends, picking: picking} = socket.assigns
+    %{selected: selected, selected_link: ends, selected_group: group, picking: picking} =
+      socket.assigns
+
     gone? = fn uuid -> uuid != nil and Edits.task(document, uuid) == nil end
 
     if gone?.(selected) or gone?.(picking && picking.uuid) or
-         (ends != nil and Edits.link(document, ends) == nil),
+         (ends != nil and Edits.link(document, ends) == nil) or
+         (group != nil and Edits.parked(document, group) == []),
        do: select_nothing(socket),
        else: socket
   end
@@ -749,7 +835,10 @@ defmodule TapirWeb.BidLive do
         <.board
           :if={@board_layout.nodes != []}
           layout={@board_layout}
-          selected={@selected || (@picking && @picking.uuid)}
+          selected={
+            @selected || (@picking && @picking.uuid) ||
+              (@selected_group && View.temporary_box_id(@selected_group))
+          }
           selected_link={@selected_link}
           problems={@problems}
           search={@search}
@@ -789,9 +878,11 @@ defmodule TapirWeb.BidLive do
             here={@task.uuid in @drawn}
             armed={@armed}
             snoozing={@snoozing}
+            parking={@parking}
           />
           <.tag_picker :if={@tags} task={@task} tags={@tags} />
         <% end %>
+        <.group_panel :if={@selected_group} document={@board.document} name={@selected_group} />
         <.link_card :if={@link} document={@board.document} link={@link} />
         <.link_bar
           :if={@picking}

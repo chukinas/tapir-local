@@ -20,6 +20,9 @@ defmodule Tapir.Board.View do
 
   @temporary_box "temporary-group:"
 
+  @doc "The id of the box a temporary group is drawn as."
+  def temporary_box_id(name), do: @temporary_box <> name
+
   @doc """
   Options:
 

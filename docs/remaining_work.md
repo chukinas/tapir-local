@@ -11,7 +11,7 @@ the rules for each feature.
 - [x] **Snoozing** (section 6, "Snoozing"): snooze for a number of days, wake
       now, tasks returning at midnight while the page is open, and **Show it**
       for a hidden task.
-- [ ] **Temporary groups** (section 6, "Temporary groups"): park a task, take
+- [x] **Temporary groups** (section 6, "Temporary groups"): park a task, take
       it out, start a group, add a task inside one, rename or merge groups, and
       choose a group's column.
 - [ ] **Ranking** (section 6, "Ranking"): Rank Higher, Rank Lower, clear

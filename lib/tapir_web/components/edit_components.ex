@@ -124,6 +124,7 @@ defmodule TapirWeb.EditComponents do
     ~H"""
     <aside
       id="details"
+      data-side-panel
       aria-label="Task details"
       class="absolute inset-y-0 right-0 z-10 flex w-[min(400px,100%)] flex-col gap-4 overflow-y-auto border-l border-base-300 bg-base-100 p-4 shadow-xl"
     >
@@ -346,6 +347,93 @@ defmodule TapirWeb.EditComponents do
   defp done_title(_task, _standing, _members),
     do: "Mark complete. Closes the box and hides what's inside"
 
+  ## A temporary group
+
+  attr :document, :map, required: true
+  attr :name, :string, required: true
+
+  def group_panel(assigns) do
+    assigns =
+      assign(assigns,
+        column: Edits.temporary_group_column(assigns.document, assigns.name),
+        tasks: Edits.parked(assigns.document, assigns.name)
+      )
+
+    ~H"""
+    <aside
+      id="group-panel"
+      data-side-panel
+      aria-label="Temporary group"
+      class="absolute inset-y-0 right-0 z-10 flex w-[min(400px,100%)] flex-col gap-4 overflow-y-auto border-l border-base-300 bg-base-100 p-4 shadow-xl"
+    >
+      <div class="flex items-start gap-3">
+        <.text_box
+          id={"group-name-" <> Base.url_encode64(@name, padding: false)}
+          uuid={@name}
+          field="group-name"
+          value={@name}
+          label="Name"
+          class="min-h-0 textarea-ghost px-2 py-1 text-lg leading-snug font-semibold"
+        />
+        <button
+          id="close-group"
+          type="button"
+          class="btn btn-circle btn-ghost btn-sm"
+          phx-click="deselect"
+          aria-label="Close group"
+        >
+          <.icon name="hero-x-mark" class="size-4" />
+        </button>
+      </div>
+      <p class="px-2 text-sm text-ink-faint">Temporary group</p>
+      <div class="space-y-1 text-sm">
+        <h2 class="font-semibold">Column</h2>
+        <div id="group-column" class="join">
+          <button
+            :for={
+              {label, column, title} <- [
+                {"Auto", nil, "Wherever its tasks' own links put it"},
+                {"Before next up", "before", "Just left of the Next Up Band"},
+                {"Next up", "next", "In the Next Up Band"},
+                {"After next up", "after", "Just right of the Next Up Band"}
+              ]
+            }
+            id={"column-" <> (column || "auto")}
+            type="button"
+            title={title}
+            aria-pressed={to_string(@column == column)}
+            phx-click="set_group_column"
+            phx-value-group={@name}
+            phx-value-column={column}
+            class={["btn join-item btn-xs", @column == column && "btn-active"]}
+          >
+            {label}
+          </button>
+        </div>
+      </div>
+      <div class="space-y-1 text-sm">
+        <h2 class="font-semibold">Tasks</h2>
+        <ul id="group-tasks" class="-mx-2">
+          <li :for={task <- @tasks}>
+            <button
+              id={"group-task-" <> task.uuid}
+              type="button"
+              phx-click="select"
+              phx-value-uuid={task.uuid}
+              class={[
+                "w-full cursor-pointer rounded-field px-2 py-1 text-left break-words hover:bg-base-200",
+                task.done && "line-through opacity-60"
+              ]}
+            >
+              {if task.description == "", do: "(no description)", else: task.description}
+            </button>
+          </li>
+        </ul>
+      </div>
+    </aside>
+    """
+  end
+
   attr :id, :string, required: true
   attr :uuid, :string, required: true
   attr :field, :string, required: true
@@ -481,6 +569,10 @@ defmodule TapirWeb.EditComponents do
   attr :armed, :boolean, required: true
   attr :snoozing, :boolean, required: true, doc: "whether the snooze row shows"
 
+  attr :parking, :atom,
+    required: true,
+    doc: "nil, or `:list` or `:new` while the group list is up"
+
   def task_card(assigns) do
     ~H"""
     <div
@@ -495,6 +587,31 @@ defmodule TapirWeb.EditComponents do
         </.card_button>
         <.card_button id="add-dependent" phx-click="pick" phx-value-kind="after">
           <.icon name="hero-arrow-right" class="size-4" /> Add Dependent
+        </.card_button>
+        <.card_button
+          :if={!@task.gate and Edits.members(@document, @task.uuid) == []}
+          id="temporary-group"
+          phx-click="step_parking"
+          aria-pressed={to_string(@task.temporary_group != nil)}
+          aria-expanded={to_string(@parking != nil)}
+          class={@parking && "bg-error hover:bg-error aria-pressed:bg-error"}
+          title={
+            cond do
+              @parking == :list -> "New temporary group — click again"
+              @parking == :new -> "Close the list"
+              @task.temporary_group -> "In #{@task.temporary_group} — click to change"
+              true -> "Park this task in a temporary group"
+            end
+          }
+        >
+          <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            class="size-4 shrink-0 fill-none stroke-current stroke-[1.75]"
+          >
+            <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" stroke-dasharray="3.4 2.4" />
+          </svg>
+          Temp Group
         </.card_button>
       </div>
       <div :if={!@snoozing} class="flex flex-col">
@@ -534,6 +651,42 @@ defmodule TapirWeb.EditComponents do
           <.icon name="hero-trash" class="size-4" />
           {if @armed, do: "Click again", else: "Delete"}
         </.card_button>
+      </div>
+      <div
+        :if={@parking}
+        id="temporary-group-list"
+        class="absolute bottom-0 left-full ml-2 flex max-h-72 w-44 flex-col overflow-y-auto rounded-t-box bg-info p-2 shadow-xl max-sm:bottom-full max-sm:left-0 max-sm:mb-2 max-sm:ml-0 max-sm:rounded-box"
+      >
+        <.card_button
+          :for={{group, index} <- Enum.with_index(Edits.temporary_groups(@document))}
+          id={"park-#{index}"}
+          phx-click="park"
+          phx-value-uuid={@task.uuid}
+          phx-value-group={group}
+          aria-pressed={to_string(group == @task.temporary_group)}
+          title={if group == @task.temporary_group, do: "Take it out of #{group}", else: group}
+        >
+          <span class="truncate">{group}</span>
+        </.card_button>
+        <p
+          :if={@parking == :list and Edits.temporary_groups(@document) == []}
+          class="px-2 py-1 text-sm"
+        >
+          No groups yet. Click <b>Temp Group</b> again to name one.
+        </p>
+        <form :if={@parking == :new} id="new-group" phx-submit="park_in_new">
+          <input type="hidden" name="uuid" value={@task.uuid} />
+          <input
+            id="new-group-name"
+            name="group"
+            type="text"
+            placeholder="new group…"
+            aria-label="New group's name"
+            autocomplete="off"
+            phx-mounted={JS.focus()}
+            class="input input-sm w-full text-base-content"
+          />
+        </form>
       </div>
       <p
         :if={@armed}

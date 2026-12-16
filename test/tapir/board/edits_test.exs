@@ -176,4 +176,21 @@ defmodule Tapir.Board.EditsTest do
     assert Edits.new_uuid() =~
              ~r/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/
   end
+
+  test "renaming a temporary group to one in use joins them, in that one's column", context do
+    board =
+      context.board
+      |> edit!(&Edits.park(&1, "b", "Hold"))
+      |> edit!(&Edits.park(&1, "c", "Review"))
+      |> edit!(&Edits.set_temporary_group_column(&1, "Hold", "before"))
+      |> edit!(&Edits.set_temporary_group_column(&1, "Review", "after"))
+
+    assert Edits.temporary_groups(board.document) == ["Review", "Hold"]
+    board = edit!(board, &Edits.rename_temporary_group(&1, "Hold", "Review"))
+    assert Enum.map(Edits.parked(board.document, "Review"), & &1.uuid) == ["b", "c"]
+    assert board.document.temporary_group_columns == [{"Review", "after"}]
+
+    assert edit!(board, &Edits.rename_temporary_group(&1, "Review", " ")) == board
+    assert {:error, _} = Board.edit(board, &Edits.park(&1, "box", "Review"))
+  end
 end
