@@ -75,6 +75,7 @@ defmodule Tapir.Board.EventsTest do
     edit!(board, &Document.set_done(&1, "b", true))
     line = storage |> BidFile.path("Bid") |> File.read!() |> String.split("\n") |> Enum.at(1)
     assert %{"id" => 2, "at" => at} = Jason.decode!(line)
+    assert line =~ ~r/\A\{"id":2,"at":"[^"]+","task":"b","event":"completed"\}\z/
     assert {:ok, time, _offset} = DateTime.from_iso8601(at)
     assert abs(DateTime.diff(DateTime.utc_now(), time)) < 60
   end

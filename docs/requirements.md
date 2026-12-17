@@ -157,10 +157,12 @@ object:
 
 ```
 {"id":1,"at":"2026-12-16T13:05:02-05:00","event":"started","from":"checklist"}
-{"id":2,"at":"2026-12-16T13:05:10-05:00","event":"completed","task":"b40c4f34-…"}
-{"id":3,"at":"2026-12-16T13:06:41-05:00","event":"snoozed-until","task":"bac0a605-…","date":"2026-12-18"}
+{"id":2,"at":"2026-12-16T13:05:10-05:00","task":"b40c4f34-…","event":"completed"}
+{"id":3,"at":"2026-12-16T13:06:41-05:00","task":"bac0a605-…","event":"snoozed-until","date":"2026-12-18"}
 ```
 
+- Each line begins `id`, `at`, then `task` when the event is about one task,
+  then `event`, then whatever else the event holds.
 - `id` numbers the events from 1. `at` is the local time, with its distance
   from UTC. `task` is a task's `uuid`.
 - An event says what happened to the job, in the past tense.

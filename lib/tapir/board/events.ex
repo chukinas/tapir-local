@@ -86,12 +86,21 @@ defmodule Tapir.Board.Events do
 
     lines =
       for {{name, values}, id} <- Enum.with_index(events, count + 1) do
-        [Jason.encode!(Json.object([{"id", id}, {"at", at}, {"event", name} | values])), "\n"]
+        [Jason.encode!(line(id, at, name, values)), "\n"]
       end
 
     # An editor may have left the last line unfinished.
     unfinished? = text != "" and not String.ends_with?(text, "\n")
     IO.iodata_to_binary(if(unfinished? and lines != [], do: ["\n" | lines], else: lines))
+  end
+
+  @doc """
+  One line's object: its number, time and task, if any, ahead of the event, so
+  the lines read down like a table.
+  """
+  def line(id, at, name, values) do
+    {task, values} = List.keytake(values, "task", 0) || {nil, values}
+    Json.object([{"id", id}, {"at", at}] ++ List.wrap(task) ++ [{"event", name} | values])
   end
 
   # The local time with its distance from UTC, such as 2026-12-16T13:05:10-05:00.
