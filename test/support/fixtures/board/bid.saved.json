@@ -4,7 +4,10 @@
     {
       "uuid": "box",
       "detailsChecked": [
-        "read"
+        {
+          "id": "gmldjd",
+          "text": "read"
+        }
       ]
     },
     {
@@ -12,7 +15,10 @@
       "done": true,
       "notes": "call GC",
       "detailsChecked": [
-        "one"
+        {
+          "id": "o2jmhl",
+          "text": "one"
+        }
       ]
     },
     {

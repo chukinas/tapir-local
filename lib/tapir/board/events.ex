@@ -8,7 +8,7 @@ defmodule Tapir.Board.Events do
   another. An event is a `{name, [{key, value}]}` pair.
   """
 
-  alias Tapir.Board.{ChecklistItems, InvalidFileError, Json}
+  alias Tapir.Board.{Files, InvalidFileError, Json}
 
   # A field that holds one value, the event that sets it, the key its value
   # goes under, and the event that clears it.
@@ -32,7 +32,6 @@ defmodule Tapir.Board.Events do
   # A field that lists things, added and taken away one by one.
   @lists [
     {"outrankedBy", "ranked-below", "unranked-below", "above"},
-    {"detailsChecked", "item-ticked", "item-unticked", "item"},
     {"tags", "tagged", "untagged", "tag"}
   ]
 
@@ -224,6 +223,20 @@ defmodule Tapir.Board.Events do
     end
   end
 
+  # An item goes by its id. Its text is the wording at the time.
+  defp play(bid, {"item-ticked", values}) do
+    item = Json.object([{"id", value!(values, "item")}, {"text", value!(values, "text")}])
+    change_list(bid, values, "detailsChecked", &(&1 ++ [item]))
+  end
+
+  defp play(bid, {"item-unticked", values}) do
+    id = value!(values, "item")
+
+    change_list(bid, values, "detailsChecked", fn items ->
+      Enum.reject(items, &(item(&1) == id))
+    end)
+  end
+
   defp play(bid, {"linked", values}) do
     %{bid | links: Enum.reject(bid.links, &(ends(&1) == ends!(values))) ++ [link(values)]}
   end
@@ -307,11 +320,13 @@ defmodule Tapir.Board.Events do
   end
 
   defp progress(node) do
-    ticked = ChecklistItems.ticked(Json.get(node, "details", ""))
+    ticked = Files.ticked(node)
 
     Json.object(Enum.filter(node.values, fn {key, _} -> key in @job_fields end))
     |> Json.put_if("detailsChecked", ticked, ticked != [])
   end
+
+  defp item(ticked), do: Json.get(ticked, "id")
 
   # A checklist task's box and ranks are the bid's while they name one of its
   # own tasks.
@@ -454,7 +469,23 @@ defmodule Tapir.Board.Events do
         |> each(old -- new, &emit(&1, remove, [{"task", uuid}, {key, &2}]))
         |> each(new -- old, &emit(&1, add, [{"task", uuid}, {key, &2}]))
       end)
+      |> change_ticks(uuid, Json.get(node, "detailsChecked", []))
     end)
+  end
+
+  # A reworded item is still the same one, so only ids are compared.
+  defp change_ticks({bid, _} = progress, uuid, new) do
+    old = current(bid, uuid, "detailsChecked", [])
+
+    missing = fn items, others ->
+      Enum.reject(items, &(item(&1) in Enum.map(others, fn other -> item(other) end)))
+    end
+
+    values = &[{"task", uuid}, {"item", item(&1)}, {"text", Json.get(&1, "text")}]
+
+    progress
+    |> each(missing.(old, new), &emit(&1, "item-unticked", values.(&2)))
+    |> each(missing.(new, old), &emit(&1, "item-ticked", values.(&2)))
   end
 
   # On a bid of its own, temporary is only a mark.

@@ -4,7 +4,7 @@ defmodule Tapir.Board.Document do
   `docs/requirements.md`, and written back to JSON.
   """
 
-  alias Tapir.Board.{InvalidFileError, Json, Link, Ranks, Task}
+  alias Tapir.Board.{ChecklistItems, InvalidFileError, Json, Link, Ranks, Task}
 
   defstruct tasks: [],
             templates: [],
@@ -36,9 +36,12 @@ defmodule Tapir.Board.Document do
     nodes = Json.get(json, "nodes")
     check_nodes!(nodes)
 
+    scratch? = Json.get(json, "fromScratch") == true
+
     {templates, tasks} =
       nodes
       |> Enum.map(&read_task(&1, Date.to_iso8601(today), checklist_groups))
+      |> Enum.map(&if(scratch? or &1.temporary, do: %{&1 | item_ids: []}, else: &1))
       |> Enum.split_with(& &1.template)
 
     tasks = fold_in_old_ranks(tasks)
@@ -149,6 +152,7 @@ defmodule Tapir.Board.Document do
       temporary_group: temporary_group(node),
       notes: text(node, "notes"),
       details: text(node, "details"),
+      item_ids: item_ids(node),
       pinned: Json.get(node, "pinned") == true,
       hide_when_cleared: gate? and Json.get(node, "hideWhenCleared") == true,
       tags: if(gate?, do: [], else: tags(Json.get(node, "tags"))),
@@ -158,6 +162,13 @@ defmodule Tapir.Board.Document do
       outranked_by: Json.get(node, "outrankedBy", []),
       source: node
     }
+  end
+
+  @doc "The ids recorded for the items in a node's permanent note."
+  def item_ids(node) do
+    ids = Json.get(node, "itemIds")
+    pairs = if Json.object?(ids), do: for({text, id} <- ids.values, is_binary(id), do: {text, id})
+    node |> text("details") |> ChecklistItems.items(pairs || []) |> ChecklistItems.to_record()
   end
 
   @doc "The box a node sits in. `parent` is the old spelling of `group`."
@@ -403,6 +414,7 @@ defmodule Tapir.Board.Document do
     |> Json.put_if("projectSpecific", true, task.temporary)
     |> Json.put_if("notes", task.notes, task.notes != "")
     |> Json.put_if("details", task.details, task.details != "")
+    |> Json.put_if("itemIds", Json.object(task.item_ids), task.item_ids != [])
     |> Json.put_if("pinned", true, task.pinned)
     |> Json.put_if("hideWhenCleared", true, task.hide_when_cleared and task.gate)
     |> Json.put_if("width", task.width, task.width > 1 and not task.gate)

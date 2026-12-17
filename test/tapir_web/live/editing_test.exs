@@ -132,7 +132,10 @@ defmodule TapirWeb.EditingTest do
 
   test "ticks a checklist item on its card", %{view: view, storage: storage} do
     click(view, "#node-b [phx-click=toggle_item]")
-    assert bid(storage)["nodes"] == [%{"uuid" => "b", "detailsChecked" => ["vendors"]}]
+
+    assert bid(storage)["nodes"] == [
+             %{"uuid" => "b", "detailsChecked" => [%{"id" => "4wasue", "text" => "vendors"}]}
+           ]
   end
 
   test "ticking the selected task off the board closes its details", %{view: view} do

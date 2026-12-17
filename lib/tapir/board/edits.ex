@@ -63,7 +63,11 @@ defmodule Tapir.Board.Edits do
   end
 
   def set_details(document, uuid, text) do
-    update(document, uuid, &%{&1 | details: String.trim_trailing(text)})
+    text = String.trim_trailing(text)
+
+    update(document, uuid, fn task ->
+      %{task | details: text, item_ids: ChecklistItems.carry(task.details, task.item_ids, text)}
+    end)
   end
 
   @doc "Ticks or unticks the checklist item on a line of `:notes` or `:details`."

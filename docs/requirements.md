@@ -128,6 +128,28 @@ of the PC it runs on, through the `Tapir.Board` module.
   over.
 - Dates are local to the `TZ` time zone set in `compose.yaml`, US Eastern.
 
+### Checklist item ids
+
+In the Phoenix project, each checklist item in a checklist task's permanent
+note has an id, six letters and digits, and a bid's ticks go by it.
+
+- An item's id is worked out from its wording, and stays with it from then on.
+- The checklist file records an id once the wording alone doesn't give it, in
+  the task's `itemIds`: an object from an item's text to its id.
+- **GIVEN** a permanent note is edited, **WHEN** an item has moved to another
+  line with the same wording, **THEN** it keeps its id.
+- **GIVEN** a permanent note is edited, **WHEN** an item is reworded where it
+  stands, **THEN** it keeps its id. Where it stands means that the nearest
+  unchanged item before it, or after it, is the same. Reworded means that one
+  wording holds every word of the other, or that at least three quarters of
+  their letters agree.
+- Any other item in an edited note is a new one, with an id of its own.
+- **GIVEN** an item is ticked in several bids, **WHEN** it moves or is
+  reworded, **THEN** it stays ticked in each of them.
+- **GIVEN** a bid ticks an item the note lacks, **WHEN** the bid is opened,
+  **THEN** that tick is passed over. It counts again if the item comes back.
+- Items reworded outside this app start unticked.
+
 ### Bid events
 
 A bid file is a text file with one event per line, oldest first, each a JSON
@@ -148,6 +170,7 @@ object:
 - **GIVEN** an edit is undone, **WHEN** the board saves, **THEN** the opposite
   events are added: `reopened` after `completed`, and `added`, with the task
   whole, after `deleted`.
+- Moving or rewording a ticked checklist item adds no event.
 - A snooze running out adds no event: its date is in `snoozed-until`.
 - **GIVEN** a line can't be read, or names an event not listed here, **WHEN**
   the bid is opened, **THEN** it stays closed and a message names the line.
@@ -164,8 +187,8 @@ object:
 | `snoozed-until`                  | `task`, `date`                          | The task was snoozed until the start of that date                                                                                  |
 | `woken`                          | `task`                                  | Its snooze was ended early                                                                                                         |
 | `note-changed`                   | `task`, `text`                          | Its per-job note became `text`, or null for none                                                                                   |
-| `item-ticked`                    | `task`, `item`                          | A checklist item in a checklist task's permanent note was ticked. `item` is its text                                               |
-| `item-unticked`                  | `task`, `item`                          | Such an item was unticked                                                                                                          |
+| `item-ticked`                    | `task`, `item`, `text`                  | A checklist item in a checklist task's permanent note was ticked. `item` is its id, `text` its wording then                        |
+| `item-unticked`                  | `task`, `item`, `text`                  | Such an item was unticked or deleted                                                                                               |
 | `moved-into`                     | `task`, `box`                           | The task was put in a box                                                                                                          |
 | `moved-out`                      | `task`                                  | It was taken out. A checklist task goes back to its permanent box                                                                  |
 | `parked-in`                      | `task`, `group`                         | The task was parked in the named temporary group                                                                                   |
@@ -379,6 +402,7 @@ and **Board**, at the right of the bar, switch between the two.
 | `notes`           | string                 | Per-job scratch, kept in the bid file              |
 | `details`         | string                 | Permanent note, carried job to job in the checklist file |
 | `detailsChecked`  | string[]               | Bid file only: the text of each checklist item ticked on this job in a checklist task's permanent note |
+| `itemIds`         | object                 | Checklist file only, written by the Phoenix project: the ids of reworded checklist items in the permanent note, by text (section 3, "Checklist item ids") |
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 | `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate |

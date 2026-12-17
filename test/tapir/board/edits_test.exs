@@ -168,7 +168,7 @@ defmodule Tapir.Board.EditsTest do
   test "ticks a checklist item on this job alone", %{board: board, storage: storage} do
     board = edit!(board, &Edits.toggle_item(&1, "a", :details, 1))
     assert Edits.task(board.document, "a").details == "- [ ] one\n- [x] two"
-    assert node(bid(storage), "a")["detailsChecked"] == ["two"]
+    assert node(bid(storage), "a")["detailsChecked"] == [%{"id" => "h7cmz7", "text" => "two"}]
     assert node(checklist(storage), "a")["details"] == "- [ ] one\n- [ ] two"
   end
 

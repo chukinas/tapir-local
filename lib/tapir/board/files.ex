@@ -115,7 +115,7 @@ defmodule Tapir.Board.Files do
         |> join_job_fields(entry)
         |> join_group(entry, checklist)
         |> join_ranks(entry, checklist)
-        |> update_details(&ChecklistItems.tick(&1, ticked(entry)))
+        |> join_ticks(Json.get(entry, "detailsChecked", []))
       end)
     end
   end
@@ -150,17 +150,10 @@ defmodule Tapir.Board.Files do
     end
   end
 
-  # A bid file holding the whole checklist keeps its ticks in its own copy of
-  # the note.
-  defp ticked(entry) do
-    checked = Json.get(entry, "detailsChecked")
-    details = Json.get(entry, "details")
-
-    cond do
-      is_list(checked) -> checked
-      is_binary(details) -> ChecklistItems.ticked(details)
-      true -> []
-    end
+  # A tick on an item the note lacks is passed over.
+  defp join_ticks(node, ticked) do
+    ids = Enum.map(ticked, &Json.get(&1, "id"))
+    update_details(node, &ChecklistItems.tick(&1, Document.item_ids(node), ids))
   end
 
   # A bid link between checklist tasks, not marked temporary: the checklist
@@ -221,7 +214,7 @@ defmodule Tapir.Board.Files do
     {temporary_ranks, permanent_ranks} =
       Enum.split_with(Json.get(node, "outrankedBy", []), &(&1 in temporary))
 
-    ticked = ChecklistItems.ticked(Json.get(node, "details", ""))
+    ticked = ticked(node)
 
     progress =
       job ++
@@ -240,6 +233,13 @@ defmodule Tapir.Board.Files do
 
     entry = if progress != [], do: Json.object([{"uuid", Json.get(node, "uuid")} | progress])
     {permanent, entry}
+  end
+
+  @doc "The ticked items of a node's permanent note, each with its id and text."
+  def ticked(node) do
+    for %{ticked: true} = item <-
+          ChecklistItems.items(Json.get(node, "details", ""), Document.item_ids(node)),
+        do: Json.object([{"id", item.id}, {"text", item.text}])
   end
 
   defp update_details(node, change) do

@@ -4,6 +4,8 @@ defmodule Tapir.Board.Task do
 
   `group` is the box the task sits in on this job. While that is a temporary
   box, `checklist_group` is the box the checklist file puts it in.
+  `item_ids` are the recorded ids of the permanent note's checklist items (see
+  `Tapir.Board.ChecklistItems`), for a task in the checklist.
   `source` is the node as read, kept so unknown fields survive a save.
   """
 
@@ -22,6 +24,7 @@ defmodule Tapir.Board.Task do
     temporary: false,
     notes: "",
     details: "",
+    item_ids: [],
     pinned: false,
     hide_when_cleared: false,
     tags: [],

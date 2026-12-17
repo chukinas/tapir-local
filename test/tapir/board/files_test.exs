@@ -31,7 +31,8 @@ defmodule Tapir.Board.FilesTest do
 
   defp task(joined, uuid), do: Enum.find(joined.document.tasks, &(&1.uuid == uuid))
 
-  # The *.saved.json files are what the JavaScript app writes for these inputs.
+  # The *.saved.json files are what the JavaScript app writes for these inputs,
+  # except that a ticked item is held by its id.
   test "saves the same files as the JavaScript app" do
     joined = join(fixture("checklist.json"), fixture("bid.json"))
     {checklist, bid} = save(joined)

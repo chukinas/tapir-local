@@ -63,7 +63,7 @@ defmodule Tapir.Board.EventsTest do
              %{"event" => "completed", "task" => "b"},
              %{"event" => "reopened", "task" => "b"},
              %{"event" => "snoozed-until", "task" => "b", "date" => date},
-             %{"event" => "item-ticked", "task" => "a", "item" => "two"},
+             %{"event" => "item-ticked", "task" => "a", "item" => "h7cmz7", "text" => "two"},
              %{"event" => "note-changed", "task" => "c", "text" => "call vendor"}
            ]
 
@@ -77,6 +77,32 @@ defmodule Tapir.Board.EventsTest do
     assert %{"id" => 2, "at" => at} = Jason.decode!(line)
     assert {:ok, time, _offset} = DateTime.from_iso8601(at)
     assert abs(DateTime.diff(DateTime.utc_now(), time)) < 60
+  end
+
+  test "a ticked item can be moved and reworded without an event", context do
+    %{board: board, storage: storage} = context
+    {:ok, other} = Board.new_from_checklist("Other", storage)
+    edit!(other, &Edits.toggle_item(&1, "a", :details, 0))
+
+    {:ok, board} = Board.open_bid(board.bid_name, storage)
+    board = edit!(board, &Edits.toggle_item(&1, "a", :details, 0))
+    count = length(BidFile.events(storage, "Bid"))
+
+    board = edit!(board, &Edits.set_details(&1, "a", "- [ ] new\n- [ ] two\n- [x] one"))
+    board = edit!(board, &Edits.set_details(&1, "a", "- [ ] new\n- [ ] two\n- [x] one, or more"))
+    assert new_events(storage, count) == []
+    assert_reopens(board, storage)
+
+    # the tick holds in the other bid too
+    {:ok, other} = Board.open_bid("Other", storage)
+    assert Edits.task(other.document, "a").details == "- [ ] new\n- [ ] two\n- [x] one, or more"
+
+    board = undo!(board)
+    assert new_events(storage, count) == []
+    edit!(board, &Edits.set_details(&1, "a", "- [ ] new\n- [ ] two"))
+
+    assert [%{"event" => "item-unticked", "task" => "a", "text" => "one"}] =
+             new_events(storage, count)
   end
 
   test "deleting a task and undoing it keeps its place", %{board: board, storage: storage} do
@@ -225,7 +251,7 @@ defmodule Tapir.Board.EventsTest do
         1 -> Edits.add_task(document, %Task{uuid: new, description: new, temporary: flag})
         2 -> Edits.set_description(document, uuid, "Name #{new}")
         3 -> Edits.set_notes(document, uuid, Enum.random(["", "note #{new}"]))
-        4 -> Edits.set_details(document, uuid, Enum.random(["", "- [x] one\n- [ ] #{new}"]))
+        4 -> Edits.set_details(document, uuid, Enum.random(notes(new)))
         5 -> Edits.toggle_item(document, uuid, :details, Enum.random(0..1))
         6 -> Document.set_done(document, uuid, flag)
         7 -> Edits.snooze(document, uuid, 3)
@@ -245,6 +271,16 @@ defmodule Tapir.Board.EventsTest do
         21 -> Edits.rename_temporary_group(document, "Hold", "Review")
       end
     end
+  end
+
+  defp notes(new) do
+    [
+      "",
+      "- [x] one\n- [ ] #{new}",
+      "- [x] one more\n- [x] two",
+      "- [ ] two\n- [x] one",
+      "- [x] one\n- [x] one"
+    ]
   end
 
   defp grouped(document, uuid, other, flag) do
