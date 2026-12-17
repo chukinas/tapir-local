@@ -393,4 +393,61 @@ defmodule TapirWeb.EditingTest do
       refute has_element?(view, box("Review"))
     end
   end
+
+  describe "renaming the bid" do
+    defp rename(view, name) do
+      click(view, "#bid-name")
+      view |> element("#rename-bid") |> render_submit(%{name: name})
+    end
+
+    test "renames the file, and the address follows", %{view: view, storage: storage} do
+      click(view, "#node-b")
+      click(view, "#details-done")
+      rename(view, " Bid two ")
+      assert_patch(view, "/bids/Bid%20two")
+      assert has_element?(view, "#bid-name", "Bid two")
+      refute File.exists?(Tapir.BidFile.path(storage, "Bid"))
+      assert %{"event" => "completed"} = List.last(Tapir.BidFile.events(storage, "Bid two"))
+
+      # edits go on to the new file
+      click(view, "#node-c")
+      click(view, "#details-done")
+
+      assert %{"event" => "completed", "task" => "c"} =
+               List.last(Tapir.BidFile.events(storage, "Bid two"))
+    end
+
+    test "a taken or bad name leaves the box open", %{view: view, storage: storage} do
+      {:ok, _} = Tapir.Board.new_from_scratch("Other", storage)
+      rename(view, "other")
+      assert render(view) =~ "There is already a bid with that name."
+      assert has_element?(view, "#rename-bid")
+      view |> element("#rename-bid") |> render_submit(%{name: "a/b"})
+      assert has_element?(view, "#rename-bid")
+
+      render_hook(view, "escape")
+      refute has_element?(view, "#rename-bid")
+      assert File.exists?(Tapir.BidFile.path(storage, "Bid"))
+    end
+
+    test "the same name, or other capitals", %{view: view, storage: storage} do
+      rename(view, "Bid")
+      refute has_element?(view, "#rename-bid")
+      rename(view, "BID")
+      assert_patch(view, "/bids/BID")
+
+      assert Path.wildcard(Path.join(storage.bids_directory, "*")) |> Enum.map(&Path.basename/1) ==
+               ["BID.jsonl"]
+    end
+
+    test "refused when the file changed outside the page", %{view: view, storage: storage} do
+      File.write!(Tapir.BidFile.path(storage, "Bid"), ~s({"event":"completed","task":"c"}\n), [
+        :append
+      ])
+
+      rename(view, "Moved")
+      assert render(view) =~ "Not renamed."
+      assert File.exists?(Tapir.BidFile.path(storage, "Bid"))
+    end
+  end
 end

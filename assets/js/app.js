@@ -39,6 +39,9 @@ topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
+// Selects the text of a box once it opens, ready to be typed over.
+window.addEventListener("tapir:select", event => event.target.select())
+
 // connect if there are any LiveViews on the page
 liveSocket.connect()
 

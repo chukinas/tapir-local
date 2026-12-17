@@ -25,7 +25,7 @@ defmodule TapirWeb.BidLive do
         {:ok,
          socket
          |> assign(page_title: name, board: board, hide_done: true, hide_snoozed: true)
-         |> assign(permanent: false, status: "", query: "", width_resets: 0)
+         |> assign(permanent: false, status: "", query: "", width_resets: 0, renaming: false)
          |> assign(search: nil, search_hits: [], search_at: nil)
          |> select_nothing()}
 
@@ -153,6 +153,9 @@ defmodule TapirWeb.BidLive do
   # Closes what's open, innermost first. A task just added goes with it.
   def handle_event("escape", _params, socket) do
     case socket.assigns do
+      %{renaming: true} ->
+        {:noreply, socket |> clear_flash() |> assign(renaming: false)}
+
       %{tags: tags} when tags != nil ->
         {:noreply, assign(socket, tags: nil)}
 
@@ -221,6 +224,37 @@ defmodule TapirWeb.BidLive do
 
   # Until its name is saved, Escape takes a new task away again.
   def handle_event("keep_fresh", _params, socket), do: {:noreply, assign(socket, fresh: nil)}
+
+  ## The bid's name
+
+  def handle_event("start_rename", _params, socket),
+    do: {:noreply, assign(socket, renaming: true)}
+
+  def handle_event("cancel_rename", _params, socket),
+    do: {:noreply, socket |> clear_flash() |> assign(renaming: false)}
+
+  def handle_event("rename", %{"name" => name}, socket) do
+    case Board.rename(socket.assigns.board, name) do
+      {:ok, %{bid_name: same}} when same == socket.assigns.board.bid_name ->
+        {:noreply, socket |> clear_flash() |> assign(renaming: false)}
+
+      {:ok, board} ->
+        path =
+          if socket.assigns.live_action == :board,
+            do: ~p"/bids/#{board.bid_name}",
+            else: ~p"/bids/#{board.bid_name}/list"
+
+        {:noreply,
+         socket
+         |> clear_flash()
+         |> assign(board: board, renaming: false, page_title: board.bid_name)
+         |> assign(status: "Renamed the bid to #{board.bid_name}.")
+         |> push_patch(to: path, replace: true)}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, "Not renamed. #{message(reason)}")}
+    end
+  end
 
   ## Temporary groups
 
@@ -731,7 +765,34 @@ defmodule TapirWeb.BidLive do
     ~H"""
     <Layouts.app flash={@flash} full_window={@live_action == :board}>
       <:bar>
-        <h1 class="min-w-0 truncate font-semibold" title={@board.bid_name}>{@board.bid_name}</h1>
+        <form
+          :if={@renaming}
+          id="rename-bid"
+          phx-submit="rename"
+          phx-click-away="cancel_rename"
+          class="min-w-0"
+        >
+          <input
+            id="bid-name-input"
+            name="name"
+            value={@board.bid_name}
+            aria-label="Bid name"
+            autocomplete="off"
+            phx-mounted={JS.focus() |> JS.dispatch("tapir:select")}
+            class="input input-sm w-[min(28rem,70vw)] font-semibold text-base-content"
+          />
+        </form>
+        <h1 :if={!@renaming} class="min-w-0 font-semibold">
+          <button
+            id="bid-name"
+            type="button"
+            phx-click="start_rename"
+            title="Rename this bid"
+            class="max-w-full cursor-pointer truncate rounded-field px-1 hover:bg-white/20"
+          >
+            {@board.bid_name}
+          </button>
+        </h1>
         <span :if={@total > 0} id="progress" class="text-sm whitespace-nowrap">
           {@done} of {@total} done
         </span>

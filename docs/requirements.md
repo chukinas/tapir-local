@@ -244,6 +244,18 @@ window below the bar.
 - The bar holds the bid's name and how many of its tasks are done, such as "2
   of 129 done". Boxes and gates aren't counted. While links run in a circle,
   it also carries a red **contains a loop** badge.
+- **Renaming.** Clicking the bid's name in the bar turns it into a box with
+  the name selected. Enter renames the bid file and the page's address
+  follows. Escape, or clicking outside the box, leaves the name as it was.
+- **GIVEN** the new name is taken by another bid, in any mix of capitals, or
+  can't be a file name, **WHEN** Enter is pressed, **THEN** a message says so
+  and the box stays open. A change of capitals alone is a rename.
+- **GIVEN** something else changed the bid file since the page read it,
+  **WHEN** Enter is pressed, **THEN** the bid isn't renamed and a message says
+  so.
+- **GIVEN** a bid is open in two pages, **WHEN** one renames it, **THEN** the
+  other's next save fails with a message that the file isn't there.
+- Renaming adds no event to the bid file.
 - The server works out the board: which tasks show, how gates and boxes stand
   (section 4), and where everything goes (section 5). Text is wrapped from a
   table of the fonts' character widths, `priv/fonts/archivo_medium_widths.json`.

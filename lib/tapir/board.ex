@@ -193,6 +193,20 @@ defmodule Tapir.Board do
     {saved(%{board | document: document}), count}
   end
 
+  @doc """
+  Gives the open bid a new name: its file is renamed. Refused when the file was
+  changed by something else since it was read.
+  """
+  def rename(%__MODULE__{bid_name: old} = board, new) when is_binary(old) do
+    new = String.trim(new)
+
+    with {:ok, path} <- Storage.bid_path(board.storage, old),
+         :ok <- Storage.check_unchanged(path, board.bid_text),
+         :ok <- Storage.rename_bid(board.storage, old, new) do
+      {:ok, %{board | bid_name: new}}
+    end
+  end
+
   @doc "Whether the board holds job changes with no bid file to go to."
   def job_pending?(%__MODULE__{bid_name: nil} = board) do
     {_checklist, bid} = parts(board)

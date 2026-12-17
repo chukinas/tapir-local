@@ -57,14 +57,45 @@ defmodule Tapir.Board.Storage do
   def create_bid(%__MODULE__{bids_directory: directory} = storage, name, text) do
     with {:ok, path} <- bid_path(storage, name),
          :ok <- File.mkdir_p(directory),
-         {:ok, files} <- File.ls(directory),
-         false <- String.downcase(name <> @extension) in Enum.map(files, &String.downcase/1),
+         {:ok, false} <- taken?(storage, name),
          :ok <- File.write(path, text, [:exclusive, :sync]) do
       :ok
     else
-      true -> {:error, :already_exists}
+      {:ok, true} -> {:error, :already_exists}
       {:error, :eexist} -> {:error, :already_exists}
       {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc """
+  Gives a bid file a new name, never one another bid has, whatever its letter
+  case. A change of letter case alone is allowed.
+  """
+  def rename_bid(%__MODULE__{} = storage, old, new) do
+    with {:ok, from} <- bid_path(storage, old),
+         {:ok, to} <- bid_path(storage, new) do
+      cond do
+        new == old ->
+          :ok
+
+        String.downcase(new) == String.downcase(old) ->
+          # Windows folders tell names apart by more than case only.
+          between = "#{from}.#{System.unique_integer([:positive])}.renaming"
+          with :ok <- File.rename(from, between), do: File.rename(between, to)
+
+        true ->
+          case taken?(storage, new) do
+            {:ok, false} -> File.rename(from, to)
+            {:ok, true} -> {:error, :already_exists}
+            error -> error
+          end
+      end
+    end
+  end
+
+  defp taken?(%__MODULE__{bids_directory: directory}, name) do
+    with {:ok, files} <- File.ls(directory) do
+      {:ok, String.downcase(name <> @extension) in Enum.map(files, &String.downcase/1)}
     end
   end
 
