@@ -18,6 +18,8 @@ defmodule TapirWeb.BoardComponents do
   attr :problems, :map, default: %{}, doc: "why each task can't be picked, while picking"
   attr :search, :string, default: nil, doc: "the words being searched for"
   attr :hits, :list, default: [], doc: "the ids of the nodes holding them"
+  attr :picks, :map, default: %{}, doc: "each task's place in the Tunnel Vision pick, by id"
+  attr :darkened, :boolean, default: false, doc: "Group Tunnel Vision's near-black board"
 
   def board(assigns) do
     nodes = Enum.group_by(assigns.layout.nodes, & &1.kind)
@@ -38,7 +40,10 @@ defmodule TapirWeb.BoardComponents do
       phx-hook="Board"
       data-selected={@selected}
       data-band={@layout.band && Enum.map_join([:x, :y, :w, :h], " ", &n(@layout.band[&1]))}
-      class="absolute inset-0 touch-none overflow-hidden bg-base-300"
+      class={[
+        "absolute inset-0 touch-none overflow-hidden",
+        if(@darkened, do: "bg-neutral", else: "bg-base-300")
+      ]}
     >
       <svg
         id="board-drawing"
@@ -76,6 +81,7 @@ defmodule TapirWeb.BoardComponents do
             link={link}
             selected={selected_link?(link, @selected_link)}
           />
+          <.next_up_band :if={@darkened and @layout.band} band={@layout.band} darkened />
           <.box
             :for={box <- @boxes}
             :key={box.id}
@@ -91,23 +97,7 @@ defmodule TapirWeb.BoardComponents do
             selected={gate.id == @selected}
             problem={gate.id != @selected && @problems[gate.id]}
           />
-          <g :if={@layout.band} id="next-up-band" class="pointer-events-none">
-            <rect
-              x={n(@layout.band.x)}
-              y={n(@layout.band.y)}
-              width={n(@layout.band.w)}
-              height={n(@layout.band.h)}
-              rx="12"
-              class="fill-line-strong/22"
-            />
-            <text
-              x={n(@layout.band.x + 14)}
-              y={n(@layout.band.y + 22)}
-              class="fill-ink-faint font-mono text-[12px] tracking-[.14em] uppercase"
-            >
-              Next up
-            </text>
-          </g>
+          <.next_up_band :if={!@darkened and @layout.band} band={@layout.band} />
           <.link_line
             :for={link <- @links_over}
             link={link}
@@ -130,10 +120,40 @@ defmodule TapirWeb.BoardComponents do
             search={card.id in @hits && @search}
             selected={card.id == @selected}
             problem={card.id != @selected && @problems[card.id]}
+            pick={@picks[card.id]}
           />
         </div>
       </div>
     </div>
+    """
+  end
+
+  attr :band, :map, required: true
+  attr :darkened, :boolean, default: false
+
+  # Over the boxes, or beneath them on Group Tunnel Vision's dark board.
+  defp next_up_band(assigns) do
+    ~H"""
+    <g id="next-up-band" class="pointer-events-none">
+      <rect
+        x={n(@band.x)}
+        y={n(@band.y)}
+        width={n(@band.w)}
+        height={n(@band.h)}
+        rx="12"
+        class={if(@darkened, do: "fill-white/10", else: "fill-line-strong/22")}
+      />
+      <text
+        x={n(@band.x + 14)}
+        y={n(@band.y + 22)}
+        class={[
+          "font-mono text-[12px] tracking-[.14em] uppercase",
+          if(@darkened, do: "fill-white/50", else: "fill-ink-faint")
+        ]}
+      >
+        Next up
+      </text>
+    </g>
     """
   end
 
@@ -437,6 +457,7 @@ defmodule TapirWeb.BoardComponents do
   attr :selected, :boolean, required: true
   attr :problem, :any, required: true
   attr :search, :any, default: nil, doc: "words to mark, if it holds them"
+  attr :pick, :integer, default: nil, doc: "its place in the Tunnel Vision pick"
 
   defp card(assigns) do
     ~H"""
@@ -458,6 +479,14 @@ defmodule TapirWeb.BoardComponents do
         (@node.snoozed or @problem) && "opacity-40"
       ]}
     >
+      <span
+        :if={@pick}
+        id={"tunnel-vision-pick-" <> @node.id}
+        class="badge absolute -top-2.5 -right-2.5 badge-sm font-semibold badge-error"
+        aria-label={"Picked #{@pick}"}
+      >
+        {@pick}
+      </span>
       <div class="card-body gap-2 p-3">
         <div class="flex items-start gap-2">
           <button

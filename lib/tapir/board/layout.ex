@@ -22,13 +22,24 @@ defmodule Tapir.Board.Layout do
   # slack when comparing positions that went through different sums
   @slack 0.5
 
-  def new(%View{nodes: []}), do: %__MODULE__{}
+  @doc """
+  Options:
 
-  def new(%View{} = view) do
+    * `:columns` - the column each card must take, counted from 0, by id. The
+      cards keep those columns, as Group Tunnel Vision's do.
+    * `:band_column` - the Next Up Band's column, or nil for none. Left out,
+      the band goes where the board's outstanding work begins.
+  """
+  def new(view, options \\ [])
+
+  def new(%View{nodes: []}, _options), do: %__MODULE__{}
+
+  def new(%View{} = view, options) do
     {boxes, cards} = Enum.split_with(view.nodes, &(&1.open_members != []))
     by_id = Map.new(view.nodes, &{&1.id, &1})
     links = card_links(view.links, by_id)
-    {items, ring} = arrange(cards, boxes, Enum.map(links, & &1.ends), view)
+    columns = Keyword.get(options, :columns)
+    {items, ring} = arrange(cards, boxes, Enum.map(links, & &1.ends), view, columns)
 
     cards = Enum.map(cards, &place_card(&1, items[&1.id]))
     placed = settle(boxes, cards, view)
@@ -42,7 +53,7 @@ defmodule Tapir.Board.Layout do
     %__MODULE__{
       nodes: Enum.map(view.nodes, &Map.put(positions[&1.id], :loop, &1.id in in_ring)),
       links: Enum.map(view.links, &draw_link(&1, positions, looped)),
-      band: band(placed, positions),
+      band: band(placed, positions, Keyword.get(options, :band_column, :auto)),
       width: placed |> Enum.map(&(&1.x + &1.w)) |> Enum.max(),
       height: (placed |> Enum.map(&(&1.y + &1.h)) |> Enum.max()) + @bottom_margin,
       loop?: MapSet.size(ring) > 0
@@ -67,7 +78,7 @@ defmodule Tapir.Board.Layout do
     Enum.uniq_by(links, & &1.ends)
   end
 
-  defp arrange(cards, boxes, links, view) do
+  defp arrange(cards, boxes, links, view, columns) do
     by_id = Map.new(cards, &{&1.id, &1})
     in_box = for box <- boxes, id <- box.open_members, into: %{}, do: {id, box.id}
     refit = fn id, width -> by_id[id] |> CardText.lines(width) |> CardText.card_height() end
@@ -85,8 +96,8 @@ defmodule Tapir.Board.Layout do
           box: in_box[card.id],
           # nothing comes before a parked task, so it is held out of the first
           # column, which belongs to the work that starts the job
-          floor: if(parked?, do: 1, else: 0),
-          spill: not card.gate and not parked?,
+          floor: (columns && columns[card.id]) || if(parked?, do: 1, else: 0),
+          spill: not card.gate and not parked? and columns == nil,
           ranked: card.ranked,
           column: card.column,
           parked: parked?,
@@ -96,7 +107,10 @@ defmodule Tapir.Board.Layout do
 
     run = &Columns.arrange(&1, links, view.ranks_above, refit)
     result = run.(items)
-    if Enum.any?(items, & &1.column), do: pin_groups(items, result, run, 0, 4), else: result
+
+    if columns == nil and Enum.any?(items, & &1.column),
+      do: pin_groups(items, result, run, 0, 4),
+      else: result
   end
 
   # A temporary group set to a column is placed against the Next Up Band, only
@@ -467,13 +481,12 @@ defmodule Tapir.Board.Layout do
 
   # It fits its column's cards side to side. A card in a box stretches it past
   # the box's own top and bottom.
-  defp band(nodes, by_id) do
+  defp band(nodes, by_id, wanted) do
     tasks = Enum.filter(nodes, &(&1.kind == :card and &1.temporary_group == nil))
-    open = tasks |> Enum.filter(&open_work?/1) |> Enum.map(& &1.layer)
+    first = if wanted == :auto, do: open_layer(tasks), else: wanted
+    column = Enum.filter(tasks, &(&1.layer == first))
 
-    if open != [] do
-      first = Enum.min(open)
-      column = Enum.filter(tasks, &(&1.layer == first))
+    if column != [] do
       spans = Enum.map(column, &if(&1.drawn_in, do: by_id[&1.drawn_in], else: &1))
       x = (column |> Enum.map(& &1.x) |> Enum.min()) - @band_side
       y = (spans |> Enum.map(& &1.y) |> Enum.min()) - @band_top
@@ -485,6 +498,15 @@ defmodule Tapir.Board.Layout do
         h: (spans |> Enum.map(&(&1.y + &1.h)) |> Enum.max()) + @band_top - y
       }
     end
+  end
+
+  @doc "The column the Next Up Band stands on, or nil."
+  def band_column(%__MODULE__{nodes: nodes}) do
+    nodes |> Enum.filter(&(&1.kind == :card and &1.temporary_group == nil)) |> open_layer()
+  end
+
+  defp open_layer(nodes) do
+    nodes |> Enum.filter(&open_work?/1) |> Enum.map(& &1.layer) |> Enum.min(fn -> nil end)
   end
 
   ## Links

@@ -1,5 +1,6 @@
 // A text box in the task details. It saves as the cursor leaves it, and takes
 // the checklist and line keys in "Keyboard shortcuts" in docs/requirements.md.
+// The Tunnel Vision scratchpad is one too, which saves as a new task instead.
 
 const MARKER = /^( *)- \[([ xX])\]( ?)/
 
@@ -13,6 +14,11 @@ export const TextBox = {
     this.el.addEventListener("blur", () => this.save())
     this.el.addEventListener("keydown", (event) => this.onKeyDown(event))
     if (this.isNote()) this.el.addEventListener("click", (event) => this.onClick(event))
+    if (this.isScratchpad()) {
+      this.padSave = document.getElementById("tunnel-vision-pad-save")
+      this.el.addEventListener("input", () => this.refreshPad())
+      this.padSave.addEventListener("click", () => this.savePad())
+    }
 
     if (this.el.dataset.focus !== undefined) {
       this.el.focus({preventScroll: true})
@@ -29,6 +35,22 @@ export const TextBox = {
     this.size()
   },
 
+  isScratchpad() {
+    return this.el.dataset.field === "scratchpad"
+  },
+
+  refreshPad() {
+    this.padSave.disabled = !this.el.value.trim()
+  },
+
+  savePad() {
+    if (!this.el.value.trim()) return
+    this.pushEvent("save_scratchpad", {scratchpad: this.el.value})
+    this.el.value = ""
+    this.refreshPad()
+    this.size()
+  },
+
   isNote() {
     return !["description", "group-name"].includes(this.el.dataset.field)
   },
@@ -39,6 +61,7 @@ export const TextBox = {
   },
 
   save() {
+    if (this.isScratchpad()) return this.size()
     const {uuid, field, saved} = this.el.dataset
     // A task or group keeps its old name rather than have none.
     if (!this.isNote() && !this.el.value.trim()) this.el.value = saved
@@ -56,7 +79,8 @@ export const TextBox = {
     if (key === "escape") {
       // A task just added goes with its name untyped: the page handles that.
       const fresh = this.el.dataset.fresh !== undefined
-      this.el.value = this.el.dataset.saved
+      // the scratchpad keeps what is typed in it
+      if (!this.isScratchpad()) this.el.value = this.el.dataset.saved
       if (fresh) return
       event.stopPropagation()
       this.el.blur()
@@ -74,7 +98,8 @@ export const TextBox = {
       }
     } else if (key === "enter" && control) {
       event.preventDefault()
-      this.el.blur()
+      if (this.isScratchpad()) this.savePad()
+      else this.el.blur()
     } else if (key === "l" && control) {
       event.preventDefault()
       this.toggleMarker()
@@ -211,10 +236,64 @@ export const SnoozeCount = {
   },
 }
 
+// The Tunnel Vision screen: a dialog the browser opens over everything else.
+// It closes itself, handing over what is left in the scratchpad.
+export const TunnelVisionScreen = {
+  mounted() {
+    // Escape in a text box only leaves the box. The browser may still ask the
+    // dialog to cancel, so that is refused too. Focus may be on the page
+    // itself, outside the dialog, so the keys are heard on the window.
+    this.onKeyDown = (event) => {
+      if (event.key !== "Escape") return
+      this.escapedFromBox = !!event.target.closest?.("textarea, input")
+      if (this.escapedFromBox) event.preventDefault()
+    }
+    window.addEventListener("keydown", this.onKeyDown, true)
+    this.el.addEventListener("cancel", (event) => {
+      if (this.escapedFromBox) event.preventDefault()
+      this.escapedFromBox = false
+    })
+    // However the dialog shuts (Escape, the × button, the page asking), its
+    // open attribute goes. Not every browser sends a close event, so that is
+    // what is watched.
+    this.watcher = new MutationObserver(() => {
+      if (this.el.open || this.closed) return
+      this.closed = true
+      const pad = document.getElementById("tunnel-vision-pad-text")
+      // leaving a note box is what saves it
+      document.activeElement?.blur()
+      this.pushEvent("tunnel_vision_closed", {scratchpad: pad ? pad.value : ""})
+    })
+    this.watcher.observe(this.el, {attributes: true, attributeFilter: ["open"]})
+    this.handleEvent("tunnel_vision_close", () => this.el.open && this.el.close())
+    this.el.showModal()
+  },
+
+  destroyed() {
+    window.removeEventListener("keydown", this.onKeyDown, true)
+    this.watcher.disconnect()
+  },
+}
+
 // The page's own keys, which act while the cursor is outside every text field.
+// It also keeps the bid's Tunnel Vision pick in the browser.
 export const BidKeys = {
   mounted() {
+    const memory = (name) => `tapir:tunnelVision:${name}`
+    try {
+      const remembered = JSON.parse(localStorage.getItem(memory(this.el.dataset.bid)) || "null")
+      if (remembered) this.pushEvent("tunnel_vision_restore", remembered)
+    } catch (_error) {
+      // a pick that can't be read is no pick
+    }
+    this.handleEvent("tunnel_vision_remember", ({name, value, forget}) => {
+      if (forget) localStorage.removeItem(memory(forget))
+      localStorage.setItem(memory(name), JSON.stringify(value))
+    })
+
     this.onKeyDown = (event) => {
+      // the Tunnel Vision screen shuts out the page behind it
+      if (document.querySelector("dialog[open]")) return
       const typing = event.target.closest?.("input, textarea, select, [contenteditable]")
       if (event.key === "Escape") return this.pushEvent("escape", {})
       if (typing) return
@@ -229,6 +308,10 @@ export const BidKeys = {
         if (box) box.select()
         else this.pushEvent("open_search", {})
       } else if (event.key === "Delete") this.pushEvent("delete_selected", {})
+      else if (event.key.toLowerCase() === "t") {
+        event.preventDefault()
+        this.pushEvent("tunnel_vision_key", {})
+      }
       else if (event.key.toLowerCase() === "n") {
         event.preventDefault()
         this.pushEvent("add_task", {})

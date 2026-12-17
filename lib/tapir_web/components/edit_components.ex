@@ -6,7 +6,7 @@ defmodule TapirWeb.EditComponents do
   """
   use TapirWeb, :html
 
-  alias Tapir.Board.{Document, Edits}
+  alias Tapir.Board.{Document, Edits, TunnelVision}
 
   ## Searching the board
 
@@ -347,6 +347,192 @@ defmodule TapirWeb.EditComponents do
   defp done_title(_task, _standing, _members),
     do: "Mark complete. Closes the box and hides what's inside"
 
+  ## The Tunnel Vision screen
+
+  @doc "Tunnel Vision's icon: a stone tunnel's mouth."
+  attr :class, :any, default: "size-[19px] shrink-0"
+
+  def tunnel_vision_icon(assigns) do
+    ~H"""
+    <svg viewBox="0 0 20 20" aria-hidden="true" class={@class}>
+      <path
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M2 18 V10 A8 8 0 0 1 18 10 V18 M6 18 V10 A4 4 0 0 1 14 10 V18 M2 10 H6 M14 10 H18 M3.07 6 L6.54 8 M6 3.07 L8 6.54 M10 2 V6 M14 3.07 L12 6.54 M16.93 6 L13.46 8 M2 14 H6 M14 14 H18 M1 18 H19"
+      />
+    </svg>
+    """
+  end
+
+  attr :document, :map, required: true
+  attr :pick, :list, required: true
+
+  def tunnel_vision_screen(assigns) do
+    tasks = TunnelVision.stacked(assigns.document, assigns.pick)
+    assigns = assign(assigns, tasks: tasks)
+
+    ~H"""
+    <dialog
+      id="tunnel-vision-screen"
+      phx-hook="TunnelVisionScreen"
+      phx-mounted={JS.ignore_attributes(["open"])}
+      aria-label="Tunnel Vision"
+      class="modal bg-black/90! backdrop:bg-transparent"
+    >
+      <form method="dialog">
+        <button
+          id="tunnel-vision-close"
+          class="btn fixed top-4 right-5 z-10 btn-circle btn-lg"
+          aria-label="Close Tunnel Vision"
+          title="Back to the board (Esc)"
+          autofocus
+        >
+          <.icon name="hero-x-mark" class="size-6" />
+        </button>
+      </form>
+      <div class="flex max-h-dvh w-full justify-center gap-6 overflow-y-auto px-4 py-16 max-lg:flex-col max-lg:items-center">
+        <ol id="tunnel-vision-list" class="flex w-full max-w-2xl flex-col gap-4">
+          <li
+            :for={{task, index} <- Enum.with_index(@tasks)}
+            id={"tunnel-vision-task-" <> task.uuid}
+            class={["card bg-base-100 shadow-xl", task.done && "opacity-50"]}
+          >
+            <div class="card-body gap-3 p-5">
+              <div class="flex items-start gap-3">
+                <button
+                  id={"tunnel-vision-tick-" <> task.uuid}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={to_string(task.done)}
+                  aria-label={task.description}
+                  title={if(task.done, do: "Reopen", else: "Mark complete")}
+                  phx-click="tunnel_vision_done"
+                  phx-value-uuid={task.uuid}
+                  phx-value-done={to_string(!task.done)}
+                  class="checkbox mt-1 checkbox-md checkbox-success"
+                />
+                <h2 class={[
+                  "min-w-0 grow text-xl leading-snug font-semibold break-words",
+                  task.done && "line-through"
+                ]}>
+                  {if task.description == "", do: "(no description)", else: task.description}
+                </h2>
+                <div class="join shrink-0">
+                  <button
+                    id={"tunnel-vision-up-" <> task.uuid}
+                    type="button"
+                    phx-click="tunnel_vision_move"
+                    phx-value-uuid={task.uuid}
+                    phx-value-by="-1"
+                    disabled={!TunnelVision.can_move?(@document, @pick, task.uuid, -1)}
+                    aria-label="Move up"
+                    title="Move up"
+                    class="btn join-item btn-ghost btn-xs"
+                  >
+                    <.icon name="hero-arrow-up" class="size-3" />
+                  </button>
+                  <button
+                    id={"tunnel-vision-down-" <> task.uuid}
+                    type="button"
+                    phx-click="tunnel_vision_move"
+                    phx-value-uuid={task.uuid}
+                    phx-value-by="1"
+                    disabled={!TunnelVision.can_move?(@document, @pick, task.uuid, 1)}
+                    aria-label="Move down"
+                    title="Move down"
+                    class="btn join-item btn-ghost btn-xs"
+                  >
+                    <.icon name="hero-arrow-down" class="size-3" />
+                  </button>
+                  <button
+                    id={"tunnel-vision-drop-" <> task.uuid}
+                    type="button"
+                    phx-click="tunnel_vision_drop"
+                    phx-value-uuid={task.uuid}
+                    aria-label="Take off the screen"
+                    title="Take off the screen. The task stays on the board"
+                    class="btn join-item btn-ghost btn-xs"
+                  >
+                    <.icon name="hero-x-mark" class="size-3" />
+                  </button>
+                </div>
+              </div>
+              <section :if={task.details != ""} class="space-y-1">
+                <label for={"tunnel-vision-details-" <> task.uuid} class="text-sm font-semibold">
+                  Permanent note
+                </label>
+                <.text_box
+                  id={"tunnel-vision-details-" <> task.uuid}
+                  uuid={task.uuid}
+                  field="details"
+                  value={task.details}
+                  label="Permanent note"
+                  class="font-mono text-sm"
+                />
+              </section>
+              <section class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <label for={"tunnel-vision-notes-" <> task.uuid} class="text-sm font-semibold">
+                    Notes
+                  </label>
+                  <.check
+                    id={"tunnel-vision-pinned-" <> task.uuid}
+                    checked={task.pinned}
+                    event="set_pinned"
+                    uuid={task.uuid}
+                  >
+                    list in notes panel
+                  </.check>
+                </div>
+                <.text_box
+                  id={"tunnel-vision-notes-" <> task.uuid}
+                  uuid={task.uuid}
+                  field="notes"
+                  value={task.notes}
+                  label="Notes"
+                  class="min-h-16 font-mono text-sm"
+                />
+              </section>
+            </div>
+            <span class="sr-only">{index + 1} of {length(@tasks)}</span>
+          </li>
+        </ol>
+        <section
+          id="tunnel-vision-pad"
+          class="card w-full max-w-sm shrink-0 self-start bg-base-100 shadow-xl max-lg:max-w-2xl max-lg:self-center"
+        >
+          <div class="card-body gap-2 p-5">
+            <label for="tunnel-vision-pad-text" class="text-lg font-semibold">Scratchpad</label>
+            <textarea
+              id="tunnel-vision-pad-text"
+              phx-hook="TextBox"
+              phx-update="ignore"
+              data-field="scratchpad"
+              data-saved=""
+              rows="6"
+              spellcheck="false"
+              placeholder="Jot down whatever comes up"
+              class="textarea min-h-40 w-full resize-none overflow-y-auto font-mono text-sm"
+            ></textarea>
+            <button
+              id="tunnel-vision-pad-save"
+              type="button"
+              disabled
+              title="Save as a temporary task on the board (Ctrl+Enter)"
+              class="btn btn-sm btn-primary"
+            >
+              Save as task
+            </button>
+          </div>
+        </section>
+      </div>
+    </dialog>
+    """
+  end
+
   ## A temporary group
 
   attr :document, :map, required: true
@@ -628,6 +814,19 @@ defmodule TapirWeb.EditComponents do
           }
         >
           <.icon name="hero-clock" class="size-4" /> Temporary
+        </.card_button>
+        <.card_button
+          :if={!@task.gate}
+          id="card-tunnel-vision"
+          phx-click="tunnel_vision_task"
+          phx-value-uuid={@task.uuid}
+          title={
+            if Edits.members(@document, @task.uuid) == [],
+              do: "Work on this task alone (T)",
+              else: "Show this box alone (T)"
+          }
+        >
+          <.tunnel_vision_icon /> Tunnel Vision
         </.card_button>
         <.card_button
           :if={!@task.gate}

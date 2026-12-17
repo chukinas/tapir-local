@@ -10,7 +10,7 @@ defmodule TapirWeb.BidLive do
   import TapirWeb.EditComponents
 
   alias Tapir.Board
-  alias Tapir.Board.{Document, Edits, Layout, Search, Task, TaskList, View}
+  alias Tapir.Board.{Document, Edits, Layout, Search, Task, TaskList, TunnelVision, View}
 
   # How many tasks, and how many tags, the link bar offers at once.
   @hits 8
@@ -26,6 +26,8 @@ defmodule TapirWeb.BidLive do
          socket
          |> assign(page_title: name, board: board, hide_done: true, hide_snoozed: true)
          |> assign(permanent: false, status: "", query: "", width_resets: 0, renaming: false)
+         |> assign(tunnel_vision_pick: [], tunnel_vision_picking: nil, tunnel_vision_open: false)
+         |> assign(group_tunnel_vision: nil, tunnel_vision_last: nil)
          |> assign(search: nil, search_hits: [], search_at: nil)
          |> select_nothing()}
 
@@ -122,6 +124,25 @@ defmodule TapirWeb.BidLive do
 
   ## Selecting
 
+  # While picking for Tunnel Vision, a click adds a task to the pick or takes
+  # it back out. A third task opens the screen.
+  def handle_event(
+        "select",
+        %{"uuid" => uuid},
+        %{assigns: %{tunnel_vision_picking: pick}} = socket
+      )
+      when pick != nil do
+    if TunnelVision.pickable?(socket.assigns.board.document, uuid) do
+      pick = TunnelVision.toggle(pick, uuid)
+
+      if length(pick) == TunnelVision.most(),
+        do: {:noreply, open_tunnel_vision(socket, pick)},
+        else: {:noreply, socket |> assign(tunnel_vision_picking: pick) |> show_bid()}
+    else
+      {:noreply, socket}
+    end
+  end
+
   # While picking, a click names the task to link to, or the box.
   def handle_event("select", %{"uuid" => uuid}, %{assigns: %{picking: %{} = picking}} = socket) do
     {:noreply, pick(socket, picking, uuid)}
@@ -132,12 +153,30 @@ defmodule TapirWeb.BidLive do
     {:noreply, socket |> select(selected) |> show_bid()}
   end
 
+  def handle_event(
+        "select_link",
+        _params,
+        %{assigns: %{tunnel_vision_picking: [_ | _]}} = socket
+      ),
+      do: {:noreply, socket}
+
+  def handle_event("select_link", _params, %{assigns: %{tunnel_vision_picking: []}} = socket),
+    do: {:noreply, socket}
+
   def handle_event("select_link", %{"to" => to} = params, %{assigns: %{picking: nil}} = socket) do
     {:noreply,
      socket |> select_nothing() |> assign(selected_link: link_ends(params, to)) |> show_bid()}
   end
 
   def handle_event("select_link", _params, socket), do: {:noreply, socket}
+
+  def handle_event(
+        "select_group",
+        _params,
+        %{assigns: %{tunnel_vision_picking: picking}} = socket
+      )
+      when picking != nil,
+      do: {:noreply, socket}
 
   def handle_event("select_group", %{"group" => name}, %{assigns: %{picking: nil}} = socket) do
     name = if socket.assigns.selected_group != name, do: name
@@ -156,6 +195,13 @@ defmodule TapirWeb.BidLive do
       %{renaming: true} ->
         {:noreply, socket |> clear_flash() |> assign(renaming: false)}
 
+      # the screen closes itself, as a dialog does
+      %{tunnel_vision_open: true} ->
+        {:noreply, socket}
+
+      %{tunnel_vision_picking: picking} when picking != nil ->
+        {:noreply, socket |> assign(tunnel_vision_picking: nil) |> show_bid()}
+
       %{tags: tags} when tags != nil ->
         {:noreply, assign(socket, tags: nil)}
 
@@ -170,6 +216,16 @@ defmodule TapirWeb.BidLive do
 
       %{fresh: fresh} when fresh != nil ->
         {:noreply, socket |> select_nothing() |> undo("")}
+
+      %{
+        selected: nil,
+        selected_link: nil,
+        selected_group: nil,
+        search: nil,
+        group_tunnel_vision: uuid
+      }
+      when uuid != nil ->
+        {:noreply, close_group_tunnel_vision(socket)}
 
       %{selected: nil, selected_link: nil, selected_group: nil} ->
         {:noreply, close_search(socket)}
@@ -225,6 +281,138 @@ defmodule TapirWeb.BidLive do
   # Until its name is saved, Escape takes a new task away again.
   def handle_event("keep_fresh", _params, socket), do: {:noreply, assign(socket, fresh: nil)}
 
+  ## Tunnel Vision
+
+  # The bar's button starts picking, with the remembered pick, or stops it. It
+  # closes Group Tunnel Vision.
+  def handle_event("tunnel_vision_button", _params, socket) do
+    case socket.assigns do
+      %{group_tunnel_vision: uuid} when uuid != nil ->
+        {:noreply, close_group_tunnel_vision(socket)}
+
+      %{tunnel_vision_picking: picking} when picking != nil ->
+        {:noreply, socket |> assign(tunnel_vision_picking: nil) |> show_bid()}
+
+      %{board: %{document: document}, tunnel_vision_pick: pick} ->
+        {:noreply,
+         socket
+         |> select_nothing()
+         |> close_search()
+         |> assign(tunnel_vision_picking: TunnelVision.keep(document, pick))
+         |> assign(status: "Click up to three tasks for Tunnel Vision.")
+         |> show_bid()}
+    end
+  end
+
+  def handle_event(
+        "tunnel_vision_start",
+        _params,
+        %{assigns: %{tunnel_vision_picking: [_ | _] = pick}} = socket
+      ),
+      do: {:noreply, open_tunnel_vision(socket, pick)}
+
+  def handle_event("tunnel_vision_start", _params, socket), do: {:noreply, socket}
+
+  # The task card's button, and T: a task opens the screen, a box Group Tunnel
+  # Vision.
+  def handle_event("tunnel_vision_task", %{"uuid" => uuid}, socket) do
+    {:noreply, tunnel_vision_on(socket, uuid)}
+  end
+
+  # T with nothing selected opens the Tunnel Vision opened last.
+  def handle_event("tunnel_vision_key", _params, %{assigns: %{live_action: :board}} = socket) do
+    %{board: %{document: document}, selected: selected} = socket.assigns
+
+    cond do
+      socket.assigns.tunnel_vision_open or socket.assigns.tunnel_vision_picking != nil ->
+        {:noreply, socket}
+
+      selected ->
+        {:noreply, tunnel_vision_on(socket, selected)}
+
+      socket.assigns.tunnel_vision_last == :screen and
+          TunnelVision.keep(document, socket.assigns.tunnel_vision_pick) != [] ->
+        {:noreply, open_tunnel_vision(socket, socket.assigns.tunnel_vision_pick)}
+
+      match?({:group, _}, socket.assigns.tunnel_vision_last) ->
+        {:group, uuid} = socket.assigns.tunnel_vision_last
+        {:noreply, open_group_tunnel_vision(socket, uuid)}
+
+      true ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("tunnel_vision_key", _params, socket), do: {:noreply, socket}
+
+  def handle_event("close_group_tunnel_vision", _params, socket),
+    do: {:noreply, close_group_tunnel_vision(socket)}
+
+  # The screen closed itself, by its ×, Escape or the server's asking. What is
+  # in the scratchpad is saved as a task first.
+  def handle_event("tunnel_vision_closed", params, socket) do
+    socket = save_scratchpad(socket, params["scratchpad"] || "")
+
+    {:noreply,
+     socket |> assign(tunnel_vision_open: false) |> remember_tunnel_vision() |> show_bid()}
+  end
+
+  def handle_event("tunnel_vision_done", %{"uuid" => uuid, "done" => done}, socket) do
+    done? = done == "true"
+
+    {:noreply,
+     edit(socket, &Document.set_done(&1, uuid, done?), fn socket ->
+       document = socket.assigns.board.document
+       pick = TunnelVision.after_done(document, socket.assigns.tunnel_vision_pick, uuid, done?)
+       socket = socket |> assign(tunnel_vision_pick: pick) |> remember_tunnel_vision()
+
+       # the last open task done ends the session, and its pick
+       if done? and Enum.all?(TunnelVision.stacked(document, pick), & &1.done),
+         do: close_tunnel_vision(socket, []),
+         else: socket
+     end)}
+  end
+
+  def handle_event("tunnel_vision_move", %{"uuid" => uuid, "by" => by}, socket) do
+    by = if by == "-1", do: -1, else: 1
+    %{board: %{document: document}, tunnel_vision_pick: pick} = socket.assigns
+
+    {:noreply,
+     socket
+     |> assign(tunnel_vision_pick: TunnelVision.move(document, pick, uuid, by))
+     |> remember_tunnel_vision()}
+  end
+
+  def handle_event("tunnel_vision_drop", %{"uuid" => uuid}, socket) do
+    pick = List.delete(socket.assigns.tunnel_vision_pick, uuid)
+
+    if TunnelVision.keep(socket.assigns.board.document, pick) == [],
+      do: {:noreply, close_tunnel_vision(socket, pick)},
+      else: {:noreply, socket |> assign(tunnel_vision_pick: pick) |> remember_tunnel_vision()}
+  end
+
+  def handle_event("save_scratchpad", %{"scratchpad" => text}, socket),
+    do: {:noreply, save_scratchpad(socket, text)}
+
+  # What the browser remembers of this bid's Tunnel Vision, once the page opens.
+  def handle_event("tunnel_vision_restore", params, socket) do
+    document = socket.assigns.board.document
+    pick = TunnelVision.keep(document, List.wrap(params["pick"]) |> Enum.filter(&is_binary/1))
+
+    last =
+      case params["last"] do
+        "screen" -> :screen
+        %{"group" => uuid} when is_binary(uuid) -> {:group, uuid}
+        _ -> nil
+      end
+
+    socket = assign(socket, tunnel_vision_pick: pick, tunnel_vision_last: last)
+
+    if params["open"] == true and pick != [] and socket.assigns.live_action == :board,
+      do: {:noreply, open_tunnel_vision(socket, pick)},
+      else: {:noreply, socket}
+  end
+
   ## The bid's name
 
   def handle_event("start_rename", _params, socket),
@@ -249,6 +437,7 @@ defmodule TapirWeb.BidLive do
          |> clear_flash()
          |> assign(board: board, renaming: false, page_title: board.bid_name)
          |> assign(status: "Renamed the bid to #{board.bid_name}.")
+         |> remember_tunnel_vision(socket.assigns.board.bid_name)
          |> push_patch(to: path, replace: true)}
 
       {:error, reason} ->
@@ -602,6 +791,105 @@ defmodule TapirWeb.BidLive do
     end)
   end
 
+  defp open_tunnel_vision(socket, pick) do
+    socket
+    |> select_nothing()
+    |> close_search()
+    |> assign(tunnel_vision_picking: nil, group_tunnel_vision: nil, tunnel_vision_open: true)
+    |> assign(tunnel_vision_pick: pick, tunnel_vision_last: :screen, status: "")
+    |> remember_tunnel_vision()
+    |> show_bid()
+  end
+
+  # The screen is a dialog: it is asked to close, so it can hand over the
+  # scratchpad. `pick` is what remains of the pick.
+  defp close_tunnel_vision(socket, pick) do
+    socket
+    |> assign(tunnel_vision_pick: pick)
+    |> remember_tunnel_vision()
+    |> push_event("tunnel_vision_close", %{})
+  end
+
+  defp tunnel_vision_on(socket, uuid) do
+    document = socket.assigns.board.document
+
+    cond do
+      TunnelVision.pickable?(document, uuid) ->
+        open_tunnel_vision(
+          socket,
+          TunnelVision.put_first(
+            TunnelVision.keep(document, socket.assigns.tunnel_vision_pick),
+            uuid
+          )
+        )
+
+      TunnelVision.group?(document, uuid) ->
+        open_group_tunnel_vision(socket, uuid)
+
+      true ->
+        socket
+    end
+  end
+
+  defp open_group_tunnel_vision(socket, uuid) do
+    if TunnelVision.group?(socket.assigns.board.document, uuid) do
+      socket
+      |> select_nothing()
+      |> assign(group_tunnel_vision: uuid, tunnel_vision_last: {:group, uuid})
+      |> assign(tunnel_vision_picking: nil, status: "Tunnel Vision on #{name(socket, uuid)}.")
+      |> remember_tunnel_vision()
+      |> show_bid()
+      |> push_event("fit", %{})
+    else
+      socket
+    end
+  end
+
+  defp close_group_tunnel_vision(socket) do
+    socket
+    |> select_nothing()
+    |> assign(group_tunnel_vision: nil)
+    |> show_bid()
+    |> push_event("fit", %{})
+  end
+
+  defp save_scratchpad(socket, text) do
+    if String.trim(text) == "" do
+      socket
+    else
+      task = TunnelVision.scratchpad_task(String.trim_trailing(text), NaiveDateTime.local_now())
+
+      socket
+      |> edit(
+        &Edits.add_task(&1, task),
+        &assign(&1, status: "Saved the scratchpad as #{task.description}.")
+      )
+      |> push_event("scratchpad_saved", %{})
+    end
+  end
+
+  # The browser keeps it, by bid name. `old_name` is forgotten.
+  defp remember_tunnel_vision(socket, old_name \\ nil) do
+    %{board: board, tunnel_vision_pick: pick, tunnel_vision_last: last} = socket.assigns
+
+    value = %{
+      pick: pick,
+      open: socket.assigns.tunnel_vision_open,
+      last:
+        case last do
+          :screen -> "screen"
+          {:group, uuid} -> %{group: uuid}
+          nil -> nil
+        end
+    }
+
+    push_event(socket, "tunnel_vision_remember", %{
+      name: board.bid_name,
+      value: value,
+      forget: old_name
+    })
+  end
+
   # A task just taken off the board takes its details with it.
   defp deselect_hidden(%{assigns: %{selected: uuid, drawn: drawn}} = socket, uuid) do
     if uuid in drawn, do: socket, else: socket |> select_nothing() |> show_bid()
@@ -664,9 +952,20 @@ defmodule TapirWeb.BidLive do
     view = View.new(document, hide_done: hide_done, hide_snoozed: hide_snoozed)
     sections = TaskList.sections(document)
     {done, total} = TaskList.progress(sections)
+    layout = if socket.assigns.live_action == :board, do: Layout.new(view)
+
+    # It closes once its box holds no task.
+    group = socket.assigns.group_tunnel_vision
+    group = if group && TunnelVision.group?(document, group), do: group
+
+    layout =
+      if group && layout,
+        do: TunnelVision.group_layout(view, layout, group) || %Layout{},
+        else: layout
 
     socket
     |> drop_what_is_gone(document)
+    |> assign(group_tunnel_vision: group)
     |> assign(
       sections: sections,
       done: done,
@@ -675,7 +974,7 @@ defmodule TapirWeb.BidLive do
       snoozed_count: view.snoozed_count,
       standings: view.standings,
       drawn: MapSet.new(view.nodes, & &1.id),
-      board_layout: if(socket.assigns.live_action == :board, do: Layout.new(view))
+      board_layout: layout
     )
     |> assign_problems()
     |> assign_search_hits()
@@ -815,10 +1114,39 @@ defmodule TapirWeb.BidLive do
           </.bar_button>
           <%= if @live_action == :board do %>
             <.bar_button
+              id="tunnel-vision-button"
+              phx-click="tunnel_vision_button"
+              aria-pressed={to_string(@tunnel_vision_picking != nil or @group_tunnel_vision != nil)}
+              disabled={@picking != nil}
+              title={
+                cond do
+                  @group_tunnel_vision -> "Show the whole board again"
+                  @tunnel_vision_picking -> "Stop picking (Esc)"
+                  true -> "Pick up to three tasks to work on alone"
+                end
+              }
+              class="gap-1.5 aria-pressed:bg-error"
+            >
+              <.tunnel_vision_icon />
+              {if @group_tunnel_vision,
+                do: "Tunnel Vision: #{Edits.task(@board.document, @group_tunnel_vision).description}",
+                else: "Tunnel Vision"}
+            </.bar_button>
+            <.bar_button
+              :if={@tunnel_vision_picking}
+              id="tunnel-vision-start"
+              phx-click="tunnel_vision_start"
+              disabled={@tunnel_vision_picking == []}
+              title="Open Tunnel Vision on the tasks picked"
+              class="bg-white/15"
+            >
+              Start!
+            </.bar_button>
+            <.bar_button
               id="open-search"
               phx-click={JS.push("open_search") |> JS.focus(to: "#search-query")}
               aria-pressed={to_string(@search != nil)}
-              disabled={@picking != nil}
+              disabled={@picking != nil or @tunnel_vision_picking != nil}
               title="Search names and notes (/)"
             >
               Search
@@ -882,7 +1210,15 @@ defmodule TapirWeb.BidLive do
         </div>
       </:bar>
 
-      <div id="bid-keys" phx-hook="BidKeys" role="status" class="sr-only">{@status}</div>
+      <div
+        id="bid-keys"
+        phx-hook="BidKeys"
+        data-bid={@board.bid_name}
+        role="status"
+        class="sr-only"
+      >
+        {@status}
+      </div>
 
       <p
         :if={@total == 0}
@@ -904,7 +1240,30 @@ defmodule TapirWeb.BidLive do
           problems={@problems}
           search={@search}
           hits={@search_hits}
+          picks={tunnel_vision_numbers(@tunnel_vision_picking)}
+          darkened={@group_tunnel_vision != nil}
         />
+        <p
+          :if={@group_tunnel_vision && @board_layout.nodes == []}
+          id="group-tunnel-vision-empty"
+          class="absolute inset-0 grid place-items-center bg-neutral p-8 text-center text-neutral-content"
+        >
+          Everything in {Edits.task(@board.document, @group_tunnel_vision).description} is finished.
+        </p>
+        <button
+          :if={@group_tunnel_vision}
+          id="group-tunnel-vision-close"
+          type="button"
+          phx-click="close_group_tunnel_vision"
+          aria-label="Show the whole board again"
+          title="Show the whole board again (Esc)"
+          class={[
+            "btn absolute top-4 z-20 btn-circle btn-lg",
+            if(@task, do: "right-[calc(min(400px,100%)+1rem)]", else: "right-5")
+          ]}
+        >
+          <.icon name="hero-x-mark" class="size-6" />
+        </button>
         <.search_card
           :if={@search}
           search={@search}
@@ -919,7 +1278,8 @@ defmodule TapirWeb.BidLive do
           phx-click="add_task"
           title="Add a task (N)"
           aria-label="Add a task"
-          class="btn absolute bottom-4 left-1/2 z-10 btn-circle -translate-x-1/2 border-0 bg-info text-white shadow-xl btn-xl hover:scale-105 hover:brightness-110"
+          disabled={@group_tunnel_vision != nil}
+          class="btn absolute bottom-4 left-1/2 z-10 btn-circle -translate-x-1/2 border-0 bg-info text-white shadow-xl btn-xl hover:scale-105 hover:brightness-110 disabled:bg-info disabled:text-white disabled:opacity-25"
         >
           <.icon name="hero-plus" class="size-8" />
         </button>
@@ -955,6 +1315,12 @@ defmodule TapirWeb.BidLive do
         <.permanent_frame :if={@permanent} />
       <% end %>
 
+      <.tunnel_vision_screen
+        :if={@tunnel_vision_open}
+        document={@board.document}
+        pick={@tunnel_vision_pick}
+      />
+
       <section
         :for={section <- if(@live_action == :list, do: @sections, else: [])}
         :key={section.id}
@@ -987,6 +1353,9 @@ defmodule TapirWeb.BidLive do
     </Layouts.app>
     """
   end
+
+  defp tunnel_vision_numbers(nil), do: %{}
+  defp tunnel_vision_numbers(pick), do: pick |> Enum.with_index(1) |> Map.new()
 
   attr :class, :string, default: nil
   attr :rest, :global, include: ~w(disabled)

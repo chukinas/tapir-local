@@ -33,6 +33,11 @@ export const Board = {
       event.target.dispatchEvent(new MouseEvent("click", {bubbles: true}))
     })
     this.handleEvent("centre", ({uuid}) => this.centreOn(uuid))
+    // Group Tunnel Vision opening or closing frames what is shown.
+    this.handleEvent("fit", () => {
+      this.followsNextUp = false
+      this.frame()
+    })
     this.el.addEventListener("board:fit-next-up", () => this.setFollowsNextUp(true))
 
     this.resizes = new ResizeObserver(() => this.frame())

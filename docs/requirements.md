@@ -294,8 +294,8 @@ describes, with the differences given here.
 - **GIVEN** a checklist task sits in a temporary box, **WHEN** it is taken out
   or the box is deleted, **THEN** it goes back to its permanent box.
 - **The buttons** are **Add Prerequisite**, **Add Dependent**, **Temporary**
-  and **Delete**, for a task, a box and a gate alike, **Snooze** for a task and
-  a box, and **Temp Group** for a task.
+  and **Delete**, for a task, a box and a gate alike, **Tunnel Vision** and
+  **Snooze** for a task and a box, and **Temp Group** for a task.
 - **GIVEN** **Add Prerequisite**, **Add Dependent** or **Put in a box…** is
   clicked, **WHEN** the link bar opens, **THEN** whatever can't be picked is
   dimmed, and its tooltip says why. Clicking a task on the board or in the
@@ -322,7 +322,7 @@ describes, with the differences given here.
 - **GIVEN** something else changed the bid or the checklist since the page
   read it, **WHEN** an edit is made, **THEN** the edit is made to the files as
   they are, and Undo reaches back to that point only.
-- The keys are N, /, Delete, Escape and Ctrl+Z, and in the text boxes those
+- The keys are N, /, T, Delete, Escape and Ctrl+Z, and in the text boxes those
   listed under "Keyboard shortcuts" (section 9).
 
 **Snoozing.** **Snooze** swaps the task's buttons for the snooze row, which
@@ -358,6 +358,38 @@ with these particulars.
   deleted, **THEN** the panel closes.
 - Parking, a rename and a column change are each saved as events in the bid
   file (section 3, "Bid events").
+
+**Tunnel Vision.** It works as section 6, "Tunnel Vision", describes, with
+these particulars.
+
+- **Tunnel Vision** sits in the bar, ahead of **Search**, and **Start!** beside
+  it while picking. The bar's button and the task card's both carry the
+  Tunnel Vision icon: the arched mouth of a stone tunnel. While picking, the button is red and **Search** is
+  disabled. A picked card's number is a red badge on its top-right corner.
+- The task card's **Tunnel Vision** button stands between **Temporary** and
+  **Snooze**. On a task it opens the Tunnel Vision screen, and on a box
+  Group Tunnel Vision. A gate has none.
+- **GIVEN** a task is selected, **WHEN** T is pressed, **THEN** it does what
+  the task card's **Tunnel Vision** button does. **GIVEN** nothing is
+  selected, **WHEN** T is pressed, **THEN** the Tunnel Vision opened last
+  opens again: the screen on the remembered pick, or Group Tunnel Vision on
+  its box.
+- The browser remembers each bid's pick, whether its screen was open, and
+  the Tunnel Vision opened last, by the bid's name. Renaming the bid takes
+  them along.
+- The screen's cards hold the description and the **↑**, **↓** and **×**
+  buttons on one row, and the notes below in the same text boxes as the
+  details. A completed card is drawn at half strength.
+- The scratchpad stands to the right of the cards, and below them on a window
+  narrower than 1024px.
+- **GIVEN** the screen is open, **WHEN** a key is pressed outside its text
+  boxes, **THEN** the board's own keys do nothing.
+- **Group Tunnel Vision** darkens the board to the theme's `neutral` colour,
+  draws the Next Up Band beneath the box, and dims and disables the round
+  **+**. The bar stays as it is.
+- **GIVEN** Group Tunnel Vision's box is finished, **WHEN** finished work is
+  hidden, **THEN** the dark board says that everything in the box is
+  finished.
 
 **Searching the board.** **Search** in the bar, or `/`, drops the Search Card
 from under the bar at the top left, with the cursor in its box. It works as

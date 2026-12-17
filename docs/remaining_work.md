@@ -28,9 +28,9 @@ the rules for each feature.
       template, edit, inject and delete.
 - [ ] **Reactivate** a task, box, gate or tag (section 6, "Reactivate").
 - [ ] **Prereqs** view of a task, box, gate or link (section 6, "Prereq chain").
-- [ ] **Tunnel Vision** screen: pick up to three tasks, the scratchpad, and the
+- [x] **Tunnel Vision** screen: pick up to three tasks, the scratchpad, and the
       remembered pick (section 6, "Tunnel Vision").
-- [ ] **Group Tunnel Vision** for one box (same section).
+- [x] **Group Tunnel Vision** for one box (same section).
 - [ ] **Drag to regroup**: drag a card into or out of a box (section 6, "Drag
       to regroup").
 
@@ -41,7 +41,7 @@ the rules for each feature.
 - [ ] A **Saved** notice after each save (section 8).
 - [ ] The **?** button listing the keyboard shortcuts (section 9, "Keyboard
       shortcuts").
-- [ ] The T key, with Tunnel Vision.
+- [x] The T key, with Tunnel Vision.
 - [ ] The tapir's eye as the browser-tab icon (section 10).
 - [ ] Decide whether the top bar replaces the old logo button and nav card, and
       bring sections 6, 8, 9 and 10 into line with the answer.
