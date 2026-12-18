@@ -42,7 +42,7 @@ the rules for each feature.
 - [ ] The **?** button listing the keyboard shortcuts (section 9, "Keyboard
       shortcuts").
 - [x] The T key, with Tunnel Vision.
-- [ ] The tapir's eye as the browser-tab icon (section 10).
+- [x] The tapir's eye as the browser-tab icon (section 10).
 - [ ] Decide whether the top bar replaces the old logo button and nav card, and
       bring sections 6, 8, 9 and 10 into line with the answer.
 

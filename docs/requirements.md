@@ -2339,7 +2339,9 @@ whose Node Details Flyout is open, or the selected link.
   the white band at the top right, where the band meets the blue directly.
   The ground is the logo button's blue (the autumn
   theme's `info` colour), in a square with rounded corners. The icon is an
-  SVG embedded in the app's HTML file, so it stays sharp at any size.
+  SVG, so it stays sharp at any size: embedded in the browser-only app's HTML
+  file, and served by the Phoenix app as `/images/favicon.svg`, which every
+  page links as its icon.
 - **Tunnel Vision icon.** A stone railway tunnel arch, drawn in line art in
   the button's text colour: a semicircular arch of wedge-shaped stones on
   two block piers, standing on a ground line, its mouth left open and
