@@ -1,0 +1,22 @@
+{
+  "tempGroupColumns": {"Waiting": "next", "Gone": "after", "Review": "sideways"},
+  "job": "B26-0001",
+  "nodes": [
+    {"uuid": "a", "done": true, "description": "ignored", "notes": "call GC", "detailsChecked": [{"id": "o2jmhl", "text": "one"}, {"id": "absent", "text": "absent"}]},
+    {"uuid": "b", "tempGroup": " Waiting ", "snoozeUntil": "2020-01-01", "details": "- [x] ignored, no note"},
+    {"uuid": "box", "detailsChecked": [{"id": "gmldjd", "text": "read"}]},
+    {"uuid": "loose", "group": "tempbox", "outrankedBy": ["temp1", "a"], "snoozeUntil": "2099-12-31"},
+    {"uuid": "old1", "review": true},
+    {"uuid": "template", "done": true},
+    {"uuid": "orphan", "done": true},
+    {"uuid": "tempbox", "description": "Temporary box", "projectSpecific": true},
+    {"uuid": "temp1", "projectSpecific": true, "description": "Temp 1", "group": "tempbox", "details": "- [x] own tick", "outOfScope": true}
+  ],
+  "edges": [
+    {"from": "a", "to": "loose"},
+    {"from": "a", "to": "loose", "temp": true},
+    {"from": "temp1", "to": "gate"},
+    {"fromTag": "x", "to": "temp1"},
+    {"fromTag": "x", "to": "loose"}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "version": 3,
+  "nodes": [
+    {"uuid": "box", "description": "Review", "details": "- [x] read\n  - [X] nested\n- [ ] read\nplain é"},
+    {"uuid": "a", "description": "Task A", "group": "box", "pinned": true, "width": 2, "tags": [" x ", "x", "y", 4], "details": "- [ ] one\n- [ ] two\n- [ ] one", "custom": {"z": 1, "b": []}},
+    {"uuid": "b", "parent": "box", "done": true, "notes": "not a checklist field", "outrankedBy": ["a", "a", "missing", "box"]},
+    {"uuid": "loose", "description": "Loose", "projectSpecific": true, "width": 1, "focus": true, "outrankedBy": ["a"]},
+    {"uuid": "gate", "description": "Gate", "gate": true, "group": "box", "hideWhenCleared": true},
+    {"uuid": "template", "description": "Template", "template": true, "details": "- [x] step", "tags": ["y"]},
+    {"uuid": "old1", "description": "Old rank 1", "rank": "b"},
+    {"uuid": "old2", "description": "Old rank 2", "rank": "a", "snoozeUntil": "2099-01-01"},
+    {"uuid": "nested", "description": "Nested", "group": "a"}
+  ],
+  "edges": [
+    {"from": "a", "to": "gate", "temp": true, "label": "kept"},
+    {"from": "a", "to": "gate"},
+    {"from": "b", "to": "b"},
+    {"from": "b", "to": "missing"},
+    {"fromTag": " y ", "to": "gate"},
+    {"fromTag": "y", "to": "gate"},
+    {"from": "a", "fromTag": "y", "to": "loose"},
+    {"from": "template", "to": "gate"}
+  ]
+}

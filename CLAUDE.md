@@ -7,13 +7,9 @@
   matching code change (`bid_checklist_graph.html` and `src/`) together, in
   the same turn — there is no separate docs-approval step. If the feature
   raises implementation questions that need my input, ask those first,
-  before changing anything. When I ask you to commit, still make two
-  commits per feature, in this order:
-  1. `docs/requirements.md` only, message `[<feature>] - docs`.
-  2. The code, message `[<feature>] - code`.
-
-  `<feature>` is a short name for the feature, consistent across both commit
-  messages for that feature.
+  before changing anything. When I ask you to commit, make one commit per
+  feature, holding its docs and code together, with the message
+  `<feature>`, a short name for the feature, without brackets.
 
 - **Iterative changes:** when I ask for a small follow-up tweak to a feature
   already underway (wording, a control's placement, a rename, and the like),
@@ -21,9 +17,7 @@
   the code change — not just the code. Add an explicit line or clause for the
   tweak itself; don't skip the doc edit just because the feature's existing
   wording seems broad enough to already cover the new behavior. When I then
-  have you commit, first amend the docs commit with any further changes to
-  the requirements doc or this file, rather than adding a separate commit for
-  them.
+  have you commit, the tweak's docs and code go in one commit together.
 
 - **"Remember" means write it down here:** when I say something like "make
   sure you remember to...", "keep in mind that...", or "don't forget...",

@@ -23,6 +23,12 @@ file — or, for a from-scratch bid, the bid file alone (section 7); until
 one of those is linked it is empty (section 8). Nothing is written anywhere until the estimator links or
 saves a file.
 
+The repo also holds a Phoenix LiveView project, the base for an Elixir
+version of this app. `docker compose up` runs its development server at
+`http://localhost:4000`, reachable from the PC it runs on. It serves the
+pages in "Pages in the Phoenix project" (section 3), and an open page reloads
+when the code changes.
+
 ---
 
 ## 2. Definitions
@@ -86,6 +92,348 @@ field it holds is drawn from it and saved back to it, and the checklist
 file is neither read nor written for it (section 7, "Starting from
 scratch").
 
+### Files in the Phoenix project
+
+The Phoenix project (section 1) keeps a job as a list of events, and the
+checklist as it stands. Its server does the reading and writing, on the disk
+of the PC it runs on, through the `Tapir.Board` module.
+
+- The checklist file is `bid_checklist.json` in the repo, the same file the
+  browser app links, read and written by the rules in this section.
+- Bid files sit in `data/bids/`, which git ignores. A bid's name is its file
+  name without `.jsonl`. A name Windows can't store as a file name is refused.
+- A bid file holds everything that belongs to that job alone, as what
+  happened: see "Bid events" below. A save adds lines to its end and leaves
+  every line before them as it is.
+- Opening a bid plays its events in order, and joins what they lead to with
+  the checklist by the rules on load. A from-scratch bid stands alone.
+- A save of the checklist file replaces it in a single step, and only when its
+  part of the board changed. Keys keep the order they have in the file.
+- **GIVEN** a board is open, **WHEN** something else changes one of its files
+  and a save would write to that file, **THEN** the save is refused and both
+  files stay as they are.
+- **GIVEN** a bid name is taken, in any mix of capitals, **WHEN** a new bid is
+  saved under it, **THEN** the save is refused and the existing bid stays as
+  it is.
+- **GIVEN** a checklist task sits in a temporary box, **WHEN** the board is
+  saved, **THEN** the checklist file keeps the task's permanent box and the
+  bid holds the temporary one.
+- **GIVEN** a bid puts a checklist task in a box that isn't there, **WHEN** the
+  bid is opened, **THEN** the task sits in its permanent box.
+- **GIVEN** a bid holds progress on a task the checklist has since deleted,
+  **WHEN** the bid is opened, **THEN** that progress is passed over. It counts
+  again if the task comes back.
+- **GIVEN** a bid snoozes or ranks a task the checklist has since made a gate,
+  **WHEN** the bid is opened, **THEN** the snooze and the ranks are passed
+  over.
+- Dates are local to the `TZ` time zone set in `compose.yaml`, US Eastern.
+
+### Checklist item ids
+
+In the Phoenix project, each checklist item in a checklist task's permanent
+note has an id, six letters and digits, and a bid's ticks go by it.
+
+- An item's id is worked out from its wording, and stays with it from then on.
+- The checklist file records an id once the wording alone doesn't give it, in
+  the task's `itemIds`: an object from an item's text to its id.
+- **GIVEN** a permanent note is edited, **WHEN** an item has moved to another
+  line with the same wording, **THEN** it keeps its id.
+- **GIVEN** a permanent note is edited, **WHEN** an item is reworded where it
+  stands, **THEN** it keeps its id. Where it stands means that the nearest
+  unchanged item before it, or after it, is the same. Reworded means that one
+  wording holds every word of the other, or that at least three quarters of
+  their letters agree.
+- Any other item in an edited note is a new one, with an id of its own.
+- **GIVEN** an item is ticked in several bids, **WHEN** it moves or is
+  reworded, **THEN** it stays ticked in each of them.
+- **GIVEN** a bid ticks an item the note lacks, **WHEN** the bid is opened,
+  **THEN** that tick is passed over. It counts again if the item comes back.
+- Items reworded outside this app start unticked.
+
+### Bid events
+
+A bid file is a text file with one event per line, oldest first, each a JSON
+object:
+
+```
+{"id":1,"at":"2026-12-16T13:05:02-05:00","event":"started","from":"checklist"}
+{"id":2,"at":"2026-12-16T13:05:10-05:00","task":"b40c4f34-…","event":"completed"}
+{"id":3,"at":"2026-12-16T13:06:41-05:00","task":"bac0a605-…","event":"snoozed-until","date":"2026-12-18"}
+```
+
+- Each line begins `id`, `at`, then `task` when the event is about one task,
+  then `event`, then whatever else the event holds.
+- `id` numbers the events from 1. `at` is the local time, with its distance
+  from UTC. `task` is a task's `uuid`.
+- An event says what happened to the job, in the past tense.
+- One change can add several events, which share their `at`.
+- A change to the checklist alone, and a change that leaves everything as it
+  was, add none.
+- **GIVEN** an edit is undone, **WHEN** the board saves, **THEN** the opposite
+  events are added: `reopened` after `completed`, and `added`, with the task
+  whole, after `deleted`.
+- Moving or rewording a ticked checklist item adds no event.
+- A snooze running out adds no event: its date is in `snoozed-until`.
+- **GIVEN** a line can't be read, or names an event not listed here, **WHEN**
+  the bid is opened, **THEN** it stays closed and a message names the line.
+
+| Event                            | Holds                                   | What happened                                                                                                                      |
+| -------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `started`                        | `from`                                  | The bid began, from the `checklist` or from `scratch`. Always the first event, and only the first                                  |
+| `added`                          | `task`, `fields`, `before`              | A task of this job's own was added, with its node fields. `before` names the task it goes ahead of; without it, the task goes last |
+| `deleted`                        | `task`                                  | The task went, with its links                                                                                                      |
+| `made-temporary`                 | `task`, `fields`, `before`              | A checklist task became this job's own                                                                                             |
+| `made-permanent`                 | `task`                                  | A task of this job's own joined the checklist                                                                                      |
+| `completed`                      | `task`                                  | The task was ticked, which ends its snooze                                                                                         |
+| `reopened`                       | `task`                                  | The task was unticked                                                                                                              |
+| `snoozed-until`                  | `task`, `date`                          | The task was snoozed until the start of that date                                                                                  |
+| `woken`                          | `task`                                  | Its snooze was ended early                                                                                                         |
+| `note-changed`                   | `task`, `text`                          | Its per-job note became `text`, or null for none                                                                                   |
+| `item-ticked`                    | `task`, `item`, `text`                  | A checklist item in a checklist task's permanent note was ticked. `item` is its id, `text` its wording then                        |
+| `item-unticked`                  | `task`, `item`, `text`                  | Such an item was unticked or deleted                                                                                               |
+| `moved-into`                     | `task`, `box`                           | The task was put in a box                                                                                                          |
+| `moved-out`                      | `task`                                  | It was taken out. A checklist task goes back to its permanent box                                                                  |
+| `parked-in`                      | `task`, `group`                         | The task was parked in the named temporary group                                                                                   |
+| `unparked`                       | `task`                                  | It was taken out of its temporary group                                                                                            |
+| `temporary-group-column-changed` | `group`, `column`                       | The group's column became `before`, `next` or `after`, or null for Auto                                                            |
+| `ranked-below`                   | `task`, `above`                         | The task was ranked directly below the task `above`                                                                                |
+| `unranked-below`                 | `task`, `above`                         | That rank was removed                                                                                                              |
+| `linked`                         | `from` or `from-tag`, `to`, `temporary` | A link was made                                                                                                                    |
+| `unlinked`                       | `from` or `from-tag`, `to`              | It was deleted                                                                                                                     |
+| `link-made-temporary`            | `from` or `from-tag`, `to`              | The link became this job's own                                                                                                     |
+| `link-made-permanent`            | `from` or `from-tag`, `to`              | It joined the checklist                                                                                                            |
+
+These happen only to a task of the job's own. On a checklist task they change
+the checklist file.
+
+| Event                    | Holds                 | What happened                                                                                   |
+| ------------------------ | --------------------- | ----------------------------------------------------------------------------------------------- |
+| `renamed`                | `task`, `description` | Its description changed                                                                         |
+| `permanent-note-changed` | `task`, `text`        | Its permanent note became `text`, or null for none. A tick in that note is a change to its text |
+| `note-listed`            | `task`                | Its note was listed in the Notes panel                                                          |
+| `note-unlisted`          | `task`                | It was taken off that list                                                                      |
+| `tagged`                 | `task`, `tag`         | A tag was added                                                                                 |
+| `untagged`               | `task`, `tag`         | A tag was taken off                                                                             |
+| `width-changed`          | `task`, `columns`     | Its width changed, null standing for 1                                                          |
+| `turned-into-gate`       | `task`                | It became a gate, letting go of what a gate can't hold                                          |
+| `turned-into-task`       | `task`                | It became a task                                                                                |
+| `hidden-when-cleared`    | `task`                | **Hide when cleared** was ticked on a gate                                                      |
+| `shown-when-cleared`     | `task`                | It was unticked                                                                                 |
+
+### Pages in the Phoenix project
+
+Every page has a bar across the top holding the logo and **tapir**, which
+link to the home page, and uses daisyUI's `autumn` theme.
+
+**The home page**, `/`, starts and lists bids.
+
+- **Start a bid** takes a name and offers two buttons: **From the checklist**
+  and **From scratch** (section 7). Enter does the same as **From the
+  checklist**.
+- **GIVEN** a name is typed, **WHEN** either button is clicked, **THEN** the
+  bid's file is created and its page opens.
+- **GIVEN** the name is blank, taken or can't be a file name, **WHEN** either
+  button is clicked, **THEN** a message under the name says so, and the name
+  stays in the box.
+- Below it, every bid is listed by name with the date and time it last
+  changed, newest first. Clicking one opens its page.
+
+**A bid's page**, `/bids/<name>`, draws its tasks on the board and fills the
+window below the bar.
+
+- The bar holds the bid's name and how many of its tasks are done, such as "2
+  of 129 done". Boxes and gates aren't counted. While links run in a circle,
+  it also carries a red **contains a loop** badge.
+- **Renaming.** Clicking the bid's name in the bar turns it into a box with
+  the name selected. Enter renames the bid file and the page's address
+  follows. Escape, or clicking outside the box, leaves the name as it was.
+- **GIVEN** the new name is taken by another bid, in any mix of capitals, or
+  can't be a file name, **WHEN** Enter is pressed, **THEN** a message says so
+  and the box stays open. A change of capitals alone is a rename.
+- **GIVEN** something else changed the bid file since the page read it,
+  **WHEN** Enter is pressed, **THEN** the bid isn't renamed and a message says
+  so.
+- **GIVEN** a bid is open in two pages, **WHEN** one renames it, **THEN** the
+  other's next save fails with a message that the file isn't there.
+- Renaming adds no event to the bid file.
+- The server works out the board: which tasks show, how gates and boxes stand
+  (section 4), and where everything goes (section 5). Text is wrapped from a
+  table of the fonts' character widths, `priv/fonts/archivo_medium_widths.json`.
+- The board draws task cards, boxes, temporary groups, gates, links and the
+  Next Up Band as section 5 describes, with ranking always applied.
+- A card, and a box's heading, has a tick box. A box completed by its contents
+  shows a derived tick that can't be clicked.
+- **Completed tasks hidden / shown** appears while the bid holds finished
+  work, and **Snoozed tasks hidden / shown** while it holds snoozed work. Both
+  kinds are hidden when the page opens.
+- The mouse wheel zooms around the pointer. Dragging empty board with the left
+  button, or anything with the middle button, pans.
+- The whole board is fitted to the window when the page opens and when the
+  window is resized.
+- **Fit Next Up** frames the Next Up Band and stays on, following the band
+  after every change, until you pan or zoom (section 9). It is disabled while
+  nothing is outstanding.
+- **GIVEN** Fit Next Up is off, **WHEN** a task is ticked or unticked, **THEN**
+  that task keeps its place on screen while the board rearranges around it. If
+  it left the board, its box keeps its place; failing that, whatever was
+  nearest the middle of the view does.
+
+**Editing on the board.** Every change saves at once. These work as section 6
+describes, with the differences given here.
+
+- **Selecting.** Clicking a task, box or gate selects it: its details open on
+  the right and its buttons rise at the bottom. Clicking it again, empty board
+  or the details' **×**, or pressing Escape, closes them.
+- **The details** hold the description with its tick box, **Type** (Task or
+  Gate), **Group**, **Width** and **Tags** for a task, **Hide when cleared**
+  for a gate, the **In** and **Out** links, the permanent note, and the notes
+  with their *list in notes panel* tick. A text box saves as the cursor leaves
+  it. Escape in one puts its saved text back.
+- **Group** puts a task in a box, or takes it out, and **Add** beside it makes
+  a new task inside the selected one.
+- **GIVEN** a checklist task sits in a temporary box, **WHEN** it is taken out
+  or the box is deleted, **THEN** it goes back to its permanent box.
+- **The buttons** are **Add Prerequisite**, **Add Dependent**, **Temporary**
+  and **Delete**, for a task, a box and a gate alike, **Tunnel Vision** and
+  **Snooze** for a task and a box, and **Temp Group** for a task.
+- **GIVEN** **Add Prerequisite**, **Add Dependent** or **Put in a box…** is
+  clicked, **WHEN** the link bar opens, **THEN** whatever can't be picked is
+  dimmed, and its tooltip says why. Clicking a task on the board or in the
+  bar's matches picks it, and **Create** or Enter makes a new one of the name
+  typed. Add Prerequisite offers the tags tasks carry too. Cancel or Escape
+  goes back to the task.
+- **Delete** turns red on the first click and says above it what it will do,
+  and for a checklist task that it goes for every bid. The second click
+  deletes.
+- **GIVEN** a deleted task's links are rejoined, **WHEN** the task or either
+  link belongs to this job only, **THEN** the rejoined link does too. A
+  tag-link into the deleted task is rejoined as a tag-link.
+- **Links.** Clicking a link selects it and opens a card naming its ends, with
+  **Permanent** or **Temporary**, and **Delete link**. A tag's lines are
+  selected together, and act as the one tag-link they stand for.
+- **Checklist items** in the notes on cards and boxes tick with a click.
+- **Adding.** The round **+** at the bottom, or N, adds a task and selects it,
+  ready for its name to be typed.
+- **Permanent mode** in the bar turns red while on, with a red frame around
+  the window. While it is off, new tasks and links are temporary.
+- **Undo** in the bar, or Ctrl+Z outside a text box, takes back the latest
+  change, up to 40 of them since the page opened. Ticks count as changes. It
+  adds the opposite events to the bid file (section 3, "Bid events").
+- **GIVEN** something else changed the bid or the checklist since the page
+  read it, **WHEN** an edit is made, **THEN** the edit is made to the files as
+  they are, and Undo reaches back to that point only.
+- The keys are N, /, T, Delete, Escape and Ctrl+Z, and in the text boxes those
+  listed under "Keyboard shortcuts" (section 9).
+
+**Snoozing.** **Snooze** swaps the task's buttons for the snooze row, which
+works as section 6, "Snoozing", describes, with these particulars.
+
+- The day count takes 1 to 9999. **GIVEN** anything else is typed, **WHEN**
+  **Snooze** is clicked, **THEN** the browser says what the count takes and
+  the row stays open.
+- A wake date reads as "Thu 15 Oct", with its year when that isn't this one.
+- **GIVEN** snoozed tasks are hidden, **WHEN** a task is snoozed, **THEN** it
+  leaves the board and its details close. Its box keeps its place on screen.
+- **GIVEN** a hidden snoozed task, or a task in a snoozed box, is selected,
+  **WHEN** its details open, **THEN** they hold its wake date and **Show it**.
+- **GIVEN** a bid's page is open, on the board or the list, **WHEN** midnight
+  passes, **THEN** what was snoozed until that date comes back within half a
+  minute, and a message says how many tasks woke up. Midnight is New York's,
+  as set in `compose.yaml`.
+- Waking up at midnight is not an Undo step.
+
+**Temporary groups.** These work as section 6, "Temporary groups", describes,
+with these particulars.
+
+- **Temp Group** steps through three states: a click opens the Temp Group
+  List, a second adds the field for a new group's name, and a third closes
+  them. With no group in use, the list says how to name one.
+- On a window narrower than 640px, the list stands above the buttons.
+- The task stays selected once it is parked or taken out.
+- A group's **+** adds a task named "New task", with the name selected to be
+  typed over. Escape takes it away again, as with any task just added.
+- Clicking a group's box, anywhere but a task or its **+**, opens its panel on
+  the right with its name, **Column** and **Tasks**, and outlines the box.
+- **GIVEN** a group's panel is open, **WHEN** its last task is taken out or
+  deleted, **THEN** the panel closes.
+- Parking, a rename and a column change are each saved as events in the bid
+  file (section 3, "Bid events").
+
+**Tunnel Vision.** It works as section 6, "Tunnel Vision", describes, with
+these particulars.
+
+- **Tunnel Vision** sits in the bar, ahead of **Search**, and **Start!** beside
+  it while picking. The bar's button and the task card's both carry the
+  Tunnel Vision icon: the arched mouth of a stone tunnel. While picking, the button is red and **Search** is
+  disabled. A picked card's number is a red badge on its top-right corner.
+- The task card's **Tunnel Vision** button stands between **Temporary** and
+  **Snooze**. On a task it opens the Tunnel Vision screen, and on a box
+  Group Tunnel Vision. A gate has none.
+- **GIVEN** a task is selected, **WHEN** T is pressed, **THEN** it does what
+  the task card's **Tunnel Vision** button does. **GIVEN** nothing is
+  selected, **WHEN** T is pressed, **THEN** the Tunnel Vision opened last
+  opens again: the screen on the remembered pick, or Group Tunnel Vision on
+  its box.
+- The browser remembers each bid's pick, whether its screen was open, and
+  the Tunnel Vision opened last, by the bid's name. Renaming the bid takes
+  them along.
+- The screen's cards hold the description and the **↑**, **↓** and **×**
+  buttons on one row, and the notes below in the same text boxes as the
+  details. A completed card is drawn at half strength.
+- The scratchpad stands to the right of the cards, and below them on a window
+  narrower than 1024px.
+- **GIVEN** the screen is open, **WHEN** a key is pressed outside its text
+  boxes, **THEN** the board's own keys do nothing.
+- **Group Tunnel Vision** darkens the board to the theme's `neutral` colour,
+  draws the Next Up Band beneath the box, and dims and disables the round
+  **+**. The bar stays as it is.
+- **GIVEN** Group Tunnel Vision's box is finished, **WHEN** finished work is
+  hidden, **THEN** the dark board says that everything in the box is
+  finished.
+
+**Searching the board.** **Search** in the bar, or `/`, drops the Search Card
+from under the bar at the top left, with the cursor in its box. It works as
+section 6, "Search", describes, with these particulars.
+
+- It looks through what is on the board: the names, permanent notes and notes
+  of tasks, boxes and gates, and the names of temporary groups. Capitals make
+  no difference.
+- The box shows how many it found, such as "3 found", or "none". After a
+  step it shows which one you are at, such as "2 of 3".
+- Next and Previous bring a match to the middle of the board, left to right
+  and then top to bottom, and go round at the ends. Stepping turns Fit Next Up
+  off.
+- **GIVEN** the match last stepped to has left the board, by being ticked for
+  instance, **WHEN** Next is clicked, **THEN** the one after it comes up.
+- **GIVEN** the Search Card is up, **WHEN** the link bar opens, **THEN** the
+  card waits out of sight, with its matches still marked, until the link bar
+  closes.
+- Switching to the list ends the search.
+
+**The list**, `/bids/<name>/list`, shows the same bid as a plain list. **List**
+and **Board**, at the right of the bar, switch between the two.
+
+- The tasks sit in sections: one per temporary group, in name order; one per
+  box, in file order; then **Ungrouped**. A task in a temporary group is
+  listed there rather than under its box. Tasks keep their file order.
+- Each task has a tick box and its description. A finished one is struck
+  through and faded. A snoozed one carries a badge with its wake date.
+- A box's heading has a tick box of its own. A box completed by its contents
+  shows a derived tick that can't be clicked.
+
+**On both**, a tick works the same way.
+
+- **GIVEN** a bid is open, **WHEN** a task's tick box is clicked, **THEN** it is
+  ticked or unticked and saved to the bid file at once. The tick box shows
+  what is saved.
+- **GIVEN** something else changed the bid or the checklist since the page
+  read it, **WHEN** a task is clicked, **THEN** the tick is added to the files
+  as they are, and the page shows both changes.
+- **GIVEN** a save fails, **WHEN** a task is clicked, **THEN** the tick box
+  stays as it was and a message says why.
+- **GIVEN** a bid can't be opened, **WHEN** its page is visited, **THEN** the
+  home page shows with a message saying why.
+
 ### Node fields
 
 | Key               | Type                   | Meaning                                            |
@@ -100,6 +448,7 @@ scratch").
 | `notes`           | string                 | Per-job scratch, kept in the bid file              |
 | `details`         | string                 | Permanent note, carried job to job in the checklist file |
 | `detailsChecked`  | string[]               | Bid file only: the text of each checklist item ticked on this job in a checklist task's permanent note |
+| `itemIds`         | object                 | Checklist file only, written by the Phoenix project: the ids of reworded checklist items in the permanent note, by text (section 3, "Checklist item ids") |
 | `pinned`          | true                   | List this task's note in the Notes panel           |
 | `tags`            | string[]               | Free-text labels this task carries, matched by a tag-link (section 6, "Tag-based links"). Not valid on a gate |
 | `width`           | positive integer       | How many columns the task's card spans on the board (section 5). Written only when greater than 1; absent means 1. Not valid on a gate |
