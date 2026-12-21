@@ -64,10 +64,32 @@ export const Board = {
     else {
       this.followsNextUp = false
       this.holdStill()
+      if (this.el.dataset.selected !== this.selectedBefore) this.bringIntoView(this.el.dataset.selected)
       this.apply()
     }
     this.held = null
     this.glide(from)
+  },
+
+  // Pans a task just selected out from under the details or the window's
+  // edge, to the middle of what is left in view, at the same zoom.
+  bringIntoView(uuid) {
+    const node = this.nodes().get(uuid)
+    if (!node) return
+    const {height} = this.el.getBoundingClientRect()
+    const width = this.openWidth()
+    const {x, y, zoom} = this.view
+    const [left, top] = [node.x * zoom + x, node.y * zoom + y]
+    const [right, bottom] = [left + node.w * zoom, top + node.h * zoom]
+    // one wider or taller than the view counts as shown while it fills it
+    const shownAcross = node.w * zoom > width ? left < width && right > 0 : left >= 0 && right <= width
+    const shownDown = node.h * zoom > height ? top < height && bottom > 0 : top >= 0 && bottom <= height
+    if (shownAcross && shownDown) return
+    this.view = {
+      x: width / 2 - (node.x + node.w / 2) * zoom,
+      y: height / 2 - (node.y + node.h / 2) * zoom,
+      zoom,
+    }
   },
 
   // Each link's path, by its ends.
@@ -91,7 +113,6 @@ export const Board = {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const before = this.before
     const timing = {duration: GLIDE, easing: EASE}
-    let moved = false
 
     this.nodes().forEach((now, id) => {
       const was = before.get(id)
@@ -99,13 +120,11 @@ export const Board = {
       parts.forEach((part) => part.getAnimations().forEach((animation) => animation.cancel()))
       if (!was) {
         parts.forEach((part) => part.animate({opacity: [0, getComputedStyle(part).opacity]}, timing))
-        moved = true
         return
       }
       const [dx, dy] = [was.x - now.x, was.y - now.y]
       const resized = was.w !== now.w || was.h !== now.h
       if (!dx && !dy && !resized) return
-      moved = true
       parts.forEach((part) => {
         const frames = {translate: [`${dx}px ${dy}px`, "0px 0px"]}
         // a card or a box's outline also grows or shrinks to its new size
@@ -122,12 +141,12 @@ export const Board = {
       const paths = link.querySelectorAll("path")
       const now = paths[0].getAttribute("d")
       if (was === now) return
-      moved = true
       if (!was) return void link.animate({opacity: [0, 1]}, timing)
       paths.forEach((path) => path.animate({d: [`path("${was}")`, `path("${now}")`]}, timing))
     })
 
-    if (moved) this.panFrom(from)
+    // the view may move with nothing else, to bring a selection into view
+    this.panFrom(from)
   },
 
   // The pan that keeps the view still runs in step with the glide, or the
@@ -183,8 +202,10 @@ export const Board = {
     const cards = this.el.querySelector("#board-cards")
     cards.style.zoom = zoom
     cards.style.transform = `translate(${x / zoom}px, ${y / zoom}px)`
-    // The names of boxes and gates hold their size on screen when zoomed out.
+    // The names of boxes and gates hold their size on screen when zoomed out,
+    // and the selected task's outline at any zoom.
     this.el.style.setProperty("--label-growth", Math.max(1, 1 / zoom))
+    this.el.style.setProperty("--unzoom", 1 / zoom)
     document.getElementById("fit-next-up")?.setAttribute("aria-pressed", this.followsNextUp)
   },
 

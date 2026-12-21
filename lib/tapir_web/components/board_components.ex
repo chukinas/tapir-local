@@ -235,7 +235,7 @@ defmodule TapirWeb.BoardComponents do
       height={n(@node.h)}
       rx="11"
       class={[
-        if(@selected, do: "stroke-3 stroke-signal", else: "stroke-[1.5]"),
+        if(@selected, do: ["stroke-signal", selected_stroke(3)], else: "stroke-[1.5]"),
         "cursor-pointer",
         (@node.snoozed or @problem) && "opacity-40",
         @node.temporary_box && "[stroke-dasharray:7_4]",
@@ -443,7 +443,7 @@ defmodule TapirWeb.BoardComponents do
         r={n(@node.w / 2 - 1)}
         class={[
           "fill-gate",
-          if(@selected, do: "stroke-4", else: "stroke-[1.75]"),
+          if(@selected, do: selected_stroke(4), else: "stroke-[1.75]"),
           if(@node.temporary or @selected, do: "stroke-signal", else: "stroke-primary"),
           @node.temporary && "[stroke-dasharray:7_4]",
           @node.cleared && "opacity-50 [stroke-dasharray:4_3]"
@@ -470,6 +470,15 @@ defmodule TapirWeb.BoardComponents do
     """
   end
 
+  # The selected box or gate: its outline and glow keep their size on screen
+  # at any zoom.
+  defp selected_stroke(width) do
+    [
+      "[stroke-width:calc(#{width}px*var(--unzoom,1))]",
+      "[filter:drop-shadow(0_0_calc(8px*var(--unzoom,1))_color-mix(in_srgb,var(--color-signal)_55%,transparent))]"
+    ]
+  end
+
   defp first_line_offset(lines), do: "#{n((5 - (length(lines) - 1) * 9) / 14)}em"
 
   attr :node, :map, required: true
@@ -491,9 +500,13 @@ defmodule TapirWeb.BoardComponents do
       title={@problem || @node.description}
       style={"width:#{n(@node.w)}px;height:#{n(@node.h)}px;transform:translate(#{n(@node.x)}px,#{n(@node.y)}px)"}
       class={[
-        "card pointer-events-auto absolute top-0 left-0 cursor-pointer bg-card shadow-md",
+        "card pointer-events-auto absolute top-0 left-0 cursor-pointer bg-card",
         "focus-visible:outline-2 focus-visible:outline-signal",
-        @selected && "outline-3 outline-signal",
+        if(@selected,
+          do:
+            "outline-solid outline-signal outline-[length:calc(3px*var(--unzoom,1))] shadow-[0_0_calc(18px*var(--unzoom,1))_calc(4px*var(--unzoom,1))_color-mix(in_srgb,var(--color-signal)_55%,transparent)]",
+          else: "shadow-md"
+        ),
         @node.temporary &&
           "bg-[image:repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-base-content)_9%,transparent)_0_8px,transparent_8px_16px)]",
         (@node.snoozed or @problem) && "opacity-40"

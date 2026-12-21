@@ -145,6 +145,18 @@ defmodule TapirWeb.EditingTest do
            ]
   end
 
+  test "the selected task's outline and glow keep their size at any zoom", %{view: view} do
+    refute has_element?(view, "#node-b[class*='--unzoom']")
+    click(view, "#node-b")
+    assert has_element?(view, "#node-b[class*='outline-[length:calc(3px*var(--unzoom']")
+    assert has_element?(view, "#node-b[class*='shadow-[0_0_calc(18px*var(--unzoom']")
+    refute has_element?(view, "#node-c[class*='--unzoom']")
+
+    click(view, "#node-box")
+    assert has_element?(view, "#node-box[class*='stroke-width:calc(3px*var(--unzoom']")
+    refute has_element?(view, "#node-b[class*='--unzoom']")
+  end
+
   test "ticking the selected task off the board closes its details", %{view: view} do
     click(view, "#node-b")
     click(view, "#tick-b")
