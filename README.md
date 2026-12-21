@@ -2,7 +2,7 @@
 
 The app runs in Docker, with Docker Desktop started first.
 
-* Start it with `docker compose up`, then visit [`localhost:4000`](http://localhost:4000). The first start takes a few minutes.
+* Start it with `docker compose up`, then visit [`localhost:4100`](http://localhost:4100). The first start takes a few minutes.
 * Stop it with Ctrl+C, or `docker compose down` from another terminal.
 * Run the tests with `docker compose run --rm -e MIX_ENV=test web mix test`.
 
