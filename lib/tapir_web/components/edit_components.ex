@@ -736,6 +736,27 @@ defmodule TapirWeb.EditComponents do
 
   ## The selected task's buttons
 
+  @doc """
+  Rises from the bottom edge while growing, its bottom edge held, swells a
+  little past its size and settles, in about a fifth of a second.
+  """
+  def pop_up do
+    JS.transition(
+      {"origin-bottom transition-[translate,scale] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
+       "translate-y-1/2 scale-60", "translate-y-0 scale-100"},
+      time: 200
+    )
+  end
+
+  @doc "Drops out of view below the bottom edge, to `out`, shrinking as it goes."
+  def drop_down(out, shrink \\ "scale-100") do
+    JS.transition(
+      {"origin-bottom transition-[translate,scale] duration-200 ease-in motion-reduce:transition-none",
+       "translate-y-0 scale-100", "#{out} #{shrink}"},
+      time: 200
+    )
+  end
+
   attr :document, :map, required: true
   attr :task, :map, required: true
   attr :here, :boolean, required: true
@@ -750,7 +771,9 @@ defmodule TapirWeb.EditComponents do
     ~H"""
     <div
       id="task-card"
-      class="absolute bottom-0 left-1/2 z-10 lg:left-[calc((100%-400px)/2)] flex min-h-28 max-w-full -translate-x-1/2 gap-1 rounded-t-box bg-info p-2 text-white shadow-xl"
+      class="absolute bottom-0 left-1/2 z-20 flex min-h-28 max-w-full -translate-x-1/2 gap-1 rounded-t-box bg-info p-2 text-white shadow-xl"
+      phx-mounted={pop_up()}
+      phx-remove={drop_down("translate-y-full")}
       phx-click-away={@snoozing && "close_snooze"}
     >
       <.snooze_row :if={@snoozing} task={@task} />

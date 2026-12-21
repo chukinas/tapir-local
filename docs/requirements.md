@@ -259,25 +259,6 @@ lies entirely inside work the filter has hidden.
 
 ---
 
-## The Task Card's pop
-
-The Task Card pops up as the Node Details Flyout opens: it
-rises from the bottom edge while growing from a smaller size, its bottom
-edge held on the viewport, swells slightly past its full size, then settles
-back to rest, all in about a fifth of a second. It slides back down as the
-flyout closes. With reduced motion turned on in the operating system, it
-appears and disappears at once.
-
-- **GIVEN** the Task Card pops up, **WHEN** it rises, **THEN** the + Task
-  button pops down out of view at the same moment, shrinking toward the
-  bottom edge as it drops.
-- **GIVEN** the Task Card is up, **WHEN** it slides back down, **THEN** the
-  + Task button pops back up at the same moment: it rises from the bottom
-  edge while growing, swells slightly past its full size, then settles,
-  just as the Task Card does when it pops up.
-
----
-
 ## Saved notice
 
 Every successful write to the checklist file or the bid file pops a small

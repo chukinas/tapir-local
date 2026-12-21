@@ -1330,6 +1330,8 @@ defmodule TapirWeb.BidLive do
           title="Add a task (N)"
           aria-label="Add a task"
           disabled={@group_tunnel_vision != nil}
+          phx-mounted={pop_up()}
+          phx-remove={drop_down("translate-y-[calc(100%+1rem)]", "scale-50")}
           class="btn absolute bottom-4 left-1/2 z-10 btn-circle -translate-x-1/2 border-0 bg-info text-white shadow-xl btn-xl hover:scale-105 hover:brightness-110 disabled:bg-info disabled:text-white disabled:opacity-25"
         >
           <.icon name="hero-plus" class="size-8" />

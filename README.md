@@ -42,7 +42,7 @@ which holds the rules for each feature still to port.
 ### 3. Finish and feel
 
 - [x] Tasks glide to their new places, and tasks leaving the board fade out.
-- [ ] The Task Card pops up and down ("The Task Card's pop").
+- [x] The Task Card pops up and down.
 - [ ] A **Saved** notice after each save ("Saved notice").
 - [ ] The **?** button listing the keyboard shortcuts ("Keyboard
       shortcuts panel").

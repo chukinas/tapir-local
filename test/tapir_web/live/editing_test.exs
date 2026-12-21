@@ -157,6 +157,15 @@ defmodule TapirWeb.EditingTest do
            ]
   end
 
+  test "the Task Card pops up centred on the screen as the + button drops, and back",
+       %{view: view} do
+    assert has_element?(view, "#add-task[phx-mounted][phx-remove*='scale-50']")
+    click(view, "#node-b")
+    assert has_element?(view, "#task-card.left-1\\/2[phx-mounted*='scale-60']")
+    assert has_element?(view, "#task-card[phx-remove*='translate-y-full']")
+    refute has_element?(view, "#task-card[class*='400px']")
+  end
+
   test "the selected task's outline and glow keep their size at any zoom", %{view: view} do
     refute has_element?(view, "#node-b[class*='--unzoom']")
     click(view, "#node-b")
