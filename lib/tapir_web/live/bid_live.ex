@@ -348,11 +348,8 @@ defmodule TapirWeb.BidLive do
   def handle_event("close_group_tunnel_vision", _params, socket),
     do: {:noreply, close_group_tunnel_vision(socket)}
 
-  # The screen closed itself, by its ×, Escape or the server's asking. What is
-  # in the scratchpad is saved as a task first.
-  def handle_event("tunnel_vision_closed", params, socket) do
-    socket = save_scratchpad(socket, params["scratchpad"] || "")
-
+  # The screen closed itself, by its ×, Escape or the server's asking.
+  def handle_event("tunnel_vision_closed", _params, socket) do
     {:noreply,
      socket |> assign(tunnel_vision_open: false) |> remember_tunnel_vision() |> show_bid()}
   end
@@ -390,9 +387,6 @@ defmodule TapirWeb.BidLive do
       do: {:noreply, close_tunnel_vision(socket, pick)},
       else: {:noreply, socket |> assign(tunnel_vision_pick: pick) |> remember_tunnel_vision()}
   end
-
-  def handle_event("save_scratchpad", %{"scratchpad" => text}, socket),
-    do: {:noreply, save_scratchpad(socket, text)}
 
   # What the browser remembers of this bid's Tunnel Vision, once the page opens.
   def handle_event("tunnel_vision_restore", params, socket) do
@@ -848,8 +842,8 @@ defmodule TapirWeb.BidLive do
     |> show_bid()
   end
 
-  # The screen is a dialog: it is asked to close, so it can hand over the
-  # scratchpad. `pick` is what remains of the pick.
+  # The screen is a dialog: it is asked to close, and says when it has.
+  # `pick` is what remains of the pick.
   defp close_tunnel_vision(socket, pick) do
     socket
     |> assign(tunnel_vision_pick: pick)
@@ -898,21 +892,6 @@ defmodule TapirWeb.BidLive do
     |> assign(group_tunnel_vision: nil)
     |> show_bid()
     |> push_event("fit", %{})
-  end
-
-  defp save_scratchpad(socket, text) do
-    if String.trim(text) == "" do
-      socket
-    else
-      task = TunnelVision.scratchpad_task(String.trim_trailing(text), NaiveDateTime.local_now())
-
-      socket
-      |> edit(
-        &Edits.add_task(&1, task),
-        &assign(&1, status: "Saved the scratchpad as #{task.description}.")
-      )
-      |> push_event("scratchpad_saved", %{})
-    end
   end
 
   # The browser keeps it, by bid name. `old_name` is forgotten.

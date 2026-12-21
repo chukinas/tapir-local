@@ -51,13 +51,6 @@ defmodule Tapir.Board.TunnelVisionTest do
     refute TunnelVision.can_move?(document, pick, "b", -1)
   end
 
-  test "the scratchpad's task is temporary and named for when it was saved" do
-    task = TunnelVision.scratchpad_task("- [ ] call GC", ~N[2026-10-08 14:32:59])
-
-    assert %{description: "Scratchpad 2026-10-08 14:32", notes: "- [ ] call GC", temporary: true} =
-             task
-  end
-
   test "a box alone keeps its tasks' order, with empty columns closed up" do
     document =
       document(

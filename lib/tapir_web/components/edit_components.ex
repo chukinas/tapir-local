@@ -394,7 +394,7 @@ defmodule TapirWeb.EditComponents do
            space below them is 1.618 times the space above. Taller than the
            screen, they scroll. --%>
       <div class="flex h-dvh w-full flex-col overflow-y-auto px-4 py-16 before:grow before:content-[''] after:grow-[1.618] after:content-['']">
-        <div class="flex w-full shrink-0 justify-center gap-6 max-lg:flex-col max-lg:items-center">
+        <div class="flex w-full shrink-0 justify-center">
           <ol id="tunnel-vision-list" class="flex w-full max-w-2xl flex-col gap-4">
             <li
               :for={{task, index} <- Enum.with_index(@tasks)}
@@ -491,34 +491,6 @@ defmodule TapirWeb.EditComponents do
               <span class="sr-only">{index + 1} of {length(@tasks)}</span>
             </li>
           </ol>
-          <section
-            id="tunnel-vision-pad"
-            class="card w-full max-w-sm shrink-0 self-start bg-base-100 shadow-xl max-lg:max-w-2xl max-lg:self-center"
-          >
-            <div class="card-body gap-2 p-5">
-              <label for="tunnel-vision-pad-text" class="text-lg font-semibold">Scratchpad</label>
-              <textarea
-                id="tunnel-vision-pad-text"
-                phx-hook="TextBox"
-                phx-update="ignore"
-                data-field="scratchpad"
-                data-saved=""
-                rows="6"
-                spellcheck="false"
-                placeholder="Jot down whatever comes up"
-                class="textarea min-h-40 w-full resize-none overflow-y-auto font-mono text-sm"
-              ></textarea>
-              <button
-                id="tunnel-vision-pad-save"
-                type="button"
-                disabled
-                title="Save as a temporary task on the board (Ctrl+Enter)"
-                class="btn btn-sm btn-primary"
-              >
-                Save as task
-              </button>
-            </div>
-          </section>
         </div>
       </div>
       <.shortcuts id="tunnel-vision-shortcuts" />
@@ -1232,11 +1204,11 @@ defmodule TapirWeb.EditComponents do
      ]},
     {"In any multi-line text box",
      [{"Ctrl+J", "Move the cursor down a line"}, {"Ctrl+K", "Move the cursor up a line"}]},
-    {"In a note box or the scratchpad",
+    {"In a note box",
      [
        {"Ctrl+L", "Add a checklist marker to the line, or tick / untick it"},
        {"Enter", "On a checklist line, start the next item"},
-       {"Ctrl+Enter", "Save the note; in the scratchpad, save it as a task"}
+       {"Ctrl+Enter", "Save the note"}
      ]},
     {"In the search box", [{"Enter", "Next match"}, {"Shift+Enter", "Previous match"}]}
   ]

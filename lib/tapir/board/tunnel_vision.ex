@@ -92,21 +92,6 @@ defmodule Tapir.Board.TunnelVision do
 
   defp done?(document, uuid), do: Edits.task(document, uuid).done
 
-  @doc """
-  The task the scratchpad becomes: open, temporary, named for when it was
-  saved, its text in the per-job note.
-  """
-  def scratchpad_task(text, %NaiveDateTime{} = now) do
-    stamp = Calendar.strftime(now, "%Y-%m-%d %H:%M")
-
-    %Task{
-      uuid: Edits.new_uuid(),
-      description: "Scratchpad " <> stamp,
-      notes: text,
-      temporary: true
-    }
-  end
-
   ## Group Tunnel Vision
 
   @doc "Whether Group Tunnel Vision can open on a task: one holding a box."

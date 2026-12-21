@@ -146,25 +146,6 @@ defmodule TapirWeb.TunnelVisionTest do
 
       assert [%{"event" => "note-changed", "text" => "call vendor"}] = events(storage)
     end
-
-    test "the scratchpad saves as a temporary task, also as the screen closes", context do
-      %{view: view, storage: storage} = context
-      render_hook(view, "save_scratchpad", %{scratchpad: "  "})
-      assert events(storage) == []
-
-      render_hook(view, "save_scratchpad", %{scratchpad: "- [ ] ask GC\n"})
-      render_hook(view, "tunnel_vision_closed", %{scratchpad: "last thought"})
-      refute has_element?(view, "#tunnel-vision-screen")
-
-      assert [
-               %{"event" => "added", "fields" => first},
-               %{"event" => "added", "fields" => second}
-             ] = events(storage)
-
-      assert %{"notes" => "- [ ] ask GC", "projectSpecific" => true} = first
-      assert first["description"] =~ ~r/\AScratchpad \d{4}-\d\d-\d\d \d\d:\d\d\z/
-      assert second["notes"] == "last thought"
-    end
   end
 
   test "a reload reopens the screen on what is left of the pick", %{view: view} do
@@ -268,11 +249,11 @@ defmodule TapirWeb.TunnelVisionTest do
                   ["Ctrl+J", "Move the cursor down a line"],
                   ["Ctrl+K", "Move the cursor up a line"]
                 ]},
-               {"In a note box or the scratchpad",
+               {"In a note box",
                 [
                   ["Ctrl+L", "Add a checklist marker to the line, or tick / untick it"],
                   ["Enter", "On a checklist line, start the next item"],
-                  ["Ctrl+Enter", "Save the note; in the scratchpad, save it as a task"]
+                  ["Ctrl+Enter", "Save the note"]
                 ]},
                {"In the search box", [["Enter", "Next match"], ["Shift+Enter", "Previous match"]]}
              ]

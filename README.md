@@ -34,8 +34,8 @@ which holds the rules for each feature still to port.
       template, edit, inject and delete.
 - [ ] **Reactivate** a task, box, gate or tag ("Reactivate").
 - [ ] **Prereqs** view of a task, box, gate or link ("Prereq chain").
-- [x] **Tunnel Vision** screen: pick up to three tasks, the scratchpad, and the
-      remembered pick.
+- [x] **Tunnel Vision** screen: pick up to three tasks, and the remembered
+      pick.
 - [x] **Group Tunnel Vision** for one box.
 - [x] **Drag to regroup**: drag a card into or out of a box.
 
