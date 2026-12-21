@@ -8,8 +8,6 @@ The app runs in Docker, with Docker Desktop started first.
 
 Edits to the code reload the open page. The server is reachable from this PC only.
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
-
 ## Remaining work
 
 What is left before the Phoenix app can replace `bid_checklist_graph.html`, in
@@ -44,8 +42,8 @@ which holds the rules for each feature still to port.
 
 ### 3. Finish and feel
 
-- [ ] Tasks glide to their new places, and tasks leaving the board fade out
-      ("Motion").
+- [x] Tasks glide to their new places, and tasks leaving the board fade out.
+- [ ] The Task Card pops up and down ("The Task Card's pop").
 - [ ] A **Saved** notice after each save ("Saved notice").
 - [ ] The **?** button listing the keyboard shortcuts ("Keyboard
       shortcuts panel").
@@ -80,11 +78,3 @@ Ideas and decisions still open.
 
 The browser-only app's Ranking controls and Notes panel are left out of the
 Phoenix app.
-
-## Learn more
-
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix

@@ -4,12 +4,14 @@ defmodule TapirWeb.BoardComponents do
 
   The board is two layers: an SVG drawing holding the links, boxes, gates and
   the Next Up Band, and above it the task cards, as HTML. The `Board` hook in
-  `assets/js/board.js` pans and zooms both together.
+  `assets/js/board.js` pans and zooms both together, and glides what moves.
+  Whatever leaves the board fades out on its way.
   """
   use TapirWeb, :html
 
   import Tapir.Board.Layout, only: [n: 1]
 
+  alias Phoenix.LiveView.JS
   alias Tapir.Board.Search
 
   attr :layout, :map, required: true
@@ -81,6 +83,7 @@ defmodule TapirWeb.BoardComponents do
         <g id="board-view">
           <.link_line
             :for={link <- @links_under}
+            :key={link_key(link)}
             link={link}
             selected={selected_link?(link, @selected_link)}
           />
@@ -103,6 +106,7 @@ defmodule TapirWeb.BoardComponents do
           <.next_up_band :if={!@darkened and @layout.band} band={@layout.band} />
           <.link_line
             :for={link <- @links_over}
+            :key={link_key(link)}
             link={link}
             selected={selected_link?(link, @selected_link)}
           />
@@ -171,7 +175,9 @@ defmodule TapirWeb.BoardComponents do
     ~H"""
     <g
       class="group"
+      data-link={link_key(@link)}
       data-selected={@selected}
+      phx-remove={fade_out()}
       phx-click="select_link"
       phx-value-from={@link.from}
       phx-value-tag={@link.tag}
@@ -201,6 +207,13 @@ defmodule TapirWeb.BoardComponents do
     """
   end
 
+  defp link_key(link), do: "#{link.tag}|#{link.from}|#{link.to}"
+
+  # Over the first half of the glide, so it is gone before things settle.
+  defp fade_out do
+    JS.transition({"transition-opacity duration-240 ease-out", "", "opacity-0!"}, time: 240)
+  end
+
   defp link_note(%{temporary: true}), do: "  (temporary)"
   defp link_note(%{tag: nil}), do: nil
   defp link_note(%{tag: tag}), do: "  (tag: #{tag})"
@@ -215,6 +228,7 @@ defmodule TapirWeb.BoardComponents do
       id={dom_id(@node)}
       {position(@node)}
       {select_events(@node)}
+      phx-remove={fade_out()}
       x={n(@node.x)}
       y={n(@node.y)}
       width={n(@node.w)}
@@ -249,6 +263,7 @@ defmodule TapirWeb.BoardComponents do
       data-header-of={@node.id}
       transform={"translate(#{n(@node.x)} #{n(@node.y)})"}
       {select_events(@node)}
+      phx-remove={fade_out()}
       class={["cursor-pointer", @node.snoozed && "opacity-40"]}
     >
       <g
@@ -414,6 +429,7 @@ defmodule TapirWeb.BoardComponents do
       id={dom_id(@node)}
       {position(@node)}
       {select_events(@node)}
+      phx-remove={fade_out()}
       tabindex="0"
       role="button"
       aria-label={@node.description}
@@ -468,6 +484,7 @@ defmodule TapirWeb.BoardComponents do
       id={dom_id(@node)}
       {position(@node)}
       {select_events(@node)}
+      phx-remove={fade_out()}
       tabindex="0"
       role="group"
       aria-label={@node.description}

@@ -293,16 +293,9 @@ lies entirely inside work the filter has hidden.
 
 ---
 
-## Motion
+## The Task Card's pop
 
-- Nodes glide to their new places on a structural edit; anything leaving
-  fades out.
-- **Position is held across rebuilds.** The view pans to keep the task you
-  are working on in place in step with the nodes' glide.
-- The Snoozed button and the finished-work filter relay the
-  board with the usual glide.
-
-**The Task Card's pop.** It pops up as the Node Details Flyout opens: it
+The Task Card pops up as the Node Details Flyout opens: it
 rises from the bottom edge while growing from a smaller size, its bottom
 edge held on the viewport, swells slightly past its full size, then settles
 back to rest, all in about a fifth of a second. It slides back down as the

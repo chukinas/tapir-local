@@ -43,6 +43,13 @@ defmodule TapirWeb.EditingTest do
     |> render_hook("set_text", %{uuid: List.last(uuid), field: field, value: value})
   end
 
+  test "links keep their ends as keys, and what leaves the board fades out", %{view: view} do
+    assert has_element?(view, ~s([data-link="|b|c"][phx-remove]))
+    assert has_element?(view, "#node-c[phx-remove]")
+    assert has_element?(view, "#node-box[phx-remove]")
+    assert has_element?(view, "#node-box-header[phx-remove]")
+  end
+
   test "adds a task to this job and names it", %{view: view, storage: storage} do
     before = checklist(storage)
     click(view, "#add-task")

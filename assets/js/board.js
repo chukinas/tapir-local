@@ -1,10 +1,13 @@
-// Pans and zooms the board. The server draws it; this only moves the view.
+// Pans and zooms the board. The server draws it; this moves the view, and
+// glides what moved from its old place to its new one.
 
 const PAD = 48            // room around whatever is framed
 const BAND_LEFT = 16      // the Next Up Band's distance from the left edge
 const FRAME_ZOOM = [0.1, 1.35]
 const WHEEL_ZOOM = [0.12, 3]
 const WHEEL_STEP = 1.12
+const GLIDE = 480         // ms for things to reach their new places
+const EASE = "cubic-bezier(0.65, 0, 0.35, 1)"   // in and out, cubic
 
 const clamp = (value, [low, high]) => Math.min(high, Math.max(low, value))
 
@@ -50,10 +53,13 @@ export const Board = {
 
   beforeUpdate() {
     this.before = this.nodes()
+    this.linksBefore = this.links()
     this.selectedBefore = this.el.dataset.selected
   },
 
   updated() {
+    this.stopPan()
+    const from = {...this.view}
     if (this.followsNextUp && this.el.dataset.band) this.frame()
     else {
       this.followsNextUp = false
@@ -61,6 +67,98 @@ export const Board = {
       this.apply()
     }
     this.held = null
+    this.glide(from)
+  },
+
+  // Each link's path, by its ends.
+  links() {
+    const links = new Map()
+    this.el.querySelectorAll("[data-link]").forEach((link) => {
+      links.set(link.dataset.link, link.querySelector("path").getAttribute("d"))
+    })
+    return links
+  },
+
+  // Everything drawn for one box, gate or card: a box's title too.
+  parts(id) {
+    const key = CSS.escape(id)
+    return this.el.querySelectorAll(`[data-node="${key}"], [data-header-of="${key}"]`)
+  },
+
+  // Moves each thing from where it was to where it is, fades in what is new,
+  // and pans the view from `from` in step. What left fades out by itself.
+  glide(from) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const before = this.before
+    const timing = {duration: GLIDE, easing: EASE}
+    let moved = false
+
+    this.nodes().forEach((now, id) => {
+      const was = before.get(id)
+      const parts = this.parts(id)
+      parts.forEach((part) => part.getAnimations().forEach((animation) => animation.cancel()))
+      if (!was) {
+        parts.forEach((part) => part.animate({opacity: [0, getComputedStyle(part).opacity]}, timing))
+        moved = true
+        return
+      }
+      const [dx, dy] = [was.x - now.x, was.y - now.y]
+      const resized = was.w !== now.w || was.h !== now.h
+      if (!dx && !dy && !resized) return
+      moved = true
+      parts.forEach((part) => {
+        const frames = {translate: [`${dx}px ${dy}px`, "0px 0px"]}
+        // a card or a box's outline also grows or shrinks to its new size
+        if (resized && part.matches("[data-node]:not(g)")) {
+          frames.width = [`${was.w}px`, `${now.w}px`]
+          frames.height = [`${was.h}px`, `${now.h}px`]
+        }
+        part.animate(frames, timing)
+      })
+    })
+
+    this.el.querySelectorAll("[data-link]").forEach((link) => {
+      const was = this.linksBefore.get(link.dataset.link)
+      const paths = link.querySelectorAll("path")
+      const now = paths[0].getAttribute("d")
+      if (was === now) return
+      moved = true
+      if (!was) return void link.animate({opacity: [0, 1]}, timing)
+      paths.forEach((path) => path.animate({d: [`path("${was}")`, `path("${now}")`]}, timing))
+    })
+
+    if (moved) this.panFrom(from)
+  },
+
+  // The pan that keeps the view still runs in step with the glide, or the
+  // board would jump first and slide second.
+  panFrom(from) {
+    const to = {...this.view}
+    if (from.x === to.x && from.y === to.y && from.zoom === to.zoom) return
+    const start = performance.now()
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+    const pan = (now) => {
+      if (this.pan !== pan) return
+      const t = Math.min(1, (now - start) / GLIDE)
+      const e = ease(t)
+      this.view = {
+        x: from.x + (to.x - from.x) * e,
+        y: from.y + (to.y - from.y) * e,
+        zoom: from.zoom + (to.zoom - from.zoom) * e,
+      }
+      this.apply()
+      if (t < 1) requestAnimationFrame(pan)
+      else this.pan = null
+    }
+    this.pan = pan
+    this.view = from
+    this.apply()
+    requestAnimationFrame(pan)
+  },
+
+  // The view moves where it is told, from wherever a glide's pan has got to.
+  stopPan() {
+    this.pan = null
   },
 
   // Every box, gate and card on the board, by id.
@@ -104,6 +202,7 @@ export const Board = {
 
   // Fits the Next Up Band while following it, or else the whole board.
   frame() {
+    this.stopPan()
     const {height} = this.el.getBoundingClientRect()
     const width = this.openWidth()
     const nodes = [...this.nodes().values()]
@@ -132,6 +231,7 @@ export const Board = {
   centreOn(uuid) {
     const node = this.nodes().get(uuid)
     if (!node) return
+    this.stopPan()
     const {height} = this.el.getBoundingClientRect()
     const zoom = this.view.zoom < 0.6 ? 0.75 : this.view.zoom
     this.view = {
@@ -169,6 +269,7 @@ export const Board = {
   onWheel(event) {
     event.preventDefault()
     if (!event.deltaY) return
+    this.stopPan()
     const {left, top} = this.el.getBoundingClientRect()
     const {x, y, zoom} = this.view
     const next = clamp(zoom * (event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP), WHEEL_ZOOM)
@@ -187,6 +288,7 @@ export const Board = {
     const onEmptyBoard = event.target.id === "board-drawing"
     if (event.button !== 1 && !(event.button === 0 && onEmptyBoard)) return
     event.preventDefault()
+    this.stopPan()
     // Leaving a text box is what saves it.
     document.activeElement?.blur()
 
