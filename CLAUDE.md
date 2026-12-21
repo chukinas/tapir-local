@@ -16,7 +16,7 @@
   commit ports, Definitions rows and cross-references included, and leaves
   what is still to port. Never add new behaviour to it: the code and tests
   are the record of what the Phoenix app does. Tick the matching item in
-  `docs/remaining_work.md` in the same commit.
+  "Remaining work" in `README.md` in the same commit.
 
 - **"Remember" means write it down here:** when I say something like "make
   sure you remember to...", "keep in mind that...", or "don't forget...",

@@ -3,7 +3,7 @@
 This document holds what the browser-only app, `bid_checklist_graph.html`,
 does and the Phoenix app does not yet do. Each part leaves this document in
 the commit that ports it; from then on the Phoenix app's code and tests are
-the record of that behaviour. `docs/remaining_work.md` lists the parts in the
+the record of that behaviour. "Remaining work" in `README.md` lists the parts in the
 order they are planned.
 
 The text describes the browser-only app: its nav card, Task Card, Node
@@ -474,7 +474,7 @@ panel, or Escape closes it.
 ## The nav card
 
 The browser-only app keeps its controls in a nav card under a logo button,
-where the Phoenix app has its top bar. `docs/remaining_work.md` holds the
+where the Phoenix app has its top bar. "Remaining work" in `README.md` holds the
 decision on which stays; the text below describes the nav card.
 
 The nav — every control — lives in a card that drops open from the logo
