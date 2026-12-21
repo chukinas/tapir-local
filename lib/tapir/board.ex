@@ -11,7 +11,7 @@ defmodule Tapir.Board do
   `:changed_on_disk`, or a file error such as `:enoent`.
   """
 
-  alias Tapir.Board.{Document, Edits, Events, Files, InvalidFileError, Json, Storage}
+  alias Tapir.Board.{Document, Edits, Events, Files, InvalidFileError, Json, Loops, Storage}
 
   @enforce_keys [:storage, :document]
   defstruct [
@@ -162,11 +162,16 @@ defmodule Tapir.Board do
       with %Document{} = changed <- change.(board.document) do
         document = Document.settle!(changed)
 
-        if Document.to_json(document) == Document.to_json(board.document) do
-          {:ok, board}
-        else
-          history = Enum.take([board.document | board.history], @history_length)
-          save(%{board | document: document, history: history})
+        cond do
+          Document.to_json(document) == Document.to_json(board.document) ->
+            {:ok, board}
+
+          loop = Loops.made(board.document, document) ->
+            {:error, String.replace_prefix(Loops.problem(document, loop), "that", "That")}
+
+          true ->
+            history = Enum.take([board.document | board.history], @history_length)
+            save(%{board | document: document, history: history})
         end
       end
     end)

@@ -2,7 +2,7 @@ defmodule Tapir.Board.EditsTest do
   use ExUnit.Case, async: true
 
   alias Tapir.Board
-  alias Tapir.Board.{Edits, Storage, Task}
+  alias Tapir.Board.{Edits, Loops, Storage, Task}
 
   @moduletag :tmp_dir
 
@@ -151,6 +151,52 @@ defmodule Tapir.Board.EditsTest do
 
     assert {:error, "A box and the task" <> _} =
              Board.edit(board, &Edits.add_link(&1, "a", :after, "box", true))
+  end
+
+  test "a link to a box loops through the tasks inside it", %{board: board} do
+    board = edit!(board, &Edits.add_link(&1, "box", :after, "b", true))
+    problems = Edits.link_problems(board.document, "d", :after)
+    assert problems["box"] =~ "loop"
+    assert problems["a"] =~ "loop"
+
+    assert {:error, "That would make a loop" <> _} =
+             Board.edit(board, &Edits.add_link(&1, "d", :after, "a", true))
+  end
+
+  test "a tag-link refuses a loop through a task carrying the tag", %{board: board} do
+    board = edit!(board, &Edits.add_tag(&1, "d", "rfq"))
+    assert Edits.tag_link_problem(board.document, "c", "rfq") =~ "loop"
+
+    assert {:error, "That would make a loop: “Submit” → “Price” → “Submit”."} =
+             Board.edit(board, &Edits.add_tag_link(&1, "c", "rfq", true))
+
+    assert Edits.tag_link_problem(board.document, "box", "rfq") == nil
+  end
+
+  test "a tag refuses a loop through a tag-link", %{board: board} do
+    board = edit!(board, &Edits.add_tag_link(&1, "b", "final", true))
+
+    assert {:error, "That would make a loop: “Submit” → “Send RFQ” → “Price” → “Submit”."} =
+             Board.edit(board, &Edits.add_tag(&1, "d", "final"))
+  end
+
+  test "a box refuses a task its links would loop through", %{board: board} do
+    board = edit!(board, &Edits.add_link(&1, "box", :after, "b", true))
+    assert Edits.group_problem(board.document, "d", "box") =~ "loop"
+
+    assert {:error, "That would make a loop" <> _} =
+             Board.edit(board, &Edits.set_group(&1, "d", "box"))
+  end
+
+  test "no edit makes a loop, while a loop the file holds stays editable", %{board: board} do
+    loop = %Tapir.Board.Link{from: "d", to: "b"}
+
+    assert {:error, "That would make a loop: “Submit” → “Send RFQ” → “Price” → “Submit”."} =
+             Board.edit(board, &%{&1 | links: &1.links ++ [loop]})
+
+    looped = %{board.document | links: board.document.links ++ [loop]}
+    assert Loops.made(looped, Edits.set_description(looped, "a", "Read the specs")) == nil
+    assert Loops.made(looped, %{looped | links: looped.links ++ [%{loop | from: "d", to: "c"}]})
   end
 
   test "a tag-link takes one per tag", %{board: board} do

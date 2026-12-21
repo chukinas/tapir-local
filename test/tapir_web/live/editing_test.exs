@@ -100,6 +100,16 @@ defmodule TapirWeb.EditingTest do
     assert click(view, "#node-c") =~ "would make a loop"
   end
 
+  test "the link bar holds back a tag that would make a loop", %{view: view} do
+    click(view, "#node-b")
+    click(view, "#add-dependent")
+    click(view, "#node-a")
+
+    click(view, "#add-prerequisite")
+    view |> element("#link-search") |> render_change(%{query: "spec"})
+    refute has_element?(view, "#tag-hit-0")
+  end
+
   test "names a new task, or picks a tag, from the link bar", %{view: view, storage: storage} do
     click(view, "#node-c")
     click(view, "#add-prerequisite")

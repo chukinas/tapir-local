@@ -1057,6 +1057,7 @@ defmodule TapirWeb.BidLive do
           picking.kind == :before,
           matches?.(tag),
           not Edits.tag_linked?(document, picking.uuid, tag),
+          Edits.tag_link_problem(document, picking.uuid, tag) == nil,
           do: tag
 
     %{
