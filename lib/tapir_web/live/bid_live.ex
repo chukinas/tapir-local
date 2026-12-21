@@ -1374,6 +1374,8 @@ defmodule TapirWeb.BidLive do
         pick={@tunnel_vision_pick}
       />
 
+      <.shortcuts :if={@live_action == :board} id="shortcuts" />
+
       <section
         :for={section <- if(@live_action == :list, do: @sections, else: [])}
         :key={section.id}

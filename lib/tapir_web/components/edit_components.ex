@@ -516,6 +516,7 @@ defmodule TapirWeb.EditComponents do
           </div>
         </section>
       </div>
+      <.shortcuts id="tunnel-vision-shortcuts" />
     </dialog>
     """
   end
@@ -1209,6 +1210,77 @@ defmodule TapirWeb.EditComponents do
       id="permanent-frame"
       class="pointer-events-none fixed inset-0 z-50 border-[6px] border-error shadow-[inset_0_0_48px_8px_color-mix(in_oklch,var(--color-error),transparent_40%)]"
     >
+    </div>
+    """
+  end
+
+  @shortcuts [
+    {"On the board",
+     [
+       {"T",
+        "Open Tunnel Vision on the active task, or with nothing selected, the last Tunnel Vision opened"},
+       {"Delete", "Delete the active task, gate, box or link"},
+       {"N", "Add a new task, as + Task does"},
+       {"/", "Open the Search Card"},
+       {"Ctrl+Z", "Undo"},
+       {"Esc", "Close what's open, innermost first"}
+     ]},
+    {"In any multi-line text box",
+     [{"Ctrl+J", "Move the cursor down a line"}, {"Ctrl+K", "Move the cursor up a line"}]},
+    {"In a note box or the scratchpad",
+     [
+       {"Ctrl+L", "Add a checklist marker to the line, or tick / untick it"},
+       {"Enter", "On a checklist line, start the next item"},
+       {"Ctrl+Enter", "Save the note; in the scratchpad, save it as a task"}
+     ]},
+    {"In the search box", [{"Enter", "Next match"}, {"Shift+Enter", "Previous match"}]}
+  ]
+
+  @doc "The groups of keyboard shortcuts the ? panel lists, in order."
+  def shortcuts, do: @shortcuts
+
+  @doc """
+  The ? button in the bottom-right corner, and the panel of keyboard shortcuts
+  it opens upward. The panel is a popover, so the browser closes it on a second
+  click of ?, a click outside it, or Escape, before anything else hears Escape.
+  """
+  attr :id, :string, required: true
+
+  def shortcuts(assigns) do
+    assigns = assign(assigns, groups: @shortcuts)
+
+    ~H"""
+    <button
+      id={@id <> "-button"}
+      type="button"
+      popovertarget={@id}
+      aria-label="Keyboard shortcuts"
+      title="Keyboard shortcuts"
+      class="btn fixed right-4 bottom-4 z-50 btn-circle text-lg font-bold shadow-lg"
+    >
+      ?
+    </button>
+    <div
+      id={@id}
+      popover
+      class="fixed inset-auto right-4 bottom-18 m-0 max-h-[calc(100dvh-6rem)] w-max max-w-[calc(100vw-2rem)] overflow-y-auto rounded-box bg-base-100 p-4 text-base-content shadow-xl"
+    >
+      <table class="table table-xs">
+        <tbody :for={{heading, rows} <- @groups}>
+          <tr>
+            <th
+              colspan="2"
+              class="pt-3 text-xs font-semibold tracking-wide text-base-content/60 uppercase"
+            >
+              {heading}
+            </th>
+          </tr>
+          <tr :for={{key, does} <- rows}>
+            <td class="w-0 whitespace-nowrap"><kbd class="kbd kbd-sm">{key}</kbd></td>
+            <td>{does}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
     """
   end

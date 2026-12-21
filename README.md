@@ -44,8 +44,7 @@ which holds the rules for each feature still to port.
 - [x] Tasks glide to their new places, and tasks leaving the board fade out.
 - [x] The Task Card pops up and down.
 - [ ] A **Saved** notice after each save ("Saved notice").
-- [ ] The **?** button listing the keyboard shortcuts ("Keyboard
-      shortcuts panel").
+- [x] The **?** button listing the keyboard shortcuts.
 - [x] The T key, with Tunnel Vision.
 - [x] The tapir's eye as the browser-tab icon.
 - [ ] Decide whether the top bar replaces the old logo button and nav card

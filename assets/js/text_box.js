@@ -1,5 +1,5 @@
 // A text box in the task details. It saves as the cursor leaves it, and takes
-// the checklist and line keys in "Keyboard shortcuts" in docs/requirements.md.
+// the checklist and line keys the ? panel lists.
 // The Tunnel Vision scratchpad is one too, which saves as a new task instead.
 
 const MARKER = /^( *)- \[([ xX])\]( ?)/
@@ -294,6 +294,8 @@ export const BidKeys = {
     this.onKeyDown = (event) => {
       // the Tunnel Vision screen shuts out the page behind it
       if (document.querySelector("dialog[open]")) return
+      // an open popover, the shortcuts panel, takes Escape for itself
+      if (event.key === "Escape" && document.querySelector(":popover-open")) return
       const typing = event.target.closest?.("input, textarea, select, [contenteditable]")
       if (event.key === "Escape") return this.pushEvent("escape", {})
       if (typing) return

@@ -275,44 +275,6 @@ at once.
 
 ---
 
-## Keyboard shortcuts panel
-
-A **?** button floats in the bottom-right corner of the screen, on top of
-everything else — the board, the nav, every flyout and the Tunnel Vision
-screen — so it is visible and clickable in Tunnel Vision too. Clicking it
-opens a small panel upward from above it listing every keyboard shortcut,
-one row per key, the key on the left and what it does on the right. The rows
-sit in four groups, each under a small heading naming where its keys work:
-**On the board**, **In any multi-line text box**, **In a note box or the
-scratchpad** and **In the search box**. The panel lists exactly these rows, in
-this order:
-
-| Group                           | Key         | Does                                                                                               |
-| ------------------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
-| On the board                    | T           | Open **Tunnel Vision** on the active task, or with nothing selected, the last Tunnel Vision opened |
-| On the board                    | Delete      | Delete the active task, gate, box or link                                                          |
-| On the board                    | N           | Add a new task, as **+ Task** does                                                                 |
-| On the board                    | /           | Open the Search Card                                                                               |
-| On the board                    | Ctrl+Z      | Undo                                                                                               |
-| On the board                    | Esc         | Close what's open, innermost first                                                                 |
-| In any multi-line text box      | Ctrl+J      | Move the cursor down a line                                                                        |
-| In any multi-line text box      | Ctrl+K      | Move the cursor up a line                                                                          |
-| In a note box or the scratchpad | Ctrl+L      | Add a checklist marker to the line, or tick / untick it                                            |
-| In a note box or the scratchpad | Enter       | On a checklist line, start the next item                                                           |
-| In a note box or the scratchpad | Ctrl+Enter  | Save the note; in the scratchpad, save it as a task                                                |
-| In the search box               | Enter       | Next match                                                                                         |
-| In the search box               | Shift+Enter | Previous match                                                                                     |
-
-The panel grows no wider than the screen allows and scrolls when it is
-taller than the screen. Clicking **?** again, clicking anywhere outside the
-panel, or Escape closes it.
-
-- **GIVEN** the Tunnel Vision screen is open and the shortcuts panel is
-  open over it, **WHEN** Escape is pressed, **THEN** the panel closes and
-  the Tunnel Vision screen stays open.
-
----
-
 ## The nav card
 
 The browser-only app keeps its controls in a nav card under a logo button,
