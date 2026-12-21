@@ -197,7 +197,7 @@ defmodule TapirWeb.TunnelVisionTest do
       click(view, "#node-box")
       click(view, "#card-tunnel-vision")
       assert has_element?(view, "#tunnel-vision-button", "Tunnel Vision: Review")
-      assert has_element?(view, "#board.bg-neutral")
+      assert has_element?(view, "#board[class*='black_80%']")
       assert has_element?(view, "#node-a")
       refute has_element?(view, "#node-c")
       refute has_element?(view, "#details")

@@ -42,7 +42,10 @@ defmodule TapirWeb.BoardComponents do
       data-band={@layout.band && Enum.map_join([:x, :y, :w, :h], " ", &n(@layout.band[&1]))}
       class={[
         "absolute inset-0 touch-none overflow-hidden",
-        if(@darkened, do: "bg-neutral", else: "bg-base-300")
+        if(@darkened,
+          do: "bg-[color-mix(in_oklch,var(--color-base-300),black_80%)]",
+          else: "bg-base-300"
+        )
       ]}
     >
       <svg

@@ -1246,7 +1246,7 @@ defmodule TapirWeb.BidLive do
         <p
           :if={@group_tunnel_vision && @board_layout.nodes == []}
           id="group-tunnel-vision-empty"
-          class="absolute inset-0 grid place-items-center bg-neutral p-8 text-center text-neutral-content"
+          class="absolute inset-0 grid place-items-center bg-[color-mix(in_oklch,var(--color-base-300),black_80%)] p-8 text-center text-white/70"
         >
           Everything in {Edits.task(@board.document, @group_tunnel_vision).description} is finished.
         </p>
