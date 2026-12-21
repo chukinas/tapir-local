@@ -576,10 +576,6 @@ defmodule TapirWeb.BidLive do
     {:noreply, edit(socket, &Edits.toggle_item(&1, uuid, field, String.to_integer(line)))}
   end
 
-  def handle_event("set_pinned", %{"uuid" => uuid, "on" => on}, socket) do
-    {:noreply, edit(socket, &Edits.set_pinned(&1, uuid, on == "true"))}
-  end
-
   def handle_event("set_hide_when_cleared", %{"uuid" => uuid, "on" => on}, socket) do
     {:noreply, edit(socket, &Edits.set_hide_when_cleared(&1, uuid, on == "true"))}
   end

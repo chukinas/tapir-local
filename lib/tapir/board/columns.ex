@@ -4,30 +4,24 @@ defmodule Tapir.Board.Columns do
   first arrangement of each column that keeps links short and uncrossed.
 
   An item is a map with an `id`, a size (`w`, `h`), the columns it spans
-  (`span`), the first column it may take (`floor`), and whether it may `spill`
-  out of a crowded column and is `ranked`. Each comes back with a `layer` (its
-  column) and a position (`x`, `y`).
+  (`span`) and the first column it may take (`floor`). Each comes back with a
+  `layer` (its column) and a position (`x`, `y`).
   """
 
   @card_width 216
   @column_gap 88
   @card_gap 22
 
-  # Past this many tasks, one of the first columns spills right by rank.
-  @crowd 3
-  @spilling_columns 3
-
   def card_width, do: @card_width
   def card_gap, do: @card_gap
 
   @doc """
-  Arranges the items. `refit` gives a wide item's height at a width, and
-  `ranks_above` each item's higher ranked ones. Returns the items by id and
-  the links of every loop, as a set of `{from, to}`.
+  Arranges the items. `refit` gives a wide item's height at a width. Returns
+  the items by id and the links of every loop, as a set of `{from, to}`.
   """
-  def arrange([], _links, _ranks_above, _refit), do: {%{}, MapSet.new()}
+  def arrange([], _links, _refit), do: {%{}, MapSet.new()}
 
-  def arrange(items, links, ranks_above, refit) do
+  def arrange(items, links, refit) do
     ids = Enum.map(items, & &1.id)
     later = Enum.group_by(links, &elem(&1, 0), &elem(&1, 1))
     before = Enum.group_by(links, &elem(&1, 1), &elem(&1, 0))
@@ -38,7 +32,7 @@ defmodule Tapir.Board.Columns do
         {id, before |> Map.get(id, []) |> Enum.reject(&({&1, id} in closing))}
       end)
 
-    layers = assign_layers(items, feeds, later, closing, ranks_above)
+    layers = assign_layers(items, feeds, later, closing)
     first = layers |> Map.values() |> Enum.min()
     items = Enum.map(items, &Map.put(&1, :layer, layers[&1.id] - first))
 
@@ -112,28 +106,11 @@ defmodule Tapir.Board.Columns do
 
   ## Columns
 
-  defp assign_layers(items, feeds, later, closing, ranks_above) do
+  defp assign_layers(items, feeds, later, closing) do
     by_id = Map.new(items, &{&1.id, &1})
     waiting = Map.new(feeds, fn {id, sources} -> {id, length(sources)} end)
     ready = for item <- items, waiting[item.id] == 0, do: item.id
-    order = dependency_order(ready, waiting, later, closing, [])
-    layers = layer_all(order, by_id, feeds, %{})
-
-    if Enum.any?(items, &(&1.spill and &1.ranked)) do
-      first = layers |> Map.values() |> Enum.min()
-      relayer = &layer_all(order, by_id, feeds, &1)
-      spilling = Enum.filter(items, & &1.spill)
-
-      {layers, _bumps, _spills} =
-        Enum.reduce(first..(first + @spilling_columns - 1), {layers, %{}, %{}}, fn column,
-                                                                                   state ->
-          spill(column, state, spilling, ranks_above, relayer)
-        end)
-
-      layers
-    else
-      layers
-    end
+    ready |> dependency_order(waiting, later, closing, []) |> layer_all(by_id, feeds)
   end
 
   defp dependency_order([], _waiting, _later, _closing, order), do: Enum.reverse(order)
@@ -152,47 +129,14 @@ defmodule Tapir.Board.Columns do
   end
 
   # One column right of the last column its latest prerequisite spans.
-  defp layer_all(order, by_id, feeds, bumps) do
+  defp layer_all(order, by_id, feeds) do
     Enum.reduce(order, %{}, fn id, layers ->
-      floor = max(by_id[id].floor, Map.get(bumps, id, 0))
-
       layer =
-        Enum.reduce(feeds[id], floor, fn source, layer ->
+        Enum.reduce(feeds[id], by_id[id].floor, fn source, layer ->
           max(layer, layers[source] + by_id[source].span)
         end)
 
       Map.put(layers, id, layer)
-    end)
-  end
-
-  # The lowest ranked task of a crowded column moves one column right, with
-  # what it feeds, until the column has room or nothing in it is outranked.
-  defp spill(column, {layers, bumps, spills} = state, items, ranks_above, relayer) do
-    crowd = Enum.filter(items, &(layers[&1.id] == column))
-
-    with true <- length(crowd) > @crowd,
-         {count, id} when count > 0 <-
-           crowd
-           |> Enum.map(&{outranked_count(&1, crowd, spills, ranks_above), &1.id})
-           |> Enum.max() do
-      bumps = Map.put(bumps, id, column + 1)
-      state = {relayer.(bumps), bumps, Map.update(spills, id, 1, &(&1 + 1))}
-      spill(column, state, items, ranks_above, relayer)
-    else
-      _ -> state
-    end
-  end
-
-  # Between ranked tasks, one spilled more often outranks one spilled less.
-  defp outranked_count(item, crowd, spills, ranks_above) do
-    count = Map.get(spills, item.id, 0)
-    above = Map.get(ranks_above, item.id, MapSet.new())
-
-    Enum.count(crowd, fn other ->
-      other_count = Map.get(spills, other.id, 0)
-
-      other.id != item.id and item.ranked and other.ranked and
-        if(count == other_count, do: other.id in above, else: other_count > count)
     end)
   end
 

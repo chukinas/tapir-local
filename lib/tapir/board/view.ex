@@ -1,20 +1,18 @@
 defmodule Tapir.Board.View do
   @moduledoc """
   What the board shows of a document: which tasks, boxes and gates are on it,
-  how each one stands, and the links between them. See "Derived state" in
-  `docs/requirements.md`.
+  how each one stands, and the links between them.
 
   Each node is a map. A temporary group is drawn as a box of its own, which
   has no task behind it.
   """
 
-  alias Tapir.Board.{Document, Ranks}
+  alias Tapir.Board.Document
 
   defstruct nodes: [],
             links: [],
             # how every task stands, shown or not, by uuid
             standings: %{},
-            ranks_above: %{},
             snoozed_count: 0,
             finished_count: 0
 
@@ -54,7 +52,6 @@ defmodule Tapir.Board.View do
         |> Enum.map(&%{&1 | open_members: open_members[&1.id]}),
       links: links,
       standings: Map.new(nodes, &{&1.id, Map.take(&1, [:done, :done_by_members, :cleared])}),
-      ranks_above: Ranks.above(document.tasks),
       snoozed_count: Enum.count(document.tasks, & &1.snooze_until),
       finished_count: Enum.count(nodes, &finished?/1)
     }
@@ -69,7 +66,6 @@ defmodule Tapir.Board.View do
   defp read_nodes(document) do
     by_uuid = Map.new(document.tasks, &{&1.uuid, &1})
     holders = for task <- document.tasks, task.group, into: MapSet.new(), do: task.group
-    ranked = Ranks.ranked(document.tasks)
 
     tasks =
       for task <- document.tasks do
@@ -93,8 +89,7 @@ defmodule Tapir.Board.View do
           ticked: task.done,
           snoozed:
             task.snooze_until != nil or
-              (task.group != nil and by_uuid[task.group].snooze_until != nil),
-          ranked: task.uuid in ranked
+              (task.group != nil and by_uuid[task.group].snooze_until != nil)
         }
       end
 
@@ -118,8 +113,7 @@ defmodule Tapir.Board.View do
           hide_when_cleared: false,
           tags: [],
           ticked: false,
-          snoozed: false,
-          ranked: false
+          snoozed: false
         }
       end
 

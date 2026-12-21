@@ -144,9 +144,7 @@ defmodule TapirWeb.TunnelVisionTest do
       |> element("#tunnel-vision-notes-c")
       |> render_hook("set_text", %{uuid: "c", field: "notes", value: "call vendor"})
 
-      click(view, "#tunnel-vision-pinned-c")
       assert [%{"event" => "note-changed", "text" => "call vendor"}] = events(storage)
-      assert has_element?(view, "#tunnel-vision-pinned-c[aria-checked=true]")
     end
 
     test "the scratchpad saves as a temporary task, also as the screen closes", context do

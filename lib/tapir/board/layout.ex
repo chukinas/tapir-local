@@ -1,6 +1,7 @@
 defmodule Tapir.Board.Layout do
   @moduledoc """
-  Where everything on the board goes. See "Layout" in `docs/requirements.md`.
+  Where everything on the board goes, by links alone: a card sits one column
+  right of its latest prerequisite.
 
   Boxes are not laid out: their tasks are, on the same grid as every other
   task, and the box is drawn around wherever they land. Cards then settle a
@@ -39,7 +40,7 @@ defmodule Tapir.Board.Layout do
     by_id = Map.new(view.nodes, &{&1.id, &1})
     links = card_links(view.links, by_id)
     columns = Keyword.get(options, :columns)
-    {items, ring} = arrange(cards, boxes, Enum.map(links, & &1.ends), view, columns)
+    {items, ring} = arrange(cards, boxes, Enum.map(links, & &1.ends), columns)
 
     cards = Enum.map(cards, &place_card(&1, items[&1.id]))
     placed = settle(boxes, cards, view)
@@ -78,7 +79,7 @@ defmodule Tapir.Board.Layout do
     Enum.uniq_by(links, & &1.ends)
   end
 
-  defp arrange(cards, boxes, links, view, columns) do
+  defp arrange(cards, boxes, links, columns) do
     by_id = Map.new(cards, &{&1.id, &1})
     in_box = for box <- boxes, id <- box.open_members, into: %{}, do: {id, box.id}
     refit = fn id, width -> by_id[id] |> CardText.lines(width) |> CardText.card_height() end
@@ -97,15 +98,13 @@ defmodule Tapir.Board.Layout do
           # nothing comes before a parked task, so it is held out of the first
           # column, which belongs to the work that starts the job
           floor: (columns && columns[card.id]) || if(parked?, do: 1, else: 0),
-          spill: not card.gate and not parked? and columns == nil,
-          ranked: card.ranked,
           column: card.column,
           parked: parked?,
           open: open_work?(card)
         }
       end
 
-    run = &Columns.arrange(&1, links, view.ranks_above, refit)
+    run = &Columns.arrange(&1, links, refit)
     result = run.(items)
 
     if columns == nil and Enum.any?(items, & &1.column),
@@ -206,14 +205,13 @@ defmodule Tapir.Board.Layout do
 
     units
     |> Enum.map(&placed[&1.id])
-    |> draw_to_middle(view.ranks_above)
+    |> draw_to_middle()
     |> Enum.flat_map(&[&1.node | &1.members])
   end
 
   # `want` is the top it would like.
   defp unit(node, members, first, last, want) do
-    ids = MapSet.new([node.id | Enum.map(members, & &1.id)])
-    %{id: node.id, node: node, members: members, ids: ids, first: first, last: last, want: want}
+    %{id: node.id, node: node, members: members, first: first, last: last, want: want}
   end
 
   # A box measured from its own top, with its tasks stacked inside it.
@@ -275,7 +273,6 @@ defmodule Tapir.Board.Layout do
           %{id: member.id, member: member, want: median(sources)}
         end)
         |> Enum.sort_by(&if(&1.want, do: {1, &1.want}, else: {0, &1.member.y}))
-        |> by_rank(view.ranks_above)
 
       tops = stacked |> Enum.map(&{&1.member.h, &1.want || &1.member.h / 2}) |> Columns.stack()
 
@@ -310,7 +307,6 @@ defmodule Tapir.Board.Layout do
       units
       |> Enum.map(&%{&1 | want: level_top(&1, nodes, view.links) || &1.want})
       |> Enum.sort_by(&(&1.want + &1.node.h / 2))
-      |> by_rank(view.ranks_above)
 
     # what is already held here, and in the columns anything new reaches into
     reach = Enum.reduce(units, column, &max(&1.last, &2))
@@ -372,27 +368,11 @@ defmodule Tapir.Board.Layout do
     total / length(units)
   end
 
-  # Takes the first in order that nothing left to place outranks.
-  defp by_rank([], _ranks_above), do: []
-
-  defp by_rank(entries, ranks_above) do
-    ids = Enum.map(entries, & &1.id)
-
-    index =
-      Enum.find_index(entries, fn entry ->
-        above = Map.get(ranks_above, entry.id, MapSet.new())
-        not Enum.any?(ids, &(&1 != entry.id and &1 in above))
-      end)
-
-    {entry, rest} = List.pop_at(entries, index || 0)
-    [entry | by_rank(rest, ranks_above)]
-  end
-
   ## Drawing in
 
   # Units take the free spot nearest the board's midline, those nearest it
-  # first, until nothing moves. Nothing passes a unit it is ranked against.
-  defp draw_to_middle(units, ranks_above) do
+  # first, until nothing moves.
+  defp draw_to_middle(units) do
     top = units |> Enum.map(& &1.node.y) |> Enum.min()
     bottom = units |> Enum.map(&(&1.node.y + &1.node.h)) |> Enum.max()
     ids = Enum.map(units, & &1.id)
@@ -403,7 +383,7 @@ defmodule Tapir.Board.Layout do
           for other <- units,
               other.id != unit.id,
               other.first <= unit.last and other.last >= unit.first,
-              do: {other.id, ranked_against?(unit, other, ranks_above)}
+              do: other.id
 
         {unit.id, others}
       end)
@@ -419,7 +399,7 @@ defmodule Tapir.Board.Layout do
       ids
       |> Enum.sort_by(&abs(middle(units[&1].node) - centre))
       |> Enum.reduce(units, fn id, units ->
-        others = Enum.map(neighbours[id], fn {other, ranked?} -> {units[other].node, ranked?} end)
+        others = Enum.map(neighbours[id], &units[&1].node)
         unit = units[id]
         top = nearest_free(unit.node, others, centre - unit.node.h / 2)
         if top == unit.node.y, do: units, else: %{units | id => move(unit, top - unit.node.y)}
@@ -433,36 +413,16 @@ defmodule Tapir.Board.Layout do
     below = &(&1.y + &1.h + gap())
 
     allowed? = fn top ->
-      Enum.all?(others, fn {other, ranked?} ->
-        free? = top <= above.(other) + @slack or top >= below.(other) - @slack
-
-        keeps_rank? =
-          cond do
-            not ranked? -> true
-            other.y >= y + height -> top <= above.(other) + @slack
-            other.y + other.h <= y -> top >= below.(other) - @slack
-            true -> true
-          end
-
-        free? and keeps_rank?
+      Enum.all?(others, fn other ->
+        top <= above.(other) + @slack or top >= below.(other) - @slack
       end)
     end
 
-    candidates = [centred | Enum.flat_map(others, fn {o, _} -> [above.(o), below.(o)] end)]
+    candidates = [centred | Enum.flat_map(others, &[above.(&1), below.(&1)])]
 
     Enum.reduce(candidates, y, fn top, best ->
       if abs(top - centred) < abs(best - centred) - @slack and allowed?.(top), do: top, else: best
     end)
-  end
-
-  defp ranked_against?(a, b, ranks_above) do
-    outranked_by? = fn lower, upper ->
-      Enum.any?(lower.ids, fn id ->
-        not MapSet.disjoint?(Map.get(ranks_above, id, MapSet.new()), upper.ids)
-      end)
-    end
-
-    outranked_by?.(a, b) or outranked_by?.(b, a)
   end
 
   defp move(unit, by) do

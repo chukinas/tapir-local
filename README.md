@@ -26,10 +26,6 @@ which holds the rules for each feature still to port.
 - [x] **Temporary groups**: park a task, take
       it out, start a group, add a task inside one, rename or merge groups, and
       choose a group's column.
-- [ ] **Ranking** ("Ranking"): Rank Higher, Rank Lower, clear
-      ranks, **Make rank** on a link, the Ranked above and below lists, and the
-      Ranking shown / hidden button.
-- [ ] **Notes panel** ("Notes panel"): list the notes ticked for it.
 - [ ] **Save as** ("Save as"): copy a bid under a new name.
 
 ### 2. Other features
@@ -79,6 +75,11 @@ Ideas and decisions still open.
 - [ ] Escape in the Notes box saves the text. In the new app it puts the saved
       text back. *Decide:* which one you want.
 - [ ] *Decide:* a final name for the app's files and folder.
+
+### Staying behind
+
+The browser-only app's Ranking controls and Notes panel are left out of the
+Phoenix app.
 
 ## Learn more
 

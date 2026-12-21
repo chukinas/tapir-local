@@ -14,108 +14,10 @@ details panel take their places, as "The nav card" below notes.
 
 ## Definitions
 
-| Term              | Meaning                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Template task** | A task kept off the board, listed in the Templates Card, and copied onto the board on demand ("Template tasks")                                                                 |
-| **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view ("Prereq chain")                                    |
-| **Rank**          | A pairing that puts one task directly above another in importance. Pairs join into chains; tasks in separate chains have no order between them. A task in no pair is unranked |
-
----
-
-## Ranking
-
-Ranks are pairs: each one puts one task directly above another in
-importance. A task can be ranked directly above or below any number of
-others, and pairs join into chains — A above X and X above Z puts A above Z
-through the chain. Tasks in separate chains have no order between them. A
-task in no pair is unranked. Gates and templates are never ranked. A task
-group is ranked like any other task — against another group or against a
-single task — but never against a task it holds.
-
-**Rank buttons.** A group drawn as a box carries three buttons on the top
-border of its box, close to its left border without touching it: **←**,
-**×** and **→**. They show while the group is selected or the pointer is
-over its header, so they can be used straight from the hover. A single
-task's Task Card carries **Rank Higher** and **Rank Lower**, which pick the
-same way as **←** and **→**. A single task is also ranked by picking it
-from a group's buttons, or with a link's **Make rank** button.
-
-- **×** removes every pair the task is in, leaving it unranked. Each task
-  it was directly above is then ranked directly below each task it was
-  directly below, so the chains through it hold. It is disabled while the
-  task is unranked.
-- **←** starts picking: the next task clicked is ranked directly above this
-  task, adding that one pair. This task's other pairs stay.
-- **→** works the same way the other way round: the next task clicked is
-  ranked directly below this task.
-- **GIVEN** a task's Task Card is up, **WHEN** **Rank Higher** or **Rank
-  Lower** is clicked, **THEN** the Node Details Flyout and the Task Card
-  close and rank picking begins from that task, exactly as a box's **←**
-  or **→** does.
-
-The arrows are always enabled, whether either task is ranked already or
-not. **GIVEN** the clicked task is already ranked directly the other way
-round, **WHEN** it is picked, **THEN** that pair flips. While picking, a
-task that would close a longer loop — one already ranked the other way
-round through a chain — is dimmed, and clicking it cancels. While picking,
-clicking a box header picks that group. While picking, clicking the task
-itself, a gate, a task the picking group holds, the box header of the group
-holding the picking task, or empty canvas, or pressing Escape, cancels
-without changing anything. Each rank change is one Ctrl+Z step, and works
-the same whether ranking is shown or hidden.
-
-On the Task Card, **Rank Higher** is led by an up-pointing arrow and **Rank
-Lower**, beneath it, by a down-pointing arrow, both drawn with a bold
-stroke. They sit in the column holding **Add Prerequisite** and **Add
-Dependent**, beneath those two and above **Temp Group**.
-
-**Make rank.** A **Make rank** button sits in the bottom-left corner of the
-link panel. **GIVEN** a selected link from task A to task B, **WHEN** Make
-rank is clicked, **THEN** the link is removed and A is ranked directly above
-B, as one Ctrl+Z step, and the link panel closes. If B is already ranked
-directly above A, that pair flips, as with the rank buttons. The button is
-disabled, with a tooltip giving the reason, when either end is a gate, when
-the line stands for a tag-link, or when B is already ranked above A through
-a longer chain, since the new pair would close a loop.
-
-**Ranked above** and **Ranked below** — rows of the Node Details Flyout,
-for tasks only, below **In** and **Out**: the tasks ranked directly above
-this one, and the tasks ranked directly below it, each listed by its
-description. Clicking a row opens that task. An empty list reads *None*.
-Both lists show the same whether ranking is shown or hidden.
-
-**The Ranking button**, in the nav's view toggles below the **Snoozed**
-button, led by an icon of three bars stacked top to bottom, each shorter
-than the one above, reads **Ranking shown** when the page opens. While
-ranking is shown, crowded columns spill right by rank, and within a column
-the higher of two tasks ranked relative to each other sits above the other.
-Clicking it hides ranking: the button reads **Ranking hidden**, in the
-`primary` colour, and the board lays out by its links alone, without
-spilling or rank order, and the pull toward the midline stops minding
-ranks. Clicking it again shows ranking, putting back the plain **Ranking
-shown** button. Either way, the board relays with the usual glide, and Fit
-Next Up mode re-frames as after any other redraw. It is a view, never an
-edit: nothing about it is saved, and it is not a Ctrl+Z step.
-
-Duplicating a task, making a template from it, and injecting a template
-each make an unranked task.
-
----
-
-## Notes panel
-
-A **Notes** tab in the nav opens a flyout on the left listing every note
-ticked for it, once its note has text. Clicking a row opens that task,
-whether or not it is currently drawn, and pans the board to it. The flyout
-never covers the node details panel.
-
-- The Notes tab sits on the nav's second row, below **Search**, stretched to
-  the full width of the card. Its label is led by an icon of a sheet of
-  paper with its top-right corner folded over.
-- **GIVEN** Fit Next Up mode is on, **WHEN** the Notes flyout opens or
-  closes, **THEN** the board re-frames the Next Up Band, its left edge just
-  right of the flyout while the flyout is open.
-- Clicking a row turns Fit Next Up mode off.
+| Term              | Meaning                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Template task** | A task kept off the board, listed in the Templates Card, and copied onto the board on demand ("Template tasks")                               |
+| **Prereq chain**  | A task, box, gate or link together with everything that has to finish before it can — shown on its own by the Prereqs view ("Prereq chain") |
 
 ---
 
@@ -162,8 +64,8 @@ a plain task: never a gate, never a task group, never inside one, and never
 linked to anything. Templates are kept in the checklist file, and a
 from-scratch bid keeps its own in its bid file.
 
-The **Templates** button in the nav stands alone on the row below the Notes
-tab, stretched to the full width of the card. Its label is led by an icon of
+The **Templates** button in the nav stands alone on the row below
+**Search**, stretched to the full width of the card. Its label is led by an icon of
 three square blocks stacked in an "L" — two side by side on the bottom, one
 on top at the left — with a fourth block canted at an angle above the empty
 top-right space, about to slot into it. It drops the Templates Card down
@@ -397,7 +299,7 @@ lies entirely inside work the filter has hidden.
   fades out.
 - **Position is held across rebuilds.** The view pans to keep the task you
   are working on in place in step with the nodes' glide.
-- The Snoozed and Ranking buttons, and the finished-work filter, relay the
+- The Snoozed button and the finished-work filter relay the
   board with the usual glide.
 
 **The Task Card's pop.** It pops up as the Node Details Flyout opens: it
@@ -493,7 +395,7 @@ mark on screen. The board fills the whole window beneath it.
   Escape closes it.
 - The card stacks its controls vertically, one control or button group per
   row, each row centred, in this order top to bottom: the Search button,
-  the Notes tab, the Templates button, the Permanent mode button, the Views
+  the Templates button, the Permanent mode button, the Views
   group, then the file controls, then the Recent list.
 - The card's buttons read as plain rows of white text on the card: no
   border, no fill of their own and no shadow, so each sits flush on the

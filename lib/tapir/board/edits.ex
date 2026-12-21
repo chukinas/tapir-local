@@ -77,8 +77,6 @@ defmodule Tapir.Board.Edits do
     end)
   end
 
-  def set_pinned(document, uuid, pinned?), do: update(document, uuid, &%{&1 | pinned: pinned?})
-
   def set_temporary(document, uuid, temporary?) do
     update(document, uuid, &%{&1 | temporary: temporary?})
   end

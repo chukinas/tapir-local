@@ -316,12 +316,7 @@ defmodule TapirWeb.EditComponents do
       </section>
 
       <section class="space-y-1">
-        <div class="flex items-center justify-between">
-          <label for={"notes-" <> @task.uuid} class="text-sm font-semibold">Notes</label>
-          <.check id="pinned" checked={@task.pinned} event="set_pinned" uuid={@task.uuid}>
-            list in notes panel
-          </.check>
-        </div>
+        <label for={"notes-" <> @task.uuid} class="text-sm font-semibold">Notes</label>
         <.text_box
           id={"notes-" <> @task.uuid}
           uuid={@task.uuid}
@@ -474,19 +469,9 @@ defmodule TapirWeb.EditComponents do
                 />
               </section>
               <section class="space-y-1">
-                <div class="flex items-center justify-between">
-                  <label for={"tunnel-vision-notes-" <> task.uuid} class="text-sm font-semibold">
-                    Notes
-                  </label>
-                  <.check
-                    id={"tunnel-vision-pinned-" <> task.uuid}
-                    checked={task.pinned}
-                    event="set_pinned"
-                    uuid={task.uuid}
-                  >
-                    list in notes panel
-                  </.check>
-                </div>
+                <label for={"tunnel-vision-notes-" <> task.uuid} class="text-sm font-semibold">
+                  Notes
+                </label>
                 <.text_box
                   id={"tunnel-vision-notes-" <> task.uuid}
                   uuid={task.uuid}
