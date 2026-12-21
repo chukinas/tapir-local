@@ -588,13 +588,20 @@ defmodule TapirWeb.BidLive do
     {:noreply, edit(socket, &Edits.set_gate(&1, uuid, gate == "true"))}
   end
 
+  # Saved a moment after each arrow click or keystroke. A box emptied to type
+  # a new number waits for it.
+  def handle_event("set_width", %{"width" => ""}, socket), do: {:noreply, socket}
+
   def handle_event("set_width", %{"uuid" => uuid, "width" => width}, socket) do
     case Integer.parse(width) do
       {width, ""} when width > 0 -> {:noreply, edit(socket, &Edits.set_width(&1, uuid, width))}
-      # a new box in its place shows the width the task still has
-      _ -> {:noreply, update(socket, :width_resets, &(&1 + 1))}
+      _ -> {:noreply, show_width(socket)}
     end
   end
+
+  # A box left empty goes back to the width the task has.
+  def handle_event("left_width", %{"value" => ""}, socket), do: {:noreply, show_width(socket)}
+  def handle_event("left_width", _params, socket), do: {:noreply, socket}
 
   def handle_event("leave_box", %{"uuid" => uuid}, socket) do
     {:noreply, edit(socket, &Edits.set_group(&1, uuid, nil))}
@@ -900,6 +907,9 @@ defmodule TapirWeb.BidLive do
   end
 
   # Makes a change, saves it and draws the board again. `then` runs on success.
+  # A new box in its place shows the width the task still has.
+  defp show_width(socket), do: update(socket, :width_resets, &(&1 + 1))
+
   defp edit(socket, change, then \\ & &1) do
     case Board.edit(socket.assigns.board, change) do
       {:ok, board} ->

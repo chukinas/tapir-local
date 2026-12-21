@@ -255,7 +255,9 @@ defmodule TapirWeb.EditComponents do
                 value={@task.width}
                 class="input input-xs w-16"
                 title="How many columns this task's card spans"
-                phx-debounce="blur"
+                phx-debounce="300"
+                phx-blur="left_width"
+                phx-value-uuid={@task.uuid}
               />
             </form>
           </dd>

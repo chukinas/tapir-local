@@ -34,6 +34,18 @@ defmodule TapirWeb.EditingTest do
 
   defp click(view, selector), do: view |> element(selector) |> render_click()
 
+  # The width task b opens with, read afresh from the saved bid.
+  defp saved_width(conn) do
+    {:ok, view, _html} = live(conn, ~p"/bids/Bid")
+    click(view, "#node-b")
+
+    view
+    |> element("#set-width input[name=width]")
+    |> render()
+    |> then(&Regex.run(~r/value="(\d+)"/, &1))
+    |> List.last()
+  end
+
   defp set_text(view, field, value) do
     uuid =
       view |> element("#details") |> render() |> then(&Regex.run(~r/data-uuid="([^"]+)"/, &1))
@@ -175,6 +187,35 @@ defmodule TapirWeb.EditingTest do
     assert has_element?(view, "#set-width input[name=width][value='1']")
     view |> element("#set-width") |> render_change(%{width: "2"})
     assert has_element?(view, "#set-width input[name=width][value='2']")
+  end
+
+  test "the width saves a moment after each change, without leaving the box",
+       %{conn: conn, view: view} do
+    click(view, "#node-b")
+    assert has_element?(view, "#set-width input[phx-debounce='300']")
+
+    view |> element("#set-width") |> render_change(%{width: "2"})
+    assert saved_width(conn) == "2"
+    view |> element("#set-width") |> render_change(%{width: "3"})
+    assert saved_width(conn) == "3"
+  end
+
+  test "an emptied width box waits for a number, and goes back if left empty",
+       %{conn: conn, view: view} do
+    click(view, "#node-b")
+    view |> element("#set-width") |> render_change(%{width: "2"})
+    input = "#set-width input[name=width]"
+
+    id =
+      view |> element(input) |> render() |> then(&Regex.run(~r/id="([^"]+)"/, &1)) |> List.last()
+
+    view |> element("#set-width") |> render_change(%{width: ""})
+    assert has_element?(view, "##{id}")
+    assert saved_width(conn) == "2"
+
+    view |> element(input) |> render_blur(%{value: ""})
+    refute has_element?(view, "##{id}")
+    assert has_element?(view, input <> "[value='2']")
   end
 
   test "searches the board and steps through what it finds", %{view: view} do
