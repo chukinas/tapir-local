@@ -603,6 +603,44 @@ defmodule TapirWeb.BidLive do
   def handle_event("left_width", %{"value" => ""}, socket), do: {:noreply, show_width(socket)}
   def handle_event("left_width", _params, socket), do: {:noreply, socket}
 
+  # A card dropped on a box goes in it; on empty board, out of the box it is
+  # in. A temporary group's box is named by its id.
+  def handle_event("drop_in_group", %{"uuid" => uuid} = params, socket) do
+    task = Edits.task(socket.assigns.board.document, uuid)
+
+    case {task, params["box"]} do
+      {nil, _} ->
+        {:noreply, socket}
+
+      {%{temporary_group: nil, group: nil}, nil} ->
+        {:noreply, socket}
+
+      {%{temporary_group: nil}, nil} ->
+        {:noreply, edit(socket, &Edits.set_group(&1, uuid, nil), &dropped(&1, uuid, nil))}
+
+      {_task, nil} ->
+        {:noreply, park(socket, uuid, nil)}
+
+      {%{temporary_group: name}, "temporary-group:" <> name} ->
+        {:noreply, socket}
+
+      {_task, "temporary-group:" <> name} ->
+        {:noreply, park(socket, uuid, name)}
+
+      {%{temporary_group: nil, group: box}, box} ->
+        {:noreply, socket}
+
+      {_task, box} ->
+        # out of a temporary group and into the box, as one step
+        change = fn document ->
+          with %{} = document <- Edits.park(document, uuid, nil),
+               do: Edits.set_group(document, uuid, box)
+        end
+
+        {:noreply, edit(socket, change, &dropped(&1, uuid, box))}
+    end
+  end
+
   def handle_event("leave_box", %{"uuid" => uuid}, socket) do
     {:noreply, edit(socket, &Edits.set_group(&1, uuid, nil))}
   end
@@ -782,6 +820,12 @@ defmodule TapirWeb.BidLive do
   end
 
   ## Helpers
+
+  defp dropped(socket, uuid, nil),
+    do: assign(socket, status: "Took #{name(socket, uuid)} out of its box.")
+
+  defp dropped(socket, uuid, box),
+    do: assign(socket, status: "Put #{name(socket, uuid)} inside #{name(socket, box)}.")
 
   defp park(socket, uuid, group) do
     edit(socket, &Edits.park(&1, uuid, group), fn socket ->
@@ -1248,6 +1292,7 @@ defmodule TapirWeb.BidLive do
           hits={@search_hits}
           picks={tunnel_vision_numbers(@tunnel_vision_picking)}
           darkened={@group_tunnel_vision != nil}
+          draggable={@picking == nil and @tunnel_vision_picking == nil}
         />
         <p
           :if={@group_tunnel_vision && @board_layout.nodes == []}

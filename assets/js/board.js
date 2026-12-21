@@ -53,6 +53,12 @@ export const Board = {
 
   beforeUpdate() {
     this.before = this.nodes()
+    // a dropped card glides on from where it was let go
+    const dropped = this.dropped && this.before.get(this.dropped.id)
+    if (dropped) {
+      dropped.x += this.dropped.x
+      dropped.y += this.dropped.y
+    }
     this.linksBefore = this.links()
     this.selectedBefore = this.el.dataset.selected
   },
@@ -68,6 +74,11 @@ export const Board = {
       this.apply()
     }
     this.held = null
+    if (this.dropped) {
+      const card = this.el.querySelector(`#board-cards [data-node="${CSS.escape(this.dropped.id)}"]`)
+      if (card) card.style.translate = ""
+      this.dropped = null
+    }
     this.glide(from)
   },
 
@@ -304,8 +315,10 @@ export const Board = {
     this.apply()
   },
 
-  // The middle button pans from anywhere, the left one from empty board.
+  // The middle button pans from anywhere, the left one from empty board, or
+  // drags the card it presses on.
   onPointerDown(event) {
+    if (this.onCardPress(event)) return
     const onEmptyBoard = event.target.id === "board-drawing"
     if (event.button !== 1 && !(event.button === 0 && onEmptyBoard)) return
     event.preventDefault()
@@ -331,5 +344,104 @@ export const Board = {
     }, {signal: stop.signal})
     window.addEventListener("pointerup", end, {signal: stop.signal})
     window.addEventListener("pointercancel", end, {signal: stop.signal})
+  },
+
+  // A left press on a card that moves a little carries the card: into a box,
+  // out of its box onto empty board, or, anywhere else, back where it was.
+  // A plain click still selects it.
+  onCardPress(event) {
+    if (event.button !== 0 || this.el.dataset.drag !== "true") return false
+    const card = event.target.closest("#board-cards [data-node]")
+    if (!card || event.target.closest("button, input, textarea, a, [role=checkbox]")) return false
+
+    const from = {x: event.clientX, y: event.clientY}
+    let drag = null
+    const stop = new AbortController()
+    const {signal} = stop
+
+    const finish = (box) => {
+      stop.abort()
+      if (!drag) return
+      // the click that ends the drag selects nothing
+      const swallow = (click) => click.stopPropagation()
+      window.addEventListener("click", swallow, {capture: true, once: true})
+      setTimeout(() => window.removeEventListener("click", swallow, {capture: true}))
+      this.showDrop(null)
+      delete card.dataset.dragging
+      if (box === undefined) return this.settle(card)
+
+      const id = card.dataset.node
+      this.dropped = {id, ...drag.offset}
+      // the box it goes in, or the one it leaves, stays still on screen
+      this.held = box ?? card.dataset.box
+      this.pushEvent("drop_in_group", {uuid: id, box}, () => {
+        // nothing changed, so it goes back
+        if (this.dropped?.id === id) {
+          this.dropped = null
+          this.held = null
+          this.settle(card)
+        }
+      })
+    }
+
+    window.addEventListener("pointermove", (move) => {
+      if (!drag) {
+        if (Math.hypot(move.clientX - from.x, move.clientY - from.y) < 4) return
+        drag = {offset: {x: 0, y: 0}, target: null}
+        card.dataset.dragging = ""
+        // Leaving a text box is what saves it.
+        document.activeElement?.blur()
+      }
+      const {zoom} = this.view
+      window.getSelection()?.removeAllRanges()
+      drag.offset = {x: (move.clientX - from.x) / zoom, y: (move.clientY - from.y) / zoom}
+      card.style.translate = `${drag.offset.x}px ${drag.offset.y}px`
+      drag.target = this.dropTarget(card, move)
+      this.showDrop(drag.target)
+    }, {signal})
+    window.addEventListener("pointerup", () => {
+      finish(drag?.target?.accepts ? drag.target.box : undefined)
+    }, {signal})
+    window.addEventListener("pointercancel", () => finish(undefined), {signal})
+    // Escape puts it back, and closes nothing else.
+    window.addEventListener("keydown", (key) => {
+      if (key.key !== "Escape" || !drag) return
+      key.preventDefault()
+      key.stopImmediatePropagation()
+      finish(undefined)
+    }, {signal, capture: true})
+    return true
+  },
+
+  // What the card would be dropped on at the pointer: the innermost box
+  // there, its outline and its cards alike, or the empty board.
+  dropTarget(card, {clientX, clientY}) {
+    const {left, top} = this.el.getBoundingClientRect()
+    const {x, y, zoom} = this.view
+    const point = {x: (clientX - left - x) / zoom, y: (clientY - top - y) / zoom}
+    const inside = ({dataset: d}) =>
+      point.x >= +d.x && point.x <= +d.x + +d.w && point.y >= +d.y && point.y <= +d.y + +d.h
+    const area = ({dataset: d}) => d.w * d.h
+    const box = [...this.el.querySelectorAll("rect[data-node]")]
+      .filter(inside)
+      .sort((a, b) => area(a) - area(b))[0]
+    if (box) return {box: box.dataset.node, element: box, accepts: box.dataset.node !== card.dataset.box}
+
+    const under = document.elementFromPoint(clientX, clientY)
+    if (!under || !this.el.contains(under) || under.closest("[data-node]")) return {accepts: false}
+    return {box: null, accepts: card.dataset.box !== undefined}
+  },
+
+  // Marks the box a drop would go to, as taking the card or not.
+  showDrop(target) {
+    this.el.querySelectorAll("[data-drop]").forEach((box) => delete box.dataset.drop)
+    if (target?.element) target.element.dataset.drop = target.accepts ? "accept" : "refuse"
+  },
+
+  // Glides a card back from where it was dragged.
+  settle(card) {
+    const from = card.style.translate
+    card.style.translate = ""
+    if (from) card.animate({translate: [from, "0px 0px"]}, {duration: GLIDE / 2, easing: EASE})
   },
 }

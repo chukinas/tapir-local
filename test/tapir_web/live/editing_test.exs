@@ -510,4 +510,48 @@ defmodule TapirWeb.EditingTest do
       assert File.exists?(Tapir.BidFile.path(storage, "Bid"))
     end
   end
+
+  describe "drag to regroup" do
+    defp drop(view, uuid, box), do: render_hook(view, "drop_in_group", %{uuid: uuid, box: box})
+
+    test "a card dropped on a box goes in it, and one step undoes it", %{view: view} do
+      drop(view, "b", "box")
+      assert has_element?(view, "#node-b[data-box=box]")
+      click(view, "#undo")
+      refute has_element?(view, "#node-b[data-box]")
+    end
+
+    test "a card dropped on empty board leaves its box", %{view: view} do
+      drop(view, "a", nil)
+      refute has_element?(view, "#node-a[data-box]")
+    end
+
+    test "a card dropped on a temporary group goes in it", %{view: view} do
+      park(view, "c", "Hold")
+      drop(view, "b", "temporary-group:Hold")
+      assert has_element?(view, "#node-b[data-box='temporary-group:Hold']")
+    end
+
+    test "out of a temporary group, a card goes back to its usual box", %{view: view} do
+      park(view, "a", "Hold")
+      assert has_element?(view, "#node-a[data-box='temporary-group:Hold']")
+      drop(view, "a", nil)
+      assert has_element?(view, "#node-a[data-box=box]")
+    end
+
+    test "from a temporary group straight into a box", %{view: view} do
+      park(view, "b", "Hold")
+      drop(view, "b", "box")
+      assert has_element?(view, "#node-b[data-box=box]")
+      click(view, "#undo")
+      assert has_element?(view, "#node-b[data-box='temporary-group:Hold']")
+    end
+
+    test "cards can't be dragged while picking", %{view: view} do
+      assert has_element?(view, "#board[data-drag=true]")
+      click(view, "#node-c")
+      click(view, "#add-prerequisite")
+      assert has_element?(view, "#board[data-drag=false]")
+    end
+  end
 end

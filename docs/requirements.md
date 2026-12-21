@@ -250,40 +250,6 @@ nothing about it is saved, and it is not a Ctrl+Z step.
 
 ---
 
-## Drag to regroup
-
-A task card can be dragged by click-and-hold onto a group box to nest it
-there — the same change the flyout's Group field makes. Only an eligible
-task can be dragged this way: the same eligibility the Group field already
-enforces (not a gate, not itself holding tasks). Dragging anything else with
-the left button — another card, a gate, a group box, a port, or a tickbox —
-does nothing. Left-drag starting on empty canvas pans the board instead.
-
-- The gesture starts once the press is on an eligible card and moves past a
-  short threshold, distinguishing it from a plain click, which opens the
-  card's details.
-- While dragging, the card follows the pointer, and the box under the
-  pointer previews the drop the same way hovering already previews a
-  Group pick — highlighted when it would accept the task, inert when it
-  wouldn't (itself, a task already inside a box, or a box holding tasks of
-  its own).
-- Dropping on a box that would accept it makes the same change completing a
-  Group pick makes. Dropping on the task's own current box leaves it
-  unchanged. Dropping on empty canvas takes it out of its box, the same as
-  clicking the × next to the box's name in the Group field. Dropping on
-  anything else that wouldn't accept it cancels the drag and leaves the task
-  where it was.
-- Escape cancels the drag mid-gesture, same as it cancels every other
-  picking mode.
-- Starting a card drag while linking, nesting from the flyout, or
-  duplicate-picking is in progress isn't possible; those modes resolve by
-  click, not by dragging a card.
-- The move is a structural edit like any other regroup: Ctrl+Z undoes it in
-  one step, and the task glides to its new position instead of jumping
-  there.
-
----
-
 ## Loops
 
 Hovering the `contains a loop` badge paints the ring's links red and fades

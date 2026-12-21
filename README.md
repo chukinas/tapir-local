@@ -37,8 +37,7 @@ which holds the rules for each feature still to port.
 - [x] **Tunnel Vision** screen: pick up to three tasks, the scratchpad, and the
       remembered pick.
 - [x] **Group Tunnel Vision** for one box.
-- [ ] **Drag to regroup**: drag a card into or out of a box ("Drag to
-      regroup").
+- [x] **Drag to regroup**: drag a card into or out of a box.
 
 ### 3. Finish and feel
 

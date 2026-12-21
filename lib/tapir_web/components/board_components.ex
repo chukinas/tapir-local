@@ -22,6 +22,7 @@ defmodule TapirWeb.BoardComponents do
   attr :hits, :list, default: [], doc: "the ids of the nodes holding them"
   attr :picks, :map, default: %{}, doc: "each task's place in the Tunnel Vision pick, by id"
   attr :darkened, :boolean, default: false, doc: "Group Tunnel Vision's near-black board"
+  attr :draggable, :boolean, default: true, doc: "whether a card can be dragged to a box"
 
   def board(assigns) do
     nodes = Enum.group_by(assigns.layout.nodes, & &1.kind)
@@ -41,6 +42,7 @@ defmodule TapirWeb.BoardComponents do
       id="board"
       phx-hook="Board"
       data-selected={@selected}
+      data-drag={to_string(@draggable)}
       data-band={@layout.band && Enum.map_join([:x, :y, :w, :h], " ", &n(@layout.band[&1]))}
       class={[
         "absolute inset-0 touch-none overflow-hidden",
@@ -235,6 +237,9 @@ defmodule TapirWeb.BoardComponents do
       height={n(@node.h)}
       rx="11"
       class={[
+        "data-[drop=accept]:stroke-signal data-[drop=accept]:fill-signal-box",
+        "data-[drop=accept]:[stroke-width:calc(3px*var(--unzoom,1))]",
+        "data-[drop=refuse]:opacity-40",
         if(@selected, do: ["stroke-signal", selected_stroke(3)], else: "stroke-[1.5]"),
         "cursor-pointer",
         (@node.snoozed or @problem) && "opacity-40",
@@ -501,6 +506,7 @@ defmodule TapirWeb.BoardComponents do
       style={"width:#{n(@node.w)}px;height:#{n(@node.h)}px;transform:translate(#{n(@node.x)}px,#{n(@node.y)}px)"}
       class={[
         "card pointer-events-auto absolute top-0 left-0 cursor-pointer bg-card",
+        "data-dragging:pointer-events-none data-dragging:z-10 data-dragging:opacity-90",
         "focus-visible:outline-2 focus-visible:outline-signal",
         if(@selected,
           do:
