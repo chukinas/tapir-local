@@ -43,7 +43,10 @@ export const Board = {
     })
     this.el.addEventListener("board:fit-next-up", () => this.setFollowsNextUp(true))
 
-    this.resizes = new ResizeObserver(() => this.frame())
+    // The first size frames the board; a new one keeps the middle of the
+    // view where it was.
+    this.size = null
+    this.resizes = new ResizeObserver(() => this.resized())
     this.resizes.observe(this.el)
   },
 
@@ -218,6 +221,17 @@ export const Board = {
     this.el.style.setProperty("--label-growth", Math.max(1, 1 / zoom))
     this.el.style.setProperty("--unzoom", 1 / zoom)
     document.getElementById("fit-next-up")?.setAttribute("aria-pressed", this.followsNextUp)
+  },
+
+  resized() {
+    const {width, height} = this.el.getBoundingClientRect()
+    const was = this.size
+    this.size = {width, height}
+    if (!was?.width || !was?.height || (this.followsNextUp && this.el.dataset.band)) return this.frame()
+    this.stopPan()
+    this.view.x += (width - was.width) / 2
+    this.view.y += (height - was.height) / 2
+    this.apply()
   },
 
   setFollowsNextUp(on) {

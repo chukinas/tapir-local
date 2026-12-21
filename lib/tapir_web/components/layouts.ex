@@ -48,7 +48,8 @@ defmodule TapirWeb.Layouts do
 
       <main class={
         if(@full_window,
-          do: "relative min-h-0 grow",
+          # what slides in or out at its edges never scrolls the page
+          do: "relative min-h-0 grow overflow-hidden",
           else: "mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6"
         )
       }>
