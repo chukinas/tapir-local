@@ -1,6 +1,5 @@
 // A text box in the task details. It saves as the cursor leaves it, and takes
-// the checklist and line keys in "Keyboard shortcuts" in docs/requirements.md.
-// The Tunnel Vision scratchpad is one too, which saves as a new task instead.
+// the checklist and line keys the ? panel lists.
 
 const MARKER = /^( *)- \[([ xX])\]( ?)/
 
@@ -14,11 +13,6 @@ export const TextBox = {
     this.el.addEventListener("blur", () => this.save())
     this.el.addEventListener("keydown", (event) => this.onKeyDown(event))
     if (this.isNote()) this.el.addEventListener("click", (event) => this.onClick(event))
-    if (this.isScratchpad()) {
-      this.padSave = document.getElementById("tunnel-vision-pad-save")
-      this.el.addEventListener("input", () => this.refreshPad())
-      this.padSave.addEventListener("click", () => this.savePad())
-    }
 
     if (this.el.dataset.focus !== undefined) {
       this.el.focus({preventScroll: true})
@@ -35,22 +29,6 @@ export const TextBox = {
     this.size()
   },
 
-  isScratchpad() {
-    return this.el.dataset.field === "scratchpad"
-  },
-
-  refreshPad() {
-    this.padSave.disabled = !this.el.value.trim()
-  },
-
-  savePad() {
-    if (!this.el.value.trim()) return
-    this.pushEvent("save_scratchpad", {scratchpad: this.el.value})
-    this.el.value = ""
-    this.refreshPad()
-    this.size()
-  },
-
   isNote() {
     return !["description", "group-name"].includes(this.el.dataset.field)
   },
@@ -61,7 +39,6 @@ export const TextBox = {
   },
 
   save() {
-    if (this.isScratchpad()) return this.size()
     const {uuid, field, saved} = this.el.dataset
     // A task or group keeps its old name rather than have none.
     if (!this.isNote() && !this.el.value.trim()) this.el.value = saved
@@ -79,8 +56,7 @@ export const TextBox = {
     if (key === "escape") {
       // A task just added goes with its name untyped: the page handles that.
       const fresh = this.el.dataset.fresh !== undefined
-      // the scratchpad keeps what is typed in it
-      if (!this.isScratchpad()) this.el.value = this.el.dataset.saved
+      this.el.value = this.el.dataset.saved
       if (fresh) return
       event.stopPropagation()
       this.el.blur()
@@ -98,8 +74,7 @@ export const TextBox = {
       }
     } else if (key === "enter" && control) {
       event.preventDefault()
-      if (this.isScratchpad()) this.savePad()
-      else this.el.blur()
+      this.el.blur()
     } else if (key === "l" && control) {
       event.preventDefault()
       this.toggleMarker()
@@ -237,7 +212,7 @@ export const SnoozeCount = {
 }
 
 // The Tunnel Vision screen: a dialog the browser opens over everything else.
-// It closes itself, handing over what is left in the scratchpad.
+// It closes itself, and tells the page.
 export const TunnelVisionScreen = {
   mounted() {
     // Escape in a text box only leaves the box. The browser may still ask the
@@ -259,10 +234,9 @@ export const TunnelVisionScreen = {
     this.watcher = new MutationObserver(() => {
       if (this.el.open || this.closed) return
       this.closed = true
-      const pad = document.getElementById("tunnel-vision-pad-text")
       // leaving a note box is what saves it
       document.activeElement?.blur()
-      this.pushEvent("tunnel_vision_closed", {scratchpad: pad ? pad.value : ""})
+      this.pushEvent("tunnel_vision_closed", {})
     })
     this.watcher.observe(this.el, {attributes: true, attributeFilter: ["open"]})
     this.handleEvent("tunnel_vision_close", () => this.el.open && this.el.close())
@@ -294,6 +268,8 @@ export const BidKeys = {
     this.onKeyDown = (event) => {
       // the Tunnel Vision screen shuts out the page behind it
       if (document.querySelector("dialog[open]")) return
+      // an open popover, the shortcuts panel, takes Escape for itself
+      if (event.key === "Escape" && document.querySelector(":popover-open")) return
       const typing = event.target.closest?.("input, textarea, select, [contenteditable]")
       if (event.key === "Escape") return this.pushEvent("escape", {})
       if (typing) return

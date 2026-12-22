@@ -34,6 +34,18 @@ defmodule TapirWeb.EditingTest do
 
   defp click(view, selector), do: view |> element(selector) |> render_click()
 
+  # The width task b opens with, read afresh from the saved bid.
+  defp saved_width(conn) do
+    {:ok, view, _html} = live(conn, ~p"/bids/Bid")
+    click(view, "#node-b")
+
+    view
+    |> element("#set-width input[name=width]")
+    |> render()
+    |> then(&Regex.run(~r/value="(\d+)"/, &1))
+    |> List.last()
+  end
+
   defp set_text(view, field, value) do
     uuid =
       view |> element("#details") |> render() |> then(&Regex.run(~r/data-uuid="([^"]+)"/, &1))
@@ -41,6 +53,13 @@ defmodule TapirWeb.EditingTest do
     view
     |> element("#details [data-field=#{field}]")
     |> render_hook("set_text", %{uuid: List.last(uuid), field: field, value: value})
+  end
+
+  test "links keep their ends as keys, and what leaves the board fades out", %{view: view} do
+    assert has_element?(view, ~s([data-link="|b|c"][phx-remove]))
+    assert has_element?(view, "#node-c[phx-remove]")
+    assert has_element?(view, "#node-box[phx-remove]")
+    assert has_element?(view, "#node-box-header[phx-remove]")
   end
 
   test "adds a task to this job and names it", %{view: view, storage: storage} do
@@ -79,6 +98,16 @@ defmodule TapirWeb.EditingTest do
     click(view, "#add-prerequisite")
     assert has_element?(view, "#node-c[title*=loop]")
     assert click(view, "#node-c") =~ "would make a loop"
+  end
+
+  test "the link bar holds back a tag that would make a loop", %{view: view} do
+    click(view, "#node-b")
+    click(view, "#add-dependent")
+    click(view, "#node-a")
+
+    click(view, "#add-prerequisite")
+    view |> element("#link-search") |> render_change(%{query: "spec"})
+    refute has_element?(view, "#tag-hit-0")
   end
 
   test "names a new task, or picks a tag, from the link bar", %{view: view, storage: storage} do
@@ -138,6 +167,27 @@ defmodule TapirWeb.EditingTest do
            ]
   end
 
+  test "the Task Card pops up centred on the screen as the + button drops, and back",
+       %{view: view} do
+    assert has_element?(view, "#add-task[phx-mounted][phx-remove*='scale-50']")
+    click(view, "#node-b")
+    assert has_element?(view, "#task-card.left-1\\/2[phx-mounted*='scale-60']")
+    assert has_element?(view, "#task-card[phx-remove*='translate-y-full']")
+    refute has_element?(view, "#task-card[class*='400px']")
+  end
+
+  test "the selected task's outline and glow keep their size at any zoom", %{view: view} do
+    refute has_element?(view, "#node-b[class*='--unzoom']")
+    click(view, "#node-b")
+    assert has_element?(view, "#node-b[class*='outline-[length:calc(3px*var(--unzoom']")
+    assert has_element?(view, "#node-b[class*='shadow-[0_0_calc(18px*var(--unzoom']")
+    refute has_element?(view, "#node-c[class*='--unzoom']")
+
+    click(view, "#node-box")
+    assert has_element?(view, "#node-box[class*='stroke-width:calc(3px*var(--unzoom']")
+    refute has_element?(view, "#node-b[class*='--unzoom']")
+  end
+
   test "ticking the selected task off the board closes its details", %{view: view} do
     click(view, "#node-b")
     click(view, "#tick-b")
@@ -156,6 +206,35 @@ defmodule TapirWeb.EditingTest do
     assert has_element?(view, "#set-width input[name=width][value='1']")
     view |> element("#set-width") |> render_change(%{width: "2"})
     assert has_element?(view, "#set-width input[name=width][value='2']")
+  end
+
+  test "the width saves a moment after each change, without leaving the box",
+       %{conn: conn, view: view} do
+    click(view, "#node-b")
+    assert has_element?(view, "#set-width input[phx-debounce='300']")
+
+    view |> element("#set-width") |> render_change(%{width: "2"})
+    assert saved_width(conn) == "2"
+    view |> element("#set-width") |> render_change(%{width: "3"})
+    assert saved_width(conn) == "3"
+  end
+
+  test "an emptied width box waits for a number, and goes back if left empty",
+       %{conn: conn, view: view} do
+    click(view, "#node-b")
+    view |> element("#set-width") |> render_change(%{width: "2"})
+    input = "#set-width input[name=width]"
+
+    id =
+      view |> element(input) |> render() |> then(&Regex.run(~r/id="([^"]+)"/, &1)) |> List.last()
+
+    view |> element("#set-width") |> render_change(%{width: ""})
+    assert has_element?(view, "##{id}")
+    assert saved_width(conn) == "2"
+
+    view |> element(input) |> render_blur(%{value: ""})
+    refute has_element?(view, "##{id}")
+    assert has_element?(view, input <> "[value='2']")
   end
 
   test "searches the board and steps through what it finds", %{view: view} do
@@ -448,6 +527,50 @@ defmodule TapirWeb.EditingTest do
       rename(view, "Moved")
       assert render(view) =~ "Not renamed."
       assert File.exists?(Tapir.BidFile.path(storage, "Bid"))
+    end
+  end
+
+  describe "drag to regroup" do
+    defp drop(view, uuid, box), do: render_hook(view, "drop_in_group", %{uuid: uuid, box: box})
+
+    test "a card dropped on a box goes in it, and one step undoes it", %{view: view} do
+      drop(view, "b", "box")
+      assert has_element?(view, "#node-b[data-box=box]")
+      click(view, "#undo")
+      refute has_element?(view, "#node-b[data-box]")
+    end
+
+    test "a card dropped on empty board leaves its box", %{view: view} do
+      drop(view, "a", nil)
+      refute has_element?(view, "#node-a[data-box]")
+    end
+
+    test "a card dropped on a temporary group goes in it", %{view: view} do
+      park(view, "c", "Hold")
+      drop(view, "b", "temporary-group:Hold")
+      assert has_element?(view, "#node-b[data-box='temporary-group:Hold']")
+    end
+
+    test "out of a temporary group, a card goes back to its usual box", %{view: view} do
+      park(view, "a", "Hold")
+      assert has_element?(view, "#node-a[data-box='temporary-group:Hold']")
+      drop(view, "a", nil)
+      assert has_element?(view, "#node-a[data-box=box]")
+    end
+
+    test "from a temporary group straight into a box", %{view: view} do
+      park(view, "b", "Hold")
+      drop(view, "b", "box")
+      assert has_element?(view, "#node-b[data-box=box]")
+      click(view, "#undo")
+      assert has_element?(view, "#node-b[data-box='temporary-group:Hold']")
+    end
+
+    test "cards can't be dragged while picking", %{view: view} do
+      assert has_element?(view, "#board[data-drag=true]")
+      click(view, "#node-c")
+      click(view, "#add-prerequisite")
+      assert has_element?(view, "#board[data-drag=false]")
     end
   end
 end

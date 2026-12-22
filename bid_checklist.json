@@ -22,7 +22,8 @@
         "d8f2ca27-6fac-4cf5-9fba-8415d72c2203",
         "c8eb751e-f3d7-513c-ac4d-08d5464c2d9c",
         "995ae780-4471-5be4-9af7-32f1c9ec4341"
-      ]
+      ],
+      "width": 2
     },
     {
       "uuid": "1e9d7b6b-3620-595b-82c5-900c1651ad57",
@@ -76,12 +77,6 @@
       "description": "Construction Dates",
       "group": "da3ead94-dea6-4f07-8d21-9200797594b2",
       "details": "- [ ] start date\n- [ ]   end date"
-    },
-    {
-      "uuid": "232e9173-7f32-52b4-a3b4-1fb80d3888c3",
-      "description": "General Questions",
-      "group": "2ac42e9b-53a9-453a-9fb6-867f079edda9",
-      "details": "- [ ] ICRA Requirements\n- [ ] WBE / Diversity requirements?\n- [ ] RACP\n- [ ] Buy American\n- [ ] Tax Exempt/KOZ Etc\n- [ ] Textura\n- [ ] BIM\n- [ ] Warranties longer than 1yr?\n- [ ] Liquidated Damages\n- [ ] Attic Stock"
     },
     {
       "uuid": "9fe9e4db-a15f-5c91-ae47-b30cfa3944f9",
@@ -143,7 +138,8 @@
       "tags": [
         "takeoff"
       ],
-      "details": "- [ ] Take off devices, no wire\n- [ ] Take off wire separately"
+      "details": "- [ ] Take off devices, no wire\n- [ ] Take off wire separately",
+      "width": 2
     },
     {
       "uuid": "8c5921e7-867a-5d8e-bf12-1639e7180d0a",
@@ -341,7 +337,8 @@
         "takeoff",
         "takeoff_first_pass"
       ],
-      "details": "- [ ] Review oneline and notes\n- [ ] Takeoff panel schedule\n- [ ] Take off oneline\n- [ ] (maybe) fill out equipment spreadsheet to help keep track of things"
+      "details": "- [ ] Review oneline and notes\n- [ ] Takeoff panel schedule\n- [ ] Take off oneline\n- [ ] (maybe) fill out equipment spreadsheet to help keep track of things",
+      "width": 2
     },
     {
       "uuid": "f400ba36-719b-5fd4-bc2b-3681e70ea1f9",
@@ -603,17 +600,6 @@
       "outrankedBy": [
         "16536b74-a9b8-4bb5-93c6-4462fa827b49",
         "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a"
-      ]
-    },
-    {
-      "uuid": "2ac42e9b-53a9-453a-9fb6-867f079edda9",
-      "description": "AI Checks",
-      "outrankedBy": [
-        "1e391c30-66c8-4a8e-8bcd-ad335341ab07",
-        "a938cd17-16f1-4ee8-8d99-7ae0a5f1906a",
-        "8995449c-05a1-493a-af88-e1535b9e0b43",
-        "84b702ec-0159-42d7-a7c1-87536c20b8d3",
-        "91a40b94-4c7f-4994-80f7-993df1712623"
       ]
     },
     {
@@ -970,7 +956,7 @@
     {
       "uuid": "ae100dc8-1488-4ad8-97b5-895e25ceb36d",
       "description": "Claude initial work",
-      "details": "- [ ] create a project in claude that points to project folder\n- [ ] Run this prompt.\n\n\n\n\nReview the plans and specs and tell me if any of the following apply:\n- RACP\n- Buy American\n- Tax Exempt/KOZ Etc\n- ICRA Requirements\n- Textura\n- BIM\n- Warranties longer than 1yr?\n- Liquidated Damages\n- Attic Stock\n- WBE / Diversity requirements?\n- Is there a fire alarm vendor?\n- What local has jurisdiction?\n- start and end construction dates\n- Are breakouts or add-alts required?\n- Can this job be done on straight time? If overtime is required, where and why?\n- What wiring methods are required? Where can we use MC? Is any Rigid required?\n\nNote: Ignore notes about things that require X-days written notice. We don't incorporate that type of scheduling restriction into our bids.\n\nNote: do not tell us about things that affect only other trades and not us. Here's an example of some info you've given me previously (in response to the add-alts question) that you DO NOT need to include in the future.",
+      "details": "- [ ] create a project in claude that points to project folder\n- [ ] Run this prompt.\n\n\n\n\nReview the plans and specs and tell me if any of the following apply:\n- [ ] RACP\n- [ ] Buy American\n- [ ] Tax Exempt/KOZ Etc\n- [ ] ICRA Requirements\n- [ ] Textura\n- [ ] BIM\n- [ ] Warranties longer than 1yr?\n- [ ] Liquidated Damages\n- [ ] Attic Stock\n- [ ] Is there a fire alarm vendor?\n- [ ] What local has jurisdiction?\n- [ ] start and end construction dates\n- [ ] Are breakouts or add-alts required?\n- [ ] Can this job be done on straight time? If overtime is required, where and why?\n- [ ] What wiring methods are required? Where can we use MC? Is any Rigid required?\n\nNote: Ignore notes about things that require X-days written notice. We don't incorporate that type of scheduling restriction into our bids.\n\nNote: do not tell us about things that affect only other trades and not us. Here's an example of some info you've given me previously (in response to the add-alts question) that you DO NOT need to include in the future.",
       "width": 2
     },
     {
@@ -1097,10 +1083,6 @@
     {
       "from": "f4d09d34-7cf9-4f4d-b23d-d5c8848962f9",
       "to": "4a93812d-73be-4555-ad67-5451adf73760"
-    },
-    {
-      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
-      "to": "2ac42e9b-53a9-453a-9fb6-867f079edda9"
     },
     {
       "from": "8e0413a3-8414-49c3-bd25-2a5b5b659660",
@@ -1283,10 +1265,6 @@
       "to": "928118b6-3a04-495b-95f6-222f6f9ba61c"
     },
     {
-      "from": "2ac42e9b-53a9-453a-9fb6-867f079edda9",
-      "to": "95d3b4d7-2c8b-46bf-be4d-6680c666a7d4"
-    },
-    {
       "from": "8d043814-4f88-550c-93cc-fcff937ca126",
       "to": "c8eb751e-f3d7-513c-ac4d-08d5464c2d9c"
     },
@@ -1341,10 +1319,6 @@
     {
       "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
       "to": "97f36661-4df3-5739-a4ed-fcbd3b27a164"
-    },
-    {
-      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
-      "to": "2ac42e9b-53a9-453a-9fb6-867f079edda9"
     },
     {
       "from": "23b834bf-bf28-4f4e-85cf-c73cff004612",
@@ -1837,6 +1811,14 @@
     {
       "from": "584d4806-6f15-5d6c-86aa-b428616ce2a9",
       "to": "c492300e-c9de-5b29-97da-7f86a8783230"
+    },
+    {
+      "from": "da3ead94-dea6-4f07-8d21-9200797594b2",
+      "to": "95d3b4d7-2c8b-46bf-be4d-6680c666a7d4"
+    },
+    {
+      "from": "efd5bfbb-ad83-4c21-9352-ba30b372acb0",
+      "to": "95d3b4d7-2c8b-46bf-be4d-6680c666a7d4"
     }
   ]
 }

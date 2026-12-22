@@ -348,11 +348,8 @@ defmodule TapirWeb.BidLive do
   def handle_event("close_group_tunnel_vision", _params, socket),
     do: {:noreply, close_group_tunnel_vision(socket)}
 
-  # The screen closed itself, by its ×, Escape or the server's asking. What is
-  # in the scratchpad is saved as a task first.
-  def handle_event("tunnel_vision_closed", params, socket) do
-    socket = save_scratchpad(socket, params["scratchpad"] || "")
-
+  # The screen closed itself, by its ×, Escape or the server's asking.
+  def handle_event("tunnel_vision_closed", _params, socket) do
     {:noreply,
      socket |> assign(tunnel_vision_open: false) |> remember_tunnel_vision() |> show_bid()}
   end
@@ -390,9 +387,6 @@ defmodule TapirWeb.BidLive do
       do: {:noreply, close_tunnel_vision(socket, pick)},
       else: {:noreply, socket |> assign(tunnel_vision_pick: pick) |> remember_tunnel_vision()}
   end
-
-  def handle_event("save_scratchpad", %{"scratchpad" => text}, socket),
-    do: {:noreply, save_scratchpad(socket, text)}
 
   # What the browser remembers of this bid's Tunnel Vision, once the page opens.
   def handle_event("tunnel_vision_restore", params, socket) do
@@ -576,10 +570,6 @@ defmodule TapirWeb.BidLive do
     {:noreply, edit(socket, &Edits.toggle_item(&1, uuid, field, String.to_integer(line)))}
   end
 
-  def handle_event("set_pinned", %{"uuid" => uuid, "on" => on}, socket) do
-    {:noreply, edit(socket, &Edits.set_pinned(&1, uuid, on == "true"))}
-  end
-
   def handle_event("set_hide_when_cleared", %{"uuid" => uuid, "on" => on}, socket) do
     {:noreply, edit(socket, &Edits.set_hide_when_cleared(&1, uuid, on == "true"))}
   end
@@ -592,11 +582,56 @@ defmodule TapirWeb.BidLive do
     {:noreply, edit(socket, &Edits.set_gate(&1, uuid, gate == "true"))}
   end
 
+  # Saved a moment after each arrow click or keystroke. A box emptied to type
+  # a new number waits for it.
+  def handle_event("set_width", %{"width" => ""}, socket), do: {:noreply, socket}
+
   def handle_event("set_width", %{"uuid" => uuid, "width" => width}, socket) do
     case Integer.parse(width) do
       {width, ""} when width > 0 -> {:noreply, edit(socket, &Edits.set_width(&1, uuid, width))}
-      # a new box in its place shows the width the task still has
-      _ -> {:noreply, update(socket, :width_resets, &(&1 + 1))}
+      _ -> {:noreply, show_width(socket)}
+    end
+  end
+
+  # A box left empty goes back to the width the task has.
+  def handle_event("left_width", %{"value" => ""}, socket), do: {:noreply, show_width(socket)}
+  def handle_event("left_width", _params, socket), do: {:noreply, socket}
+
+  # A card dropped on a box goes in it; on empty board, out of the box it is
+  # in. A temporary group's box is named by its id.
+  def handle_event("drop_in_group", %{"uuid" => uuid} = params, socket) do
+    task = Edits.task(socket.assigns.board.document, uuid)
+
+    case {task, params["box"]} do
+      {nil, _} ->
+        {:noreply, socket}
+
+      {%{temporary_group: nil, group: nil}, nil} ->
+        {:noreply, socket}
+
+      {%{temporary_group: nil}, nil} ->
+        {:noreply, edit(socket, &Edits.set_group(&1, uuid, nil), &dropped(&1, uuid, nil))}
+
+      {_task, nil} ->
+        {:noreply, park(socket, uuid, nil)}
+
+      {%{temporary_group: name}, "temporary-group:" <> name} ->
+        {:noreply, socket}
+
+      {_task, "temporary-group:" <> name} ->
+        {:noreply, park(socket, uuid, name)}
+
+      {%{temporary_group: nil, group: box}, box} ->
+        {:noreply, socket}
+
+      {_task, box} ->
+        # out of a temporary group and into the box, as one step
+        change = fn document ->
+          with %{} = document <- Edits.park(document, uuid, nil),
+               do: Edits.set_group(document, uuid, box)
+        end
+
+        {:noreply, edit(socket, change, &dropped(&1, uuid, box))}
     end
   end
 
@@ -780,6 +815,12 @@ defmodule TapirWeb.BidLive do
 
   ## Helpers
 
+  defp dropped(socket, uuid, nil),
+    do: assign(socket, status: "Took #{name(socket, uuid)} out of its box.")
+
+  defp dropped(socket, uuid, box),
+    do: assign(socket, status: "Put #{name(socket, uuid)} inside #{name(socket, box)}.")
+
   defp park(socket, uuid, group) do
     edit(socket, &Edits.park(&1, uuid, group), fn socket ->
       status =
@@ -801,8 +842,8 @@ defmodule TapirWeb.BidLive do
     |> show_bid()
   end
 
-  # The screen is a dialog: it is asked to close, so it can hand over the
-  # scratchpad. `pick` is what remains of the pick.
+  # The screen is a dialog: it is asked to close, and says when it has.
+  # `pick` is what remains of the pick.
   defp close_tunnel_vision(socket, pick) do
     socket
     |> assign(tunnel_vision_pick: pick)
@@ -853,21 +894,6 @@ defmodule TapirWeb.BidLive do
     |> push_event("fit", %{})
   end
 
-  defp save_scratchpad(socket, text) do
-    if String.trim(text) == "" do
-      socket
-    else
-      task = TunnelVision.scratchpad_task(String.trim_trailing(text), NaiveDateTime.local_now())
-
-      socket
-      |> edit(
-        &Edits.add_task(&1, task),
-        &assign(&1, status: "Saved the scratchpad as #{task.description}.")
-      )
-      |> push_event("scratchpad_saved", %{})
-    end
-  end
-
   # The browser keeps it, by bid name. `old_name` is forgotten.
   defp remember_tunnel_vision(socket, old_name \\ nil) do
     %{board: board, tunnel_vision_pick: pick, tunnel_vision_last: last} = socket.assigns
@@ -904,6 +930,9 @@ defmodule TapirWeb.BidLive do
   end
 
   # Makes a change, saves it and draws the board again. `then` runs on success.
+  # A new box in its place shows the width the task still has.
+  defp show_width(socket), do: update(socket, :width_resets, &(&1 + 1))
+
   defp edit(socket, change, then \\ & &1) do
     case Board.edit(socket.assigns.board, change) do
       {:ok, board} ->
@@ -1028,6 +1057,7 @@ defmodule TapirWeb.BidLive do
           picking.kind == :before,
           matches?.(tag),
           not Edits.tag_linked?(document, picking.uuid, tag),
+          Edits.tag_link_problem(document, picking.uuid, tag) == nil,
           do: tag
 
     %{
@@ -1242,11 +1272,12 @@ defmodule TapirWeb.BidLive do
           hits={@search_hits}
           picks={tunnel_vision_numbers(@tunnel_vision_picking)}
           darkened={@group_tunnel_vision != nil}
+          draggable={@picking == nil and @tunnel_vision_picking == nil}
         />
         <p
           :if={@group_tunnel_vision && @board_layout.nodes == []}
           id="group-tunnel-vision-empty"
-          class="absolute inset-0 grid place-items-center bg-neutral p-8 text-center text-neutral-content"
+          class="absolute inset-0 grid place-items-center bg-[color-mix(in_oklch,var(--color-base-300),black_80%)] p-8 text-center text-white/70"
         >
           Everything in {Edits.task(@board.document, @group_tunnel_vision).description} is finished.
         </p>
@@ -1279,6 +1310,8 @@ defmodule TapirWeb.BidLive do
           title="Add a task (N)"
           aria-label="Add a task"
           disabled={@group_tunnel_vision != nil}
+          phx-mounted={pop_up()}
+          phx-remove={drop_down("translate-y-[calc(100%+1rem)]", "scale-50")}
           class="btn absolute bottom-4 left-1/2 z-10 btn-circle -translate-x-1/2 border-0 bg-info text-white shadow-xl btn-xl hover:scale-105 hover:brightness-110 disabled:bg-info disabled:text-white disabled:opacity-25"
         >
           <.icon name="hero-plus" class="size-8" />
@@ -1320,6 +1353,8 @@ defmodule TapirWeb.BidLive do
         document={@board.document}
         pick={@tunnel_vision_pick}
       />
+
+      <.shortcuts :if={@live_action == :board} id="shortcuts" />
 
       <section
         :for={section <- if(@live_action == :list, do: @sections, else: [])}

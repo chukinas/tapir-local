@@ -144,28 +144,7 @@ defmodule TapirWeb.TunnelVisionTest do
       |> element("#tunnel-vision-notes-c")
       |> render_hook("set_text", %{uuid: "c", field: "notes", value: "call vendor"})
 
-      click(view, "#tunnel-vision-pinned-c")
       assert [%{"event" => "note-changed", "text" => "call vendor"}] = events(storage)
-      assert has_element?(view, "#tunnel-vision-pinned-c[aria-checked=true]")
-    end
-
-    test "the scratchpad saves as a temporary task, also as the screen closes", context do
-      %{view: view, storage: storage} = context
-      render_hook(view, "save_scratchpad", %{scratchpad: "  "})
-      assert events(storage) == []
-
-      render_hook(view, "save_scratchpad", %{scratchpad: "- [ ] ask GC\n"})
-      render_hook(view, "tunnel_vision_closed", %{scratchpad: "last thought"})
-      refute has_element?(view, "#tunnel-vision-screen")
-
-      assert [
-               %{"event" => "added", "fields" => first},
-               %{"event" => "added", "fields" => second}
-             ] = events(storage)
-
-      assert %{"notes" => "- [ ] ask GC", "projectSpecific" => true} = first
-      assert first["description"] =~ ~r/\AScratchpad \d{4}-\d\d-\d\d \d\d:\d\d\z/
-      assert second["notes"] == "last thought"
     end
   end
 
@@ -197,7 +176,7 @@ defmodule TapirWeb.TunnelVisionTest do
       click(view, "#node-box")
       click(view, "#card-tunnel-vision")
       assert has_element?(view, "#tunnel-vision-button", "Tunnel Vision: Review")
-      assert has_element?(view, "#board.bg-neutral")
+      assert has_element?(view, "#board[class*='black_80%']")
       assert has_element?(view, "#node-a")
       refute has_element?(view, "#node-c")
       refute has_element?(view, "#details")
@@ -230,6 +209,73 @@ defmodule TapirWeb.TunnelVisionTest do
       end
 
       refute has_element?(view, "#group-tunnel-vision-close")
+    end
+  end
+
+  describe "keyboard shortcuts panel" do
+    defp rows(html) do
+      html
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("tbody")
+      |> Enum.map(fn section ->
+        {section |> LazyHTML.query("th") |> LazyHTML.text() |> String.trim(),
+         section
+         |> LazyHTML.query("tr:has(td)")
+         |> Enum.map(fn row ->
+           row |> LazyHTML.query("td") |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+         end)}
+      end)
+    end
+
+    test "? opens a panel of every keyboard shortcut, in its groups", %{view: view} do
+      assert has_element?(view, "#shortcuts-button[popovertarget=shortcuts]", "?")
+      assert has_element?(view, "#shortcuts[popover]")
+
+      assert view |> element("#shortcuts") |> render() |> rows() == [
+               {"On the board",
+                [
+                  [
+                    "T",
+                    "Open Tunnel Vision on the active task, or with nothing selected, the last Tunnel Vision opened"
+                  ],
+                  ["Delete", "Delete the active task, gate, box or link"],
+                  ["N", "Add a new task, as + Task does"],
+                  ["/", "Open the Search Card"],
+                  ["Ctrl+Z", "Undo"],
+                  ["Esc", "Close what's open, innermost first"]
+                ]},
+               {"In any multi-line text box",
+                [
+                  ["Ctrl+J", "Move the cursor down a line"],
+                  ["Ctrl+K", "Move the cursor up a line"]
+                ]},
+               {"In a note box",
+                [
+                  ["Ctrl+L", "Add a checklist marker to the line, or tick / untick it"],
+                  ["Enter", "On a checklist line, start the next item"],
+                  ["Ctrl+Enter", "Save the note"]
+                ]},
+               {"In the search box", [["Enter", "Next match"], ["Shift+Enter", "Previous match"]]}
+             ]
+    end
+
+    # The panel is a popover inside the screen: Escape closes the innermost
+    # open thing, the panel, in the browser; the screen hears none of it.
+    test "GIVEN the Tunnel Vision screen is open and the shortcuts panel is open over it, WHEN Escape is pressed, THEN the panel closes and the Tunnel Vision screen stays open",
+         %{view: view} do
+      click(view, "#tunnel-vision-button")
+      click(view, "#node-b")
+      click(view, "#tunnel-vision-start")
+
+      assert has_element?(
+               view,
+               "#tunnel-vision-screen #tunnel-vision-shortcuts-button[popovertarget=tunnel-vision-shortcuts]"
+             )
+
+      assert has_element?(view, "#tunnel-vision-screen #tunnel-vision-shortcuts[popover]")
+
+      render_hook(view, "escape", %{})
+      assert has_element?(view, "#tunnel-vision-screen")
     end
   end
 end

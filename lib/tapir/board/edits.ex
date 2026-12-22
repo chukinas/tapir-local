@@ -5,7 +5,7 @@ defmodule Tapir.Board.Edits do
   that isn't there changes nothing. Make them through `Tapir.Board.edit/2`.
   """
 
-  alias Tapir.Board.{ChecklistItems, Document, Link, Task}
+  alias Tapir.Board.{ChecklistItems, Document, Link, Loops, Task}
 
   ## Looking things up
 
@@ -77,8 +77,6 @@ defmodule Tapir.Board.Edits do
     end)
   end
 
-  def set_pinned(document, uuid, pinned?), do: update(document, uuid, &%{&1 | pinned: pinned?})
-
   def set_temporary(document, uuid, temporary?) do
     update(document, uuid, &%{&1 | temporary: temporary?})
   end
@@ -105,11 +103,13 @@ defmodule Tapir.Board.Edits do
   def add_tag(document, uuid, tag) do
     tag = one_line(tag)
 
-    update(document, uuid, fn task ->
+    document
+    |> update(uuid, fn task ->
       if tag == "" or task.gate or tag in task.tags,
         do: task,
         else: %{task | tags: task.tags ++ [tag]}
     end)
+    |> unless_loop(document)
   end
 
   def remove_tag(document, uuid, tag) do
@@ -150,7 +150,7 @@ defmodule Tapir.Board.Edits do
       task.gate or holder.gate -> "gates can't go in boxes or hold tasks."
       holder.group -> name(document, box) <> " is already inside a box, and boxes go one deep."
       members(document, uuid) != [] -> name(document, uuid) <> " holds tasks of its own."
-      true -> nil
+      true -> loop_problem(document, update(document, uuid, &%{&1 | group: box}))
     end
   end
 
@@ -196,27 +196,27 @@ defmodule Tapir.Board.Edits do
   def link_problems(document, uuid, side) do
     anchor = task(document, uuid)
 
-    {linked, downstream} =
-      case side do
-        :before ->
-          {for(link <- document.links, link.to == uuid, do: link.from),
-           reach([uuid], document, & &1.from, & &1.to)}
+    stands_for = Loops.stands_for(document)
+    reach = &Loops.reach(Loops.steps(document), stands_for.(uuid), &1)
 
-        :after ->
-          {for(link <- document.links, link.from == uuid, do: link.to),
-           reach([uuid], document, & &1.to, & &1.from)}
+    # A link from `other` before the task loops when the task already leads
+    # to it, and one after it loops when it already leads to the task.
+    {linked, beyond} =
+      case side do
+        :before -> {for(link <- document.links, link.to == uuid, do: link.from), reach.(:later)}
+        :after -> {for(link <- document.links, link.from == uuid, do: link.to), reach.(:earlier)}
       end
 
     for other <- document.tasks,
-        problem = link_problem(document, anchor, other, linked, downstream),
+        problem = link_problem(document, anchor, other, linked, beyond, stands_for),
         into: %{},
         do: {other.uuid, problem}
   end
 
-  defp link_problem(_document, nil, _other, _linked, _beyond),
+  defp link_problem(_document, nil, _other, _linked, _beyond, _stands_for),
     do: "that task isn't here any more."
 
-  defp link_problem(document, anchor, other, linked, beyond) do
+  defp link_problem(document, anchor, other, linked, beyond, stands_for) do
     cond do
       other.uuid == anchor.uuid ->
         "a task can't depend on itself."
@@ -227,28 +227,13 @@ defmodule Tapir.Board.Edits do
       other.uuid in linked ->
         "that link already exists."
 
-      other.uuid in beyond ->
+      Enum.any?(stands_for.(other.uuid), &(&1 in beyond)) ->
         "that would make a loop: #{name(document, other.uuid)} already comes " <>
           "on the other side of #{name(document, anchor.uuid)}."
 
       true ->
         nil
     end
-  end
-
-  # Everything the links lead to from `uuids`, walking from one end to the other.
-  defp reach(uuids, document, from, to) do
-    steps =
-      document.links |> Enum.filter(& &1.from) |> Enum.group_by(from, to)
-
-    walk(uuids, steps, MapSet.new(uuids))
-  end
-
-  defp walk([], _steps, seen), do: seen
-
-  defp walk([uuid | rest], steps, seen) do
-    next = steps |> Map.get(uuid, []) |> Enum.reject(&(&1 in seen))
-    walk(next ++ rest, steps, Enum.into(next, seen))
   end
 
   @doc "Links `other` before or after a task."
@@ -273,8 +258,17 @@ defmodule Tapir.Board.Edits do
     cond do
       tag == "" or task(document, uuid) == nil -> document
       tag_linked?(document, uuid, tag) -> {:error, "That tag-link already exists."}
-      true -> put_links(document, [%Link{from_tag: tag, to: uuid, temporary: temporary?}])
+      true -> document |> put_tag_link(uuid, tag, temporary?) |> unless_loop(document)
     end
+  end
+
+  @doc "Why a tag can't be linked before a task, or nil when it can."
+  def tag_link_problem(document, uuid, tag) do
+    loop_problem(document, put_tag_link(document, uuid, tag, false))
+  end
+
+  defp put_tag_link(document, uuid, tag, temporary?) do
+    put_links(document, [%Link{from_tag: tag, to: uuid, temporary: temporary?}])
   end
 
   def tag_linked?(document, uuid, tag) do
@@ -487,6 +481,16 @@ defmodule Tapir.Board.Edits do
   defp update(document, uuid, change) do
     tasks = for task <- document.tasks, do: if(task.uuid == uuid, do: change.(task), else: task)
     %{document | tasks: tasks}
+  end
+
+  ## Loops
+
+  defp loop_problem(document, changed) do
+    if loop = Loops.made(document, changed), do: Loops.problem(document, loop)
+  end
+
+  defp unless_loop(changed, document) do
+    if problem = loop_problem(document, changed), do: {:error, sentence(problem)}, else: changed
   end
 
   defp one_line(text), do: text |> String.split() |> Enum.join(" ")

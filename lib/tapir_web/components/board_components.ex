@@ -4,12 +4,14 @@ defmodule TapirWeb.BoardComponents do
 
   The board is two layers: an SVG drawing holding the links, boxes, gates and
   the Next Up Band, and above it the task cards, as HTML. The `Board` hook in
-  `assets/js/board.js` pans and zooms both together.
+  `assets/js/board.js` pans and zooms both together, and glides what moves.
+  Whatever leaves the board fades out on its way.
   """
   use TapirWeb, :html
 
   import Tapir.Board.Layout, only: [n: 1]
 
+  alias Phoenix.LiveView.JS
   alias Tapir.Board.Search
 
   attr :layout, :map, required: true
@@ -20,6 +22,7 @@ defmodule TapirWeb.BoardComponents do
   attr :hits, :list, default: [], doc: "the ids of the nodes holding them"
   attr :picks, :map, default: %{}, doc: "each task's place in the Tunnel Vision pick, by id"
   attr :darkened, :boolean, default: false, doc: "Group Tunnel Vision's near-black board"
+  attr :draggable, :boolean, default: true, doc: "whether a card can be dragged to a box"
 
   def board(assigns) do
     nodes = Enum.group_by(assigns.layout.nodes, & &1.kind)
@@ -39,10 +42,14 @@ defmodule TapirWeb.BoardComponents do
       id="board"
       phx-hook="Board"
       data-selected={@selected}
+      data-drag={to_string(@draggable)}
       data-band={@layout.band && Enum.map_join([:x, :y, :w, :h], " ", &n(@layout.band[&1]))}
       class={[
         "absolute inset-0 touch-none overflow-hidden",
-        if(@darkened, do: "bg-neutral", else: "bg-base-300")
+        if(@darkened,
+          do: "bg-[color-mix(in_oklch,var(--color-base-300),black_80%)]",
+          else: "bg-base-300"
+        )
       ]}
     >
       <svg
@@ -78,6 +85,7 @@ defmodule TapirWeb.BoardComponents do
         <g id="board-view">
           <.link_line
             :for={link <- @links_under}
+            :key={link_key(link)}
             link={link}
             selected={selected_link?(link, @selected_link)}
           />
@@ -100,6 +108,7 @@ defmodule TapirWeb.BoardComponents do
           <.next_up_band :if={!@darkened and @layout.band} band={@layout.band} />
           <.link_line
             :for={link <- @links_over}
+            :key={link_key(link)}
             link={link}
             selected={selected_link?(link, @selected_link)}
           />
@@ -168,7 +177,9 @@ defmodule TapirWeb.BoardComponents do
     ~H"""
     <g
       class="group"
+      data-link={link_key(@link)}
       data-selected={@selected}
+      phx-remove={fade_out()}
       phx-click="select_link"
       phx-value-from={@link.from}
       phx-value-tag={@link.tag}
@@ -198,6 +209,13 @@ defmodule TapirWeb.BoardComponents do
     """
   end
 
+  defp link_key(link), do: "#{link.tag}|#{link.from}|#{link.to}"
+
+  # Over the first half of the glide, so it is gone before things settle.
+  defp fade_out do
+    JS.transition({"transition-opacity duration-240 ease-out", "", "opacity-0!"}, time: 240)
+  end
+
   defp link_note(%{temporary: true}), do: "  (temporary)"
   defp link_note(%{tag: nil}), do: nil
   defp link_note(%{tag: tag}), do: "  (tag: #{tag})"
@@ -212,13 +230,17 @@ defmodule TapirWeb.BoardComponents do
       id={dom_id(@node)}
       {position(@node)}
       {select_events(@node)}
+      phx-remove={fade_out()}
       x={n(@node.x)}
       y={n(@node.y)}
       width={n(@node.w)}
       height={n(@node.h)}
       rx="11"
       class={[
-        if(@selected, do: "stroke-3 stroke-signal", else: "stroke-[1.5]"),
+        "data-[drop=accept]:stroke-signal data-[drop=accept]:fill-signal-box",
+        "data-[drop=accept]:[stroke-width:calc(3px*var(--unzoom,1))]",
+        "data-[drop=refuse]:opacity-40",
+        if(@selected, do: ["stroke-signal", selected_stroke(3)], else: "stroke-[1.5]"),
         "cursor-pointer",
         (@node.snoozed or @problem) && "opacity-40",
         @node.temporary_box && "[stroke-dasharray:7_4]",
@@ -246,6 +268,7 @@ defmodule TapirWeb.BoardComponents do
       data-header-of={@node.id}
       transform={"translate(#{n(@node.x)} #{n(@node.y)})"}
       {select_events(@node)}
+      phx-remove={fade_out()}
       class={["cursor-pointer", @node.snoozed && "opacity-40"]}
     >
       <g
@@ -411,6 +434,7 @@ defmodule TapirWeb.BoardComponents do
       id={dom_id(@node)}
       {position(@node)}
       {select_events(@node)}
+      phx-remove={fade_out()}
       tabindex="0"
       role="button"
       aria-label={@node.description}
@@ -424,7 +448,7 @@ defmodule TapirWeb.BoardComponents do
         r={n(@node.w / 2 - 1)}
         class={[
           "fill-gate",
-          if(@selected, do: "stroke-4", else: "stroke-[1.75]"),
+          if(@selected, do: selected_stroke(4), else: "stroke-[1.75]"),
           if(@node.temporary or @selected, do: "stroke-signal", else: "stroke-primary"),
           @node.temporary && "[stroke-dasharray:7_4]",
           @node.cleared && "opacity-50 [stroke-dasharray:4_3]"
@@ -451,6 +475,15 @@ defmodule TapirWeb.BoardComponents do
     """
   end
 
+  # The selected box or gate: its outline and glow keep their size on screen
+  # at any zoom.
+  defp selected_stroke(width) do
+    [
+      "[stroke-width:calc(#{width}px*var(--unzoom,1))]",
+      "[filter:drop-shadow(0_0_calc(8px*var(--unzoom,1))_color-mix(in_srgb,var(--color-signal)_55%,transparent))]"
+    ]
+  end
+
   defp first_line_offset(lines), do: "#{n((5 - (length(lines) - 1) * 9) / 14)}em"
 
   attr :node, :map, required: true
@@ -465,15 +498,21 @@ defmodule TapirWeb.BoardComponents do
       id={dom_id(@node)}
       {position(@node)}
       {select_events(@node)}
+      phx-remove={fade_out()}
       tabindex="0"
       role="group"
       aria-label={@node.description}
       title={@problem || @node.description}
       style={"width:#{n(@node.w)}px;height:#{n(@node.h)}px;transform:translate(#{n(@node.x)}px,#{n(@node.y)}px)"}
       class={[
-        "card pointer-events-auto absolute top-0 left-0 cursor-pointer bg-card shadow-md",
+        "card pointer-events-auto absolute top-0 left-0 cursor-pointer bg-card",
+        "data-dragging:pointer-events-none data-dragging:z-10 data-dragging:opacity-90",
         "focus-visible:outline-2 focus-visible:outline-signal",
-        @selected && "outline-3 outline-signal",
+        if(@selected,
+          do:
+            "outline-solid outline-signal outline-[length:calc(3px*var(--unzoom,1))] shadow-[0_0_calc(18px*var(--unzoom,1))_calc(4px*var(--unzoom,1))_color-mix(in_srgb,var(--color-signal)_55%,transparent)]",
+          else: "shadow-md"
+        ),
         @node.temporary &&
           "bg-[image:repeating-linear-gradient(-45deg,color-mix(in_srgb,var(--color-base-content)_9%,transparent)_0_8px,transparent_8px_16px)]",
         (@node.snoozed or @problem) && "opacity-40"

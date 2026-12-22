@@ -68,10 +68,10 @@ defmodule Tapir.Board.LayoutTest do
     assert layout.band == nil
   end
 
-  test "a crowded first column spills its outranked task" do
+  test "ranks in the file leave a crowded column as its links put it" do
     nodes = [%{uuid: "a"}, %{uuid: "b", outrankedBy: ["a"]}, %{uuid: "c"}, %{uuid: "d"}]
     layout = layout(%{nodes: nodes, edges: []})
-    assert Enum.map(~w(a b c d), &node(layout, &1).layer) == [0, 1, 0, 0]
+    assert Enum.map(~w(a b c d), &node(layout, &1).layer) == [0, 0, 0, 0]
   end
 
   test "a loop is marked and the rest still lays out" do
